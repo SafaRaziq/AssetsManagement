@@ -19,6 +19,23 @@ npm run db:reset            # applies migrations + loads demo seed data
 npm run dev                 # http://localhost:3000
 ```
 
+## Run it with Supabase cloud (no Docker needed)
+
+1. Create a free project at https://supabase.com/dashboard (choose a region near you and
+   save the database password).
+2. Copy `.env.example` to `.env.local` and fill in, from **Project Settings → API Keys**
+   and **Data API**: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` and
+   `SUPABASE_SECRET_KEY`.
+3. Apply the database schema:
+   ```bash
+   npx supabase login
+   npx supabase link --project-ref <your-project-ref>   # asks for the database password
+   npx supabase db push
+   ```
+4. In **Authentication → URL Configuration** set *Site URL* to `http://localhost:3000` and
+   add `http://localhost:3000/**` to *Redirect URLs*.
+5. Create an admin login (see below), then `npm run dev`.
+
 ## How to log in as an admin
 
 ### Option A: demo accounts (local development)
@@ -42,7 +59,18 @@ npm run dev                 # http://localhost:3000
 > These demo accounts exist only where the seed file was loaded (your local database).
 > They are not created on Supabase cloud by `npm run db:push`. Never use them in production.
 
-### Option B: your own admin account (cloud or local)
+### Option B: create an admin with one command (cloud or local)
+
+```bash
+npm run admin:create -- <email> <password> "Your Company Name"
+```
+
+This creates the user with the e-mail already confirmed (no confirmation e-mail needed) and
+an organization where that user is the **Owner** (the highest admin role). If the user
+already exists, its password is reset. It needs `SUPABASE_SECRET_KEY` in `.env.local`.
+The password is typed only in your terminal, never stored in the repository.
+
+### Option C: sign up in the app (cloud or local)
 
 There is no single "super admin" for the whole system: every company manages itself.
 

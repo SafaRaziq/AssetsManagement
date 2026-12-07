@@ -15,6 +15,17 @@ import { loginSchema, signUpSchema } from "@/lib/validations/auth";
  * browser never talks to Supabase Auth directly for these steps.
  */
 
+/**
+ * True when Supabase could not be reached at all (wrong URL in .env.local,
+ * local Supabase not started, no internet). Supabase reports this as status 0.
+ */
+function isConnectionError(error: { status?: number; message: string }) {
+  return error.status === 0 || error.message.toLowerCase().includes("fetch failed");
+}
+
+const CONNECTION_ERROR =
+  "Cannot reach the authentication server. Check the Supabase settings in .env.local.";
+
 export async function login(_prev: FormState, formData: FormData): Promise<FormState> {
   const values = formValues(formData);
   const parsed = loginSchema.safeParse(values);
@@ -23,6 +34,7 @@ export async function login(_prev: FormState, formData: FormData): Promise<FormS
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword(parsed.data);
   if (error) {
+    if (isConnectionError(error)) return { error: CONNECTION_ERROR, values: { email: values.email ?? "" } };
     return {
       error: error.code === "email_not_confirmed"
         ? "Please confirm your e-mail address first (check your inbox)."
@@ -54,7 +66,8 @@ export async function signUp(_prev: FormState, formData: FormData): Promise<Form
   });
 
   if (error) {
-    return { error: error.message, values: { fullName: values.fullName, email: values.email } };
+    const message = isConnectionError(error) ? CONNECTION_ERROR : error.message;
+    return { error: message, values: { fullName: values.fullName, email: values.email } };
   }
 
   // If e-mail confirmation is ON (recommended in production) there is no session yet.
