@@ -13,6 +13,10 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+// Almost every page depends on the logged-in user (cookies), so pages are
+// rendered per request instead of being prerendered as static shells.
+export const instant = false;
+
 export const metadata: Metadata = {
   title: { default: APP_NAME, template: `%s | ${APP_NAME}` },
   description: APP_DESCRIPTION,

@@ -1,0 +1,71 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { safeNextPath } from "@/lib/auth";
+import { formValues, zodErrorState, type FormState } from "@/lib/form";
+import { siteUrl } from "@/lib/site";
+import { loginSchema, signUpSchema } from "@/lib/validations/auth";
+
+/**
+ * Server Actions for authentication. They run on the server only, so the
+ * browser never talks to Supabase Auth directly for these steps.
+ */
+
+export async function login(_prev: FormState, formData: FormData): Promise<FormState> {
+  const values = formValues(formData);
+  const parsed = loginSchema.safeParse(values);
+  if (!parsed.success) return zodErrorState(parsed.error, values);
+
+  const supabase = await createClient();
+  const { error } = await supabase.auth.signInWithPassword(parsed.data);
+  if (error) {
+    return {
+      error: error.code === "email_not_confirmed"
+        ? "Please confirm your e-mail address first (check your inbox)."
+        : "Invalid e-mail or password.",
+      values: { email: values.email ?? "" },
+    };
+  }
+
+  redirect(safeNextPath(values.next));
+}
+
+export async function signUp(_prev: FormState, formData: FormData): Promise<FormState> {
+  const values = formValues(formData);
+  const parsed = signUpSchema.safeParse(values);
+  if (!parsed.success) return zodErrorState(parsed.error, values);
+
+  const next = safeNextPath(values.next);
+  const supabase = await createClient();
+  const { data, error } = await supabase.auth.signUp({
+    email: parsed.data.email,
+    password: parsed.data.password,
+    options: {
+      // Saved in auth.users.raw_user_meta_data; our trigger copies it to profiles.
+      data: { full_name: parsed.data.fullName },
+      // Where the confirmation e-mail link sends the user.
+      emailRedirectTo: siteUrl(`/auth/confirm?next=${encodeURIComponent(next)}`),
+    },
+  });
+
+  if (error) {
+    return { error: error.message, values: { fullName: values.fullName, email: values.email } };
+  }
+
+  // If e-mail confirmation is ON (recommended in production) there is no session yet.
+  if (!data.session) {
+    return {
+      success: `We sent a confirmation link to ${parsed.data.email}. Open it to activate your account.`,
+    };
+  }
+
+  redirect(next);
+}
+
+export async function logout(formData?: FormData) {
+  const supabase = await createClient();
+  await supabase.auth.signOut();
+  const next = formData?.get("next");
+  redirect(typeof next === "string" && next ? `/login?next=${encodeURIComponent(safeNextPath(next))}` : "/login");
+}
