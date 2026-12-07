@@ -24,7 +24,8 @@ export function InviteForm({ roles }: { roles: OrgRole[] }) {
         </div>
         <div className="grid gap-2">
           <Label htmlFor="invite-role">Role</Label>
-          <select id="invite-role" name="role" defaultValue={state?.values?.role ?? "staff"}
+          {/* key: see components/master-data/fields.tsx (keeps the chosen option after an error) */}
+          <select key={state?.values?.role ?? "staff"} id="invite-role" name="role" defaultValue={state?.values?.role ?? "staff"}
             className="h-9 rounded-md border border-input bg-transparent px-3 text-sm shadow-xs">
             {roles.map((r) => <option key={r} value={r}>{ROLE_LABELS[r]}</option>)}
           </select>

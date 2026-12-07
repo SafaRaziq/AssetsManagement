@@ -32,7 +32,9 @@ export function OrganizationForm({ action, submitLabel, defaults, readOnly }: Pr
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="grid gap-2">
             <Label htmlFor="currency">Currency</Label>
+            {/* key: see components/master-data/fields.tsx (keeps the chosen option after an error) */}
             <select
+              key={v.currency ?? "MYR"}
               id="currency"
               name="currency"
               defaultValue={v.currency ?? "MYR"}

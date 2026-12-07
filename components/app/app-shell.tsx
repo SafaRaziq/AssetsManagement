@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Boxes, Building2, LayoutDashboard, Menu, UserCog, Users, X } from "lucide-react";
+import { Boxes, Building2, LayoutDashboard, MapPin, Menu, Network, Tags, UserCog, Users, X } from "lucide-react";
 import { NavLink } from "@/components/app/nav-link";
 import { OrgSwitcher } from "@/components/app/org-switcher";
 import { UserMenu } from "@/components/app/user-menu";
@@ -17,6 +17,7 @@ type Props = {
   /** Initial state from the cookie, so the first render already has the right width. */
   defaultCollapsed: boolean;
   canManageMembers: boolean;
+  canManageMasterData: boolean;
   organization: { id: string; name: string };
   memberships: { role: OrgRole; organization: { id: string; name: string } }[];
   user: { name: string; email: string; roleLabel: string };
@@ -33,7 +34,7 @@ type Props = {
  *   you pick a page or tap outside it.
  */
 export function AppShell({
-  appName, defaultCollapsed, canManageMembers, organization, memberships, user, children,
+  appName, defaultCollapsed, canManageMembers, canManageMasterData, organization, memberships, user, children,
 }: Props) {
   const [collapsed, setCollapsed] = useState(defaultCollapsed);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -55,6 +56,13 @@ export function AppShell({
   const navItems = [
     { href: "/dashboard", icon: LayoutDashboard, label: "Dashboard" },
   ];
+  const masterDataItems = canManageMasterData
+    ? [
+        { href: "/master-data/departments", icon: Network, label: "Departments" },
+        { href: "/master-data/locations", icon: MapPin, label: "Locations" },
+        { href: "/master-data/categories", icon: Tags, label: "Categories" },
+      ]
+    : [];
   const settingsItems = [
     { href: "/settings/profile", icon: UserCog, label: "My profile" },
     { href: "/settings/organization", icon: Building2, label: "Organization" },
@@ -100,9 +108,13 @@ export function AppShell({
         {/* Clicking any link closes the mobile drawer (clicks "bubble up" to <nav>). */}
         <nav className="grid gap-1" onClick={() => setMobileOpen(false)}>
           {navItems.map((item) => <NavLink key={item.href} {...item} collapsed={showCollapsed} />)}
-          {showCollapsed
-            ? <hr className="my-2" />
-            : <p className="mt-4 px-3 text-xs font-semibold text-muted-foreground uppercase">Settings</p>}
+          {masterDataItems.length > 0 && (
+            <>
+              <SectionTitle collapsed={showCollapsed}>Master data</SectionTitle>
+              {masterDataItems.map((item) => <NavLink key={item.href} {...item} collapsed={showCollapsed} />)}
+            </>
+          )}
+          <SectionTitle collapsed={showCollapsed}>Settings</SectionTitle>
           {settingsItems.map((item) => <NavLink key={item.href} {...item} collapsed={showCollapsed} />)}
         </nav>
       </aside>
@@ -128,4 +140,11 @@ export function AppShell({
       </div>
     </div>
   );
+}
+
+/** Heading above a group of links; a thin line when the sidebar is minimized. */
+function SectionTitle({ collapsed, children }: { collapsed: boolean; children: React.ReactNode }) {
+  return collapsed
+    ? <hr className="my-2" />
+    : <p className="mt-4 px-3 text-xs font-semibold text-muted-foreground uppercase">{children}</p>;
 }

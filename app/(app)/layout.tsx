@@ -29,6 +29,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
       appName={APP_NAME}
       defaultCollapsed={collapsed}
       canManageMembers={can(role, "manageMembers")}
+      canManageMasterData={can(role, "manageMasterData")}
       organization={organization}
       memberships={memberships}
       user={{
