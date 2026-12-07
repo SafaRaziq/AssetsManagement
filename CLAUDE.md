@@ -1,0 +1,83 @@
+@AGENTS.md
+
+# AssetHub — project memory
+
+Final-year Information System Management capstone: a **general, multi-tenant Company
+Asset Management System (SaaS)**. Any company can sign up and use it. It must never be
+tied to a specific company name.
+
+- Working name: **AssetHub**. The name lives in ONE place: `lib/config.ts` (`APP_NAME`).
+  Never hard-code the product name anywhere else (use the constant).
+- The student is still learning Next.js and Supabase and must be able to explain every
+  file in the final presentation: prefer simple, readable, well-commented code over
+  clever abstractions.
+
+## Tech stack (do not change)
+- Next.js 16 (App Router, TypeScript, Server Components + Server Actions)
+  - NOTE: Next 16 renamed `middleware.ts` to **`proxy.ts`** (export `proxy`).
+- Tailwind CSS v4 + shadcn/ui (`components.json`, components in `components/ui`)
+- Supabase: PostgreSQL, Auth, Storage (asset photos/documents), Row Level Security
+- `@supabase/ssr` for auth (browser client, server client, proxy session refresh)
+- Supabase CLI; **all schema changes are SQL migrations in `supabase/migrations`**, never
+  manual changes in the dashboard
+- Zod (v4) for form validation (`lib/validations`)
+- Deploy: Vercel (frontend) + Supabase cloud
+
+## Folder layout
+- `app/` routes (App Router) · `components/` (and `components/ui` for shadcn)
+- `lib/config.ts` app name/constants · `lib/utils.ts` (`cn`)
+- `lib/supabase/client.ts` (Client Components) · `lib/supabase/server.ts` (Server
+  Components/Actions) · `lib/supabase/proxy.ts` (session refresh, used by `/proxy.ts`)
+- `lib/validations/` Zod schemas · `supabase/migrations/` SQL · `supabase/seed.sql`
+- `docs/` ERD.md and DATABASE_DESIGN.md (used in the student's report)
+
+## Multi-tenancy & security rules (most important)
+- Each company = an **organization**. A user signs up, creates an organization and becomes
+  its **Owner**. Owner/Admin invite users by email.
+- **Every business table has `organization_id`**. RLS is enabled on every table; users can
+  only read/write rows of organizations they belong to. Write policies carefully and
+  **test them** (pgTAP tests in `supabase/tests`, run with `supabase test db`).
+- RLS helpers are `SECURITY DEFINER` functions with `set search_path = ''`; use
+  `(select auth.uid())` inside policies.
+- Child rows reference parents with composite FKs `(organization_id, x_id)` so a row can
+  never point to another tenant's data. `organization_id` can never be changed on update.
+- Multi-table workflows (create org, accept invite, check-out/in, approve disposal) are
+  Postgres functions (RPC) so they are atomic and permission-checked in one place.
+- Roles per organization: `owner`, `admin`, `asset_manager`, `staff`.
+  Staff can only view assets assigned to them and submit requests.
+- Secrets: only in `.env.local` (git-ignored); keep `.env.example` updated. **Never** use
+  the secret/service_role key in client code or in any `NEXT_PUBLIC_` variable.
+
+## Asset scope
+Any asset type (IT, vehicles, furniture, office equipment, machinery…).
+- `assets` common fields: asset_tag (auto-generated, unique per org), name, category,
+  department, location, status, purchase_date, purchase_cost, supplier, warranty_expiry,
+  serial_number, photo, notes.
+- Category-specific custom fields: definitions in `custom_field_definitions`, values in
+  `assets.custom_fields` (JSONB).
+- Statuses: Available, In Use, Under Maintenance, Lost, Disposed.
+
+## Phases (build in order, ONE at a time)
+0. Project setup + database design (done when the student approves the design)
+1. Auth + organization onboarding + invite users + roles
+2. Master data: departments, locations, categories, custom field definitions
+3. Asset register: create/edit/view/list, search, filter, pagination, photo upload
+4. Assignment: check-out to staff / check-in, full history
+5. Maintenance records (scheduled + repair, cost, vendor)
+6. Disposal workflow (request → approve → disposed)
+7. QR code label per asset (scan → asset detail page)
+8. Dashboard + reports (status, department, category, total value, warranty/expiry
+   alerts), export CSV/Excel
+9. Bulk import from Excel/CSV
+10. Audit log (who changed what, when)
+
+## Working agreement
+- Work ONE phase at a time. At the end of each phase: explain in simple terms what was
+  built, which files matter and how data flows; then STOP and wait for "continue".
+- Commit with a clear message after each completed step.
+- Maintain seed data: one demo organization with sample assets of different types.
+- Run `npm run lint` and `npm run build` before committing code changes.
+
+## Status
+- Phase 0: project scaffolded; database design proposed in `docs/DATABASE_DESIGN.md` and
+  `docs/ERD.md` — **awaiting the student's review before writing any migrations.**

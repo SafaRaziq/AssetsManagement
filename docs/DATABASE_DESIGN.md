@@ -1,0 +1,386 @@
+# AssetHub — Database Design (Proposal, Phase 0)
+
+> Status: **proposal for review**. No migrations have been written yet.
+> Diagram: see [ERD.md](./ERD.md).
+
+## 1. Design principles
+
+1. **Multi-tenant, shared database.** All companies share the same tables. Every business
+   table has an `organization_id` column, and **Row Level Security (RLS)** filters every
+   query so a user only ever sees rows of organizations they belong to.
+2. **Membership drives access.** `organization_members` links a user to an organization
+   with a role (`owner`, `admin`, `asset_manager`, `staff`). Every RLS policy asks the
+   question: *"Is the current user a member of this row's organization, with a role that
+   is allowed to do this?"*
+3. **No cross-tenant references.** Child tables use **composite foreign keys**
+   `(organization_id, parent_id) → parent(organization_id, id)`. Even if someone sends a
+   category id from another company, the database rejects it.
+4. **`organization_id` never changes.** A trigger blocks updates to it, so a row cannot be
+   "moved" into another tenant.
+5. **Workflows are database functions (RPC).** Actions that touch several tables (create
+   organization, accept invite, check-out/check-in, approve disposal) are Postgres
+   functions. They run as one transaction (all-or-nothing) and check permissions inside.
+6. **History is never deleted.** Assignments, maintenance, disposals and audit logs are
+   append-only records. Assets are "disposed", not deleted.
+7. All primary keys are `uuid` (`gen_random_uuid()`), all tables have `created_at`
+   (`timestamptz default now()`), mutable tables have `updated_at` (auto-updated by trigger).
+
+## 2. Enumerated types
+
+| Enum | Values |
+|---|---|
+| `org_role` | `owner`, `admin`, `asset_manager`, `staff` |
+| `member_status` | `active`, `suspended` |
+| `invitation_status` | `pending`, `accepted`, `revoked`, `expired` |
+| `asset_status` | `available`, `in_use`, `under_maintenance`, `lost`, `disposed` |
+| `custom_field_type` | `text`, `number`, `date`, `boolean`, `select` |
+| `maintenance_type` | `scheduled`, `repair` |
+| `maintenance_status` | `scheduled`, `in_progress`, `completed`, `cancelled` |
+| `disposal_method` | `sold`, `donated`, `recycled`, `scrapped`, `written_off` |
+| `disposal_status` | `pending`, `approved`, `rejected`, `completed`, `cancelled` |
+| `request_type` | `new_asset`, `repair`, `return`, `other` |
+| `request_status` | `pending`, `approved`, `rejected`, `fulfilled`, `cancelled` |
+
+## 3. Tables
+
+Legend: **PK** primary key, **FK** foreign key, **UK** unique. `org` = `organization_id`.
+
+### 3.1 `profiles` — one row per user (mirror of `auth.users`)
+| Column | Type | Notes |
+|---|---|---|
+| id | uuid | **PK**, FK → `auth.users.id` (on delete cascade) |
+| full_name | text | |
+| email | text | copied from auth.users (used for display & invite matching) |
+| avatar_url | text | nullable |
+| created_at, updated_at | timestamptz | |
+
+Created automatically by a trigger on `auth.users` insert (sign-up). Not tenant-scoped
+(a person can belong to several companies).
+
+### 3.2 `organizations` — a tenant (company)
+| Column | Type | Notes |
+|---|---|---|
+| id | uuid | **PK** |
+| name | text | not null |
+| slug | text | **UK**, URL-friendly name |
+| asset_tag_prefix | text | default `'AST'` → tags like `AST-00001` |
+| next_asset_number | integer | default 1, counter for asset tags |
+| currency | char(3) | default `'MYR'` (changeable at onboarding) |
+| created_by | uuid | FK → profiles |
+| created_at, updated_at | timestamptz | |
+
+### 3.3 `organization_members` — who belongs to which company, with which role
+| Column | Type | Notes |
+|---|---|---|
+| id | uuid | **PK** |
+| organization_id | uuid | FK → organizations (cascade) |
+| user_id | uuid | FK → profiles (cascade) |
+| role | org_role | not null |
+| status | member_status | default `active` |
+| department_id | uuid | nullable, composite FK → departments |
+| job_title | text | nullable |
+| invited_by | uuid | FK → profiles, nullable |
+| created_at, updated_at | timestamptz | |
+
+**UK** `(organization_id, user_id)`. Rule (trigger): an organization must always keep at
+least one active `owner`.
+
+### 3.4 `invitations`
+| Column | Type | Notes |
+|---|---|---|
+| id | uuid | **PK** |
+| organization_id | uuid | FK → organizations |
+| email | citext/text (lower-case) | invitee e-mail |
+| role | org_role | role given on acceptance (Admins cannot invite Owners) |
+| token | text | **UK**, random secret in the invite link |
+| status | invitation_status | default `pending` |
+| invited_by | uuid | FK → profiles |
+| expires_at | timestamptz | default now() + 7 days |
+| accepted_at | timestamptz | nullable |
+| created_at | timestamptz | |
+
+Partial **UK** `(organization_id, email) where status = 'pending'`.
+
+### 3.5 `departments`
+| Column | Type | Notes |
+|---|---|---|
+| id | uuid | **PK** |
+| organization_id | uuid | FK |
+| name | text | **UK** with org |
+| code | text | nullable short code (e.g. `FIN`) |
+| head_user_id | uuid | FK → profiles, nullable |
+| is_active | boolean | default true |
+| created_at, updated_at | timestamptz | |
+
+### 3.6 `locations` (hierarchical: Building → Floor → Room)
+| Column | Type | Notes |
+|---|---|---|
+| id | uuid | **PK** |
+| organization_id | uuid | FK |
+| parent_id | uuid | nullable, composite FK → locations (self) |
+| name | text | **UK** with (org, parent) |
+| address | text | nullable |
+| is_active | boolean | default true |
+| created_at, updated_at | timestamptz | |
+
+### 3.7 `asset_categories`
+| Column | Type | Notes |
+|---|---|---|
+| id | uuid | **PK** |
+| organization_id | uuid | FK |
+| name | text | **UK** with org (e.g. Laptop, Vehicle, Furniture) |
+| code | text | nullable (e.g. `LAP`, `VEH`) |
+| description | text | nullable |
+| useful_life_months | integer | nullable (for reporting/depreciation later) |
+| is_active | boolean | default true |
+| created_at, updated_at | timestamptz | |
+
+### 3.8 `custom_field_definitions` — per-category extra fields
+| Column | Type | Notes |
+|---|---|---|
+| id | uuid | **PK** |
+| organization_id | uuid | FK |
+| category_id | uuid | composite FK → asset_categories (cascade) |
+| field_key | text | machine key, e.g. `plate_number`; **UK** with category |
+| label | text | display label, e.g. "Plate Number" |
+| field_type | custom_field_type | text / number / date / boolean / select |
+| options | jsonb | for `select`: `["Windows","macOS","Linux"]` |
+| is_required | boolean | default false |
+| sort_order | integer | default 0 |
+| is_active | boolean | default true |
+| created_at, updated_at | timestamptz | |
+
+Example: Vehicle → `plate_number` (text), `road_tax_expiry` (date).
+Laptop → `os` (select), `ram_gb` (number).
+
+### 3.9 `assets` — the asset register
+| Column | Type | Notes |
+|---|---|---|
+| id | uuid | **PK** |
+| organization_id | uuid | FK |
+| asset_tag | text | auto-generated by trigger (`AST-00001`); **UK** with org |
+| name | text | not null |
+| category_id | uuid | composite FK → asset_categories |
+| department_id | uuid | nullable, composite FK → departments |
+| location_id | uuid | nullable, composite FK → locations |
+| status | asset_status | default `available` |
+| assigned_to | uuid | nullable, FK → profiles. Current holder (kept in sync by check-out/in functions) |
+| purchase_date | date | nullable |
+| purchase_cost | numeric(14,2) | nullable, ≥ 0 |
+| supplier | text | nullable |
+| warranty_expiry | date | nullable |
+| serial_number | text | nullable |
+| photo_path | text | nullable, path in Storage bucket `asset-files` |
+| notes | text | nullable |
+| custom_fields | jsonb | default `{}`; values keyed by `field_key`, e.g. `{"plate_number":"WXY 1234","road_tax_expiry":"2027-03-01"}` |
+| created_by, updated_by | uuid | FK → profiles |
+| created_at, updated_at | timestamptz | |
+
+Indexes: `(organization_id, status)`, `(organization_id, category_id)`,
+`(organization_id, department_id)`, `(organization_id, assigned_to)`,
+`(organization_id, warranty_expiry)`, trigram index on `name`/`asset_tag`/`serial_number`
+for search. Custom field values are validated against definitions by Zod in the app.
+
+### 3.10 `asset_documents` — files attached to an asset (invoice, manual, warranty card)
+| Column | Type | Notes |
+|---|---|---|
+| id | uuid | **PK** |
+| organization_id | uuid | FK |
+| asset_id | uuid | composite FK → assets (cascade) |
+| file_path | text | Storage path |
+| file_name | text | original name |
+| mime_type | text | |
+| size_bytes | bigint | |
+| uploaded_by | uuid | FK → profiles |
+| created_at | timestamptz | |
+
+### 3.11 `asset_assignments` — check-out / check-in history
+| Column | Type | Notes |
+|---|---|---|
+| id | uuid | **PK** |
+| organization_id | uuid | FK |
+| asset_id | uuid | composite FK → assets |
+| assigned_to | uuid | FK → profiles (must be a member of the org — checked in RPC) |
+| assigned_by | uuid | FK → profiles |
+| checked_out_at | timestamptz | default now() |
+| expected_return_date | date | nullable |
+| checkout_condition, checkout_notes | text | nullable |
+| checked_in_at | timestamptz | null = still assigned |
+| checked_in_by | uuid | nullable |
+| checkin_condition, checkin_notes | text | nullable |
+| created_at | timestamptz | |
+
+Partial **UK** `(asset_id) where checked_in_at is null` → an asset can only have
+**one active assignment** at a time.
+
+### 3.12 `maintenance_records`
+| Column | Type | Notes |
+|---|---|---|
+| id | uuid | **PK** |
+| organization_id | uuid | FK |
+| asset_id | uuid | composite FK → assets |
+| type | maintenance_type | scheduled / repair |
+| status | maintenance_status | default `scheduled` |
+| title | text | e.g. "Annual service" |
+| description | text | nullable |
+| vendor | text | nullable |
+| cost | numeric(14,2) | nullable, ≥ 0 |
+| scheduled_date | date | nullable |
+| started_at, completed_at | timestamptz | nullable |
+| next_due_date | date | nullable (for recurring service reminders) |
+| created_by | uuid | FK → profiles |
+| created_at, updated_at | timestamptz | |
+
+When a record moves to `in_progress` the asset becomes `under_maintenance`; when
+`completed`/`cancelled` it returns to its previous status (`in_use` if assigned, else
+`available`).
+
+### 3.13 `disposal_requests` — request → approve → disposed
+| Column | Type | Notes |
+|---|---|---|
+| id | uuid | **PK** |
+| organization_id | uuid | FK |
+| asset_id | uuid | composite FK → assets |
+| requested_by | uuid | FK → profiles |
+| reason | text | not null |
+| method | disposal_method | sold / donated / recycled / scrapped / written_off |
+| estimated_value | numeric(14,2) | nullable |
+| status | disposal_status | default `pending` |
+| reviewed_by | uuid | nullable; **must differ from requested_by** (separation of duties) |
+| reviewed_at | timestamptz | nullable |
+| review_notes | text | nullable |
+| disposed_at | timestamptz | nullable |
+| disposal_value | numeric(14,2) | nullable, actual amount received |
+| created_at, updated_at | timestamptz | |
+
+Partial **UK** `(asset_id) where status in ('pending','approved')`. Completing a request
+sets the asset's status to `disposed` (in the same transaction).
+
+### 3.14 `asset_requests` — requests submitted by Staff *(proposed addition)*
+Your spec says Staff can "submit requests". This table supports that.
+| Column | Type | Notes |
+|---|---|---|
+| id | uuid | **PK** |
+| organization_id | uuid | FK |
+| requested_by | uuid | FK → profiles |
+| type | request_type | new_asset / repair / return / other |
+| asset_id | uuid | nullable composite FK → assets (for repair/return) |
+| category_id | uuid | nullable composite FK → asset_categories (for new_asset) |
+| title | text | not null |
+| description | text | nullable |
+| status | request_status | default `pending` |
+| reviewed_by | uuid | nullable |
+| reviewed_at | timestamptz | nullable |
+| review_notes | text | nullable |
+| created_at, updated_at | timestamptz | |
+
+### 3.15 `audit_logs` — who changed what, when (append-only)
+| Column | Type | Notes |
+|---|---|---|
+| id | bigint identity | **PK** |
+| organization_id | uuid | FK |
+| actor_id | uuid | `auth.uid()` at the time of change (nullable for system jobs) |
+| action | text | `INSERT` / `UPDATE` / `DELETE` |
+| table_name | text | e.g. `assets` |
+| record_id | uuid | id of the changed row |
+| old_data | jsonb | row before (UPDATE/DELETE) |
+| new_data | jsonb | row after (INSERT/UPDATE) |
+| changed_fields | text[] | only for UPDATE |
+| created_at | timestamptz | |
+
+Filled by one generic **trigger** attached to every business table, so nothing (not even a
+buggy server action) can change data without being logged. Index
+`(organization_id, created_at desc)` and `(table_name, record_id)`.
+
+## 4. Database functions (RPC) and triggers
+
+| Name | Type | Purpose |
+|---|---|---|
+| `handle_new_user()` | trigger on `auth.users` | creates the `profiles` row |
+| `set_updated_at()` | trigger | keeps `updated_at` current |
+| `prevent_org_change()` | trigger | blocks changing `organization_id` |
+| `ensure_owner_remains()` | trigger on members | cannot remove/demote the last owner |
+| `generate_asset_tag()` | trigger on assets insert | `prefix-00001` using a locked counter on `organizations` (safe with concurrent inserts) |
+| `audit_trigger()` | trigger | writes `audit_logs` |
+| `is_org_member(org)` | helper | true if current user is an **active** member |
+| `has_org_role(org, roles[])` | helper | true if current user has one of the roles |
+| `create_organization(name, …)` | RPC | creates org + Owner membership atomically |
+| `accept_invitation(token)` | RPC | validates token/email/expiry, creates membership |
+| `check_out_asset(asset, user, …)` | RPC | inserts assignment, sets asset `in_use` + `assigned_to` |
+| `check_in_asset(asset, …)` | RPC | closes assignment, sets asset `available`, clears `assigned_to` |
+| `review_disposal(request, approve, notes)` | RPC | Owner/Admin approves/rejects (not own request) |
+| `complete_disposal(request, …)` | RPC | marks request completed + asset `disposed` |
+
+Helpers and RPCs are `SECURITY DEFINER` with `set search_path = ''`, and always check
+`auth.uid()` themselves. `SECURITY DEFINER` on the helpers is needed so a policy on
+`organization_members` can look up `organization_members` without infinite recursion.
+
+## 5. Role permission matrix
+
+| Action | Owner | Admin | Asset Manager | Staff |
+|---|:-:|:-:|:-:|:-:|
+| Edit organization settings | ✔ | ✔ | | |
+| Delete organization | ✔ | | | |
+| Invite / remove members, change roles | ✔ | ✔ (not Owners) | | |
+| Manage master data (departments, locations, categories, custom fields) | ✔ | ✔ | ✔ | |
+| View all assets | ✔ | ✔ | ✔ | only assigned to them |
+| Create / edit assets, upload files | ✔ | ✔ | ✔ | |
+| Delete asset record (mistakes only) | ✔ | ✔ | | |
+| Check-out / check-in | ✔ | ✔ | ✔ | |
+| Maintenance records | ✔ | ✔ | ✔ | view for own assets |
+| Request disposal | ✔ | ✔ | ✔ | |
+| Approve / reject disposal | ✔ | ✔ | | |
+| Submit asset requests | ✔ | ✔ | ✔ | ✔ |
+| Review asset requests | ✔ | ✔ | ✔ | |
+| View audit log | ✔ | ✔ | | |
+| Dashboard / reports | ✔ | ✔ | ✔ | own assets only |
+
+## 6. RLS policies (per table)
+
+Notation: `member(org)` = `is_org_member(organization_id)`;
+`role(org, …)` = `has_org_role(organization_id, array[…])`;
+`MGR` = `owner, admin, asset_manager`; `ADM` = `owner, admin`;
+`me` = `(select auth.uid())`. RLS is **enabled on every table**; anything not allowed by a
+policy is denied by default. Every INSERT/UPDATE policy has a `WITH CHECK` that repeats the
+organization check, so users cannot write rows into an organization they are not in.
+
+| Table | SELECT | INSERT | UPDATE | DELETE |
+|---|---|---|---|---|
+| profiles | `id = me` OR shares any organization with me | — (trigger) | `id = me` | — |
+| organizations | `member(id)` | — (RPC `create_organization`) | `role(id, ADM)` | `role(id, owner)` |
+| organization_members | `member(org)` | — (RPCs only) | `role(org, ADM)`; Admin cannot touch Owner rows | `role(org, ADM)` OR `user_id = me` (leave); last-owner trigger |
+| invitations | `role(org, ADM)` | `role(org, ADM)` and (`role <> 'owner'` OR `role(org, owner)`) | `role(org, ADM)` (revoke) | `role(org, ADM)` |
+| departments, locations, asset_categories, custom_field_definitions | `member(org)` | `role(org, MGR)` | `role(org, MGR)` | `role(org, MGR)` |
+| assets | `role(org, MGR)` OR (`member(org)` AND `assigned_to = me`) | `role(org, MGR)` | `role(org, MGR)` | `role(org, ADM)` |
+| asset_documents | `role(org, MGR)` OR asset is assigned to me | `role(org, MGR)` | `role(org, MGR)` | `role(org, MGR)` |
+| asset_assignments | `role(org, MGR)` OR `assigned_to = me` | — (RPC) | — (RPC) | — (history kept) |
+| maintenance_records | `role(org, MGR)` OR asset currently assigned to me | `role(org, MGR)` | `role(org, MGR)` | `role(org, ADM)` |
+| disposal_requests | `role(org, MGR)` | `role(org, MGR)` and `requested_by = me` | — (RPCs `review_disposal`, `complete_disposal`); requester may cancel own pending | — |
+| asset_requests | `requested_by = me` OR `role(org, MGR)` | `member(org)` and `requested_by = me` | `role(org, MGR)` (review) OR (`requested_by = me` AND status `pending`) | — |
+| audit_logs | `role(org, ADM)` | — (trigger only) | — | — |
+
+### Storage (`asset-files` bucket, **private**)
+Path convention: `{organization_id}/{asset_id}/{file}`.
+- SELECT: the asset in folder 2 is visible to me through the `assets` RLS policy (staff only
+  see files of their own assets).
+- INSERT / UPDATE / DELETE: `has_org_role(folder1::uuid, MGR)`.
+- Files are shown with short-lived **signed URLs**, never public links.
+
+### How RLS will be tested
+pgTAP tests in `supabase/tests/` (run with `supabase test db`) that create two
+organizations with users of each role, then assert for example:
+- a user of Org A sees **0** rows of Org B in every table;
+- Staff sees only their assigned assets and cannot insert assets;
+- an Asset Manager cannot approve a disposal; an Admin cannot approve their own request;
+- inserting an asset with a category id from Org B fails (composite FK);
+- updating `organization_id` fails; nobody can insert/update `audit_logs` directly.
+
+## 7. Open questions for review
+1. **Master data permissions** — proposed Owner/Admin/Asset Manager. OK, or Owner/Admin only?
+2. **Staff requests** — accept the extra `asset_requests` table (§3.14)?
+3. **Supplier / vendor** — proposed free text (simpler). Alternative: a `suppliers` table
+   shared by assets and maintenance (better reports, more work).
+4. **Default currency** — proposed `MYR`, editable per organization. Different default?
+5. **Asset tag format** — proposed one counter per organization (`AST-00001`). Alternative:
+   per category prefix (`LAP-0001`, `VEH-0001`).
+6. **Disposal** — Owner/Admin approve; requester can never approve their own request. OK?
