@@ -42,6 +42,62 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"assets": {
+                  Row: {
+                    "asset_tag": string,"assigned_to": string | null,"category_id": string,"created_at": string,"created_by": string | null,"custom_fields": NonNullable<Json>,"department_id": string | null,"id": string,"location_id": string | null,"name": string,"notes": string | null,"organization_id": string,"photo_path": string | null,"purchase_cost": number | null,"purchase_date": string | null,"serial_number": string | null,"status": Database["public"]['Enums']["asset_status"],"supplier": string | null,"updated_at": string,"updated_by": string | null,"warranty_expiry": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "asset_tag": string,"assigned_to"?: string | null,"category_id": string,"created_at"?: string,"created_by"?: string | null,"custom_fields"?: NonNullable<Json>,"department_id"?: string | null,"id"?: string,"location_id"?: string | null,"name": string,"notes"?: string | null,"organization_id": string,"photo_path"?: string | null,"purchase_cost"?: number | null,"purchase_date"?: string | null,"serial_number"?: string | null,"status"?: Database["public"]['Enums']["asset_status"],"supplier"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"warranty_expiry"?: string | null
+                  }
+                  Update: {
+                    "asset_tag"?: string,"assigned_to"?: string | null,"category_id"?: string,"created_at"?: string,"created_by"?: string | null,"custom_fields"?: NonNullable<Json>,"department_id"?: string | null,"id"?: string,"location_id"?: string | null,"name"?: string,"notes"?: string | null,"organization_id"?: string,"photo_path"?: string | null,"purchase_cost"?: number | null,"purchase_date"?: string | null,"serial_number"?: string | null,"status"?: Database["public"]['Enums']["asset_status"],"supplier"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"warranty_expiry"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "assets_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "assets_organization_id_assigned_to_fkey"
+      columns: ["organization_id","assigned_to"]
+isOneToOne: false
+      referencedRelation: "organization_members"
+      referencedColumns: ["organization_id","user_id"]
+    },{
+      foreignKeyName: "assets_organization_id_category_id_fkey"
+      columns: ["organization_id","category_id"]
+isOneToOne: false
+      referencedRelation: "asset_categories"
+      referencedColumns: ["organization_id","id"]
+    },{
+      foreignKeyName: "assets_organization_id_department_id_fkey"
+      columns: ["organization_id","department_id"]
+isOneToOne: false
+      referencedRelation: "departments"
+      referencedColumns: ["organization_id","id"]
+    },{
+      foreignKeyName: "assets_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "assets_organization_id_location_id_fkey"
+      columns: ["organization_id","location_id"]
+isOneToOne: false
+      referencedRelation: "locations"
+      referencedColumns: ["organization_id","id"]
+    },{
+      foreignKeyName: "assets_updated_by_fkey"
+      columns: ["updated_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"custom_field_definitions": {
                   Row: {
                     "category_id": string,"created_at": string,"field_key": string,"field_type": Database["public"]['Enums']["custom_field_type"],"id": string,"is_active": boolean,"is_required": boolean,"label": string,"options": Json | null,"organization_id": string,"sort_order": number,"updated_at": string
@@ -246,7 +302,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "custom_field_type": "text"|"number"|"date"|"boolean"|"select","invitation_status": "pending"|"accepted"|"revoked"|"expired","member_status": "active"|"suspended","org_role": "owner"|"admin"|"asset_manager"|"staff"
+            "asset_status": "available"|"in_use"|"under_maintenance"|"lost"|"disposed","custom_field_type": "text"|"number"|"date"|"boolean"|"select","invitation_status": "pending"|"accepted"|"revoked"|"expired","member_status": "active"|"suspended","org_role": "owner"|"admin"|"asset_manager"|"staff"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -366,7 +422,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "custom_field_type": ["text", "number", "date", "boolean", "select"],"invitation_status": ["pending", "accepted", "revoked", "expired"],"member_status": ["active", "suspended"],"org_role": ["owner", "admin", "asset_manager", "staff"]
+            "asset_status": ["available", "in_use", "under_maintenance", "lost", "disposed"],"custom_field_type": ["text", "number", "date", "boolean", "select"],"invitation_status": ["pending", "accepted", "revoked", "expired"],"member_status": ["active", "suspended"],"org_role": ["owner", "admin", "asset_manager", "staff"]
           }
         }
 } as const
