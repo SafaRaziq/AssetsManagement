@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { safeNextPath } from "@/lib/auth";
@@ -8,7 +9,9 @@ import { siteUrl } from "@/lib/site";
 import { loginSchema, signUpSchema } from "@/lib/validations/auth";
 
 /**
- * Server Actions for authentication. They run on the server only, so the
+ * Server Actions for authentication.
+ * revalidatePath("/", "layout") clears the browser's cached pages, because
+ * after logging in/out every page looks different. They run on the server only, so the
  * browser never talks to Supabase Auth directly for these steps.
  */
 
@@ -28,6 +31,7 @@ export async function login(_prev: FormState, formData: FormData): Promise<FormS
     };
   }
 
+  revalidatePath("/", "layout");
   redirect(safeNextPath(values.next));
 }
 
@@ -60,12 +64,14 @@ export async function signUp(_prev: FormState, formData: FormData): Promise<Form
     };
   }
 
+  revalidatePath("/", "layout");
   redirect(next);
 }
 
 export async function logout(formData?: FormData) {
   const supabase = await createClient();
   await supabase.auth.signOut();
+  revalidatePath("/", "layout");
   const next = formData?.get("next");
   redirect(typeof next === "string" && next ? `/login?next=${encodeURIComponent(safeNextPath(next))}` : "/login");
 }

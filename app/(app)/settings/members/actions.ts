@@ -105,7 +105,10 @@ export async function removeMember(memberId: string): Promise<{ error?: string }
   if (!data?.length) return { error: "You don't have permission to remove this member." };
 
   // If you removed yourself (left the organization), go somewhere you still have access.
-  if (data[0].user_id === user.id) redirect("/dashboard");
+  if (data[0].user_id === user.id) {
+    revalidatePath("/", "layout");
+    redirect("/dashboard");
+  }
   revalidatePath(MEMBERS_PATH);
   return {};
 }

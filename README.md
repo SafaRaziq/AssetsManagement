@@ -1,36 +1,47 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# AssetHub
 
-## Getting Started
+Multi-tenant company asset management system (final-year capstone).
+Any company can sign up, create its own private organization and manage its assets.
+The product name is set in `lib/config.ts`.
 
-First, run the development server:
+**Stack:** Next.js 16 (App Router, TypeScript) · Tailwind CSS + shadcn/ui · Supabase
+(PostgreSQL, Auth, Storage, Row Level Security) · Zod.
+
+## Run it locally
+
+Prerequisites: Node.js 20+, Docker Desktop (for the local Supabase stack).
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npx supabase start          # starts local Postgres/Auth/Storage in Docker
+cp .env.example .env.local  # then paste the URL + publishable key printed by `supabase status`
+npm run db:reset            # applies migrations + loads demo seed data
+npm run dev                 # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Demo logins (password `Password123!` for all):
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| E-mail | Role | Organization |
+|---|---|---|
+| owner@example.com | Owner | Demo Corporation |
+| admin@example.com | Admin | Demo Corporation |
+| manager@example.com | Asset Manager | Demo Corporation |
+| staff@example.com | Staff | Demo Corporation |
+| other@example.com | Owner | Northwind Logistics |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Useful scripts
 
-## Learn More
+| Script | What it does |
+|---|---|
+| `npm run dev` | Start the app in development mode |
+| `npm run lint` / `npm run build` | Lint / production build |
+| `npm run db:reset` | Rebuild the local database from migrations + `supabase/seed.sql` |
+| `npm run db:test` | Run the pgTAP database tests (RLS security tests) |
+| `npm run db:types` | Regenerate `lib/supabase/database.types.ts` from the local database |
+| `npm run db:push` | Apply new migrations to the linked Supabase cloud project |
 
-To learn more about Next.js, take a look at the following resources:
+## Documentation
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- `docs/DATABASE_DESIGN.md` — tables, roles, RLS policies
+- `docs/ERD.md` / `docs/ERD.png` — entity relationship diagram
+- `docs/phases/` — what each phase built and how the data flows

@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import type { FormState } from "@/lib/form";
@@ -16,5 +17,6 @@ export async function acceptInvitation(_prev: FormState, formData: FormData): Pr
   if (error || !orgId) return { error: error?.message ?? "Could not accept invitation." };
 
   await setCurrentOrgCookie(orgId);
+  revalidatePath("/", "layout");
   redirect("/dashboard");
 }

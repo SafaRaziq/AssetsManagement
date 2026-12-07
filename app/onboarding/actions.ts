@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { requireUser } from "@/lib/auth";
@@ -23,5 +24,6 @@ export async function createOrganization(_prev: FormState, formData: FormData): 
   if (error || !orgId) return { error: error?.message ?? "Could not create organization", values };
 
   await setCurrentOrgCookie(orgId);
+  revalidatePath("/", "layout");
   redirect("/dashboard");
 }

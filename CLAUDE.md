@@ -78,6 +78,26 @@ Any asset type (IT, vehicles, furniture, office equipment, machinery…).
 - Maintain seed data: one demo organization with sample assets of different types.
 - Run `npm run lint` and `npm run build` before committing code changes.
 
+## Implementation notes (learned so far)
+- `cacheComponents` is OFF in `next.config.ts` on purpose (stale auth redirects in the client
+  router). Pages are dynamic per request. Don't re-enable without re-running the E2E flow.
+- After any Server Action that changes login state or memberships, call
+  `revalidatePath("/", "layout")` before `redirect()`.
+- Each migration must `revoke all ... from anon, authenticated` on new tables and grant only the
+  needed privileges (column-level for UPDATE), then enable RLS and add policies.
+- Use composite FKs `(organization_id, x_id)` for child→parent links (Phase 2+): parent tables need
+  `unique (organization_id, id)`.
+- Local dev in the cloud sandbox: start `dockerd`, then
+  `npx supabase start -x studio,imgproxy,vector,logflare,edge-runtime,supavisor,postgres-meta,mailpit`
+  (port 54324 is reserved there). After schema changes run `npm run db:reset`, `npm run db:test`,
+  `npm run db:types`; run `npx next typegen` before `tsc` if route types are missing.
+- shadcn registry (ui.shadcn.com) is blocked in the sandbox: fetch component sources from
+  `raw.githubusercontent.com/shadcn-ui/ui/main/apps/v4/registry/new-york-v4/ui/<name>.tsx` and
+  rewrite imports (`"cn"` → `@/lib/utils`, `@/registry/new-york-v4/ui/` → `@/components/ui/`).
+- Seed users: `*@example.com`, password `Password123!` (see `supabase/seed.sql`).
+
 ## Status
-- Phase 0: project scaffolded; database design proposed in `docs/DATABASE_DESIGN.md` and
-  `docs/ERD.md` — **awaiting the student's review before writing any migrations.**
+- Phase 0: done (design approved 2026-12-07).
+- Phase 1: done — auth, onboarding, org switcher, members, invitations, roles; 35 pgTAP tests;
+  E2E browser flow verified. **Waiting for the student to test and say "continue".**
+- Next: Phase 2 (departments, locations, categories, custom field definitions).
