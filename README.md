@@ -19,15 +19,45 @@ npm run db:reset            # applies migrations + loads demo seed data
 npm run dev                 # http://localhost:3000
 ```
 
-Demo logins (password `Password123!` for all):
+## How to log in as an admin
+
+### Option A: demo accounts (local development)
+
+`npm run db:reset` loads demo users from `supabase/seed.sql`. Password for all: `Password123!`
 
 | E-mail | Role | Organization |
 |---|---|---|
 | owner@example.com | Owner | Demo Corporation |
-| admin@example.com | Admin | Demo Corporation |
+| **admin@example.com** | **Admin** | Demo Corporation |
 | manager@example.com | Asset Manager | Demo Corporation |
 | staff@example.com | Staff | Demo Corporation |
 | other@example.com | Owner | Northwind Logistics |
+
+1. Start the app (`npm run dev`) and open http://localhost:3000.
+2. Click **Log in** (top right of the landing page).
+3. Enter `admin@example.com` / `Password123!` (or `owner@example.com` for full control).
+4. You land on the dashboard. Admin tools are under **Settings → Members** (invite users,
+   change roles) and **Settings → Organization**.
+
+> These demo accounts exist only where the seed file was loaded (your local database).
+> They are not created on Supabase cloud by `npm run db:push`. Never use them in production.
+
+### Option B: your own admin account (cloud or local)
+
+There is no single "super admin" for the whole system: every company manages itself.
+
+1. Open the app and click **Get started** to sign up with your own e-mail and password.
+2. Confirm your e-mail if Supabase asks you to.
+3. Create your organization. You automatically become its **Owner** (highest role).
+4. To add another admin: **Settings → Members → Invite**, enter their e-mail and choose
+   the role **Admin**. They open the invite link, sign up or log in, and join as Admin.
+
+| Role | Can do |
+|---|---|
+| Owner | Full control, including deleting the organization and managing owners |
+| Admin | Manage settings, members (invite Admins, Asset Managers, Staff) and all assets |
+| Asset Manager | Manage master data, assets, assignments and maintenance |
+| Staff | View assets assigned to them and submit requests |
 
 ## Useful scripts
 
