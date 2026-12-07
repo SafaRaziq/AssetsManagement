@@ -1,4 +1,3 @@
-
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[]
 
 export type Database = {
@@ -23,7 +22,79 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "invitations": {
+            "asset_categories": {
+                  Row: {
+                    "code": string | null,"created_at": string,"description": string | null,"id": string,"is_active": boolean,"name": string,"organization_id": string,"updated_at": string,"useful_life_months": number | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "code"?: string | null,"created_at"?: string,"description"?: string | null,"id"?: string,"is_active"?: boolean,"name": string,"organization_id": string,"updated_at"?: string,"useful_life_months"?: number | null
+                  }
+                  Update: {
+                    "code"?: string | null,"created_at"?: string,"description"?: string | null,"id"?: string,"is_active"?: boolean,"name"?: string,"organization_id"?: string,"updated_at"?: string,"useful_life_months"?: number | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "asset_categories_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"custom_field_definitions": {
+                  Row: {
+                    "category_id": string,"created_at": string,"field_key": string,"field_type": Database["public"]['Enums']["custom_field_type"],"id": string,"is_active": boolean,"is_required": boolean,"label": string,"options": Json | null,"organization_id": string,"sort_order": number,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "category_id": string,"created_at"?: string,"field_key": string,"field_type": Database["public"]['Enums']["custom_field_type"],"id"?: string,"is_active"?: boolean,"is_required"?: boolean,"label": string,"options"?: Json | null,"organization_id": string,"sort_order"?: number,"updated_at"?: string
+                  }
+                  Update: {
+                    "category_id"?: string,"created_at"?: string,"field_key"?: string,"field_type"?: Database["public"]['Enums']["custom_field_type"],"id"?: string,"is_active"?: boolean,"is_required"?: boolean,"label"?: string,"options"?: Json | null,"organization_id"?: string,"sort_order"?: number,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "custom_field_definitions_organization_id_category_id_fkey"
+      columns: ["organization_id","category_id"]
+isOneToOne: false
+      referencedRelation: "asset_categories"
+      referencedColumns: ["organization_id","id"]
+    },{
+      foreignKeyName: "custom_field_definitions_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"departments": {
+                  Row: {
+                    "code": string | null,"created_at": string,"head_user_id": string | null,"id": string,"is_active": boolean,"name": string,"organization_id": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "code"?: string | null,"created_at"?: string,"head_user_id"?: string | null,"id"?: string,"is_active"?: boolean,"name": string,"organization_id": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "code"?: string | null,"created_at"?: string,"head_user_id"?: string | null,"id"?: string,"is_active"?: boolean,"name"?: string,"organization_id"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "departments_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "departments_organization_id_head_user_id_fkey"
+      columns: ["organization_id","head_user_id"]
+isOneToOne: false
+      referencedRelation: "organization_members"
+      referencedColumns: ["organization_id","user_id"]
+    }
+                  ]
+                },"invitations": {
                   Row: {
                     "accepted_at": string | null,"accepted_by": string | null,"created_at": string,"email": string,"expires_at": string,"id": string,"invited_by": string | null,"organization_id": string,"role": Database["public"]['Enums']["org_role"],"status": Database["public"]['Enums']["invitation_status"],"token": string
                   }
@@ -53,6 +124,32 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "organizations"
       referencedColumns: ["id"]
+    }
+                  ]
+                },"locations": {
+                  Row: {
+                    "address": string | null,"created_at": string,"id": string,"is_active": boolean,"name": string,"organization_id": string,"parent_id": string | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "address"?: string | null,"created_at"?: string,"id"?: string,"is_active"?: boolean,"name": string,"organization_id": string,"parent_id"?: string | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "address"?: string | null,"created_at"?: string,"id"?: string,"is_active"?: boolean,"name"?: string,"organization_id"?: string,"parent_id"?: string | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "locations_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "locations_organization_id_parent_id_fkey"
+      columns: ["organization_id","parent_id"]
+isOneToOne: false
+      referencedRelation: "locations"
+      referencedColumns: ["organization_id","id"]
     }
                   ]
                 },"organization_members": {
@@ -149,7 +246,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "invitation_status": "pending"|"accepted"|"revoked"|"expired","member_status": "active"|"suspended","org_role": "owner"|"admin"|"asset_manager"|"staff"
+            "custom_field_type": "text"|"number"|"date"|"boolean"|"select","invitation_status": "pending"|"accepted"|"revoked"|"expired","member_status": "active"|"suspended","org_role": "owner"|"admin"|"asset_manager"|"staff"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -269,7 +366,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "invitation_status": ["pending", "accepted", "revoked", "expired"],"member_status": ["active", "suspended"],"org_role": ["owner", "admin", "asset_manager", "staff"]
+            "custom_field_type": ["text", "number", "date", "boolean", "select"],"invitation_status": ["pending", "accepted", "revoked", "expired"],"member_status": ["active", "suspended"],"org_role": ["owner", "admin", "asset_manager", "staff"]
           }
         }
 } as const

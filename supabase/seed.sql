@@ -62,3 +62,47 @@ insert into public.organization_members (organization_id, user_id, role, job_tit
 insert into public.invitations (organization_id, email, role, invited_by, token) values
   ('0d000000-0000-0000-0000-000000000001', 'new.hire@example.com', 'staff',
    'd0000000-0000-0000-0000-000000000002', 'demo-invite-token-new-hire');
+
+-- ---------------------------------------------------------------------------
+-- Phase 2: master data for Demo Corporation
+-- (Northwind Logistics gets one category, to show tenants are separate.)
+-- ---------------------------------------------------------------------------
+insert into public.departments (organization_id, name, code, head_user_id) values
+  ('0d000000-0000-0000-0000-000000000001', 'Management',      'MGT', 'd0000000-0000-0000-0000-000000000001'),
+  ('0d000000-0000-0000-0000-000000000001', 'Operations',      'OPS', 'd0000000-0000-0000-0000-000000000002'),
+  ('0d000000-0000-0000-0000-000000000001', 'Finance',         'FIN', null),
+  ('0d000000-0000-0000-0000-000000000001', 'Sales',           'SAL', null),
+  ('0d000000-0000-0000-0000-000000000001', 'IT',              'IT',  'd0000000-0000-0000-0000-000000000003');
+
+-- Locations: two buildings, floors and rooms inside them (fixed ids so children can point to parents).
+insert into public.locations (id, organization_id, parent_id, name, address) values
+  ('10c00000-0000-0000-0000-000000000001', '0d000000-0000-0000-0000-000000000001', null,
+   'Head Office', 'Level 10, Menara Demo, Jalan Ampang, 50450 Kuala Lumpur'),
+  ('10c00000-0000-0000-0000-000000000002', '0d000000-0000-0000-0000-000000000001', '10c00000-0000-0000-0000-000000000001', 'Floor 1', null),
+  ('10c00000-0000-0000-0000-000000000003', '0d000000-0000-0000-0000-000000000001', '10c00000-0000-0000-0000-000000000001', 'Floor 2', null),
+  ('10c00000-0000-0000-0000-000000000004', '0d000000-0000-0000-0000-000000000001', '10c00000-0000-0000-0000-000000000002', 'Reception', null),
+  ('10c00000-0000-0000-0000-000000000005', '0d000000-0000-0000-0000-000000000001', '10c00000-0000-0000-0000-000000000003', 'Server Room', null),
+  ('10c00000-0000-0000-0000-000000000006', '0d000000-0000-0000-0000-000000000001', '10c00000-0000-0000-0000-000000000003', 'Meeting Room A', null),
+  ('10c00000-0000-0000-0000-000000000007', '0d000000-0000-0000-0000-000000000001', null,
+   'Shah Alam Warehouse', 'Lot 5, Seksyen 15, 40200 Shah Alam, Selangor'),
+  ('10c00000-0000-0000-0000-000000000008', '0d000000-0000-0000-0000-000000000001', '10c00000-0000-0000-0000-000000000007', 'Workshop', null);
+
+insert into public.asset_categories (id, organization_id, name, code, description, useful_life_months) values
+  ('ca700000-0000-0000-0000-000000000001', '0d000000-0000-0000-0000-000000000001', 'Laptop',           'LAP', 'Notebook computers', 48),
+  ('ca700000-0000-0000-0000-000000000002', '0d000000-0000-0000-0000-000000000001', 'Vehicle',          'VEH', 'Company cars, vans and trucks', 96),
+  ('ca700000-0000-0000-0000-000000000003', '0d000000-0000-0000-0000-000000000001', 'Furniture',        'FUR', 'Desks, chairs, cabinets', 120),
+  ('ca700000-0000-0000-0000-000000000004', '0d000000-0000-0000-0000-000000000001', 'Office Equipment', 'OFF', 'Printers, projectors, phones', 60),
+  ('ca700000-0000-0000-0000-000000000005', '0d000000-0000-0000-0000-000000000001', 'Machinery',        'MAC', 'Workshop machines and tools', 120),
+  ('ca700000-0000-0000-0000-000000000006', '0e000000-0000-0000-0000-000000000001', 'Truck',            'TRK', 'Delivery trucks', 120);
+
+insert into public.custom_field_definitions
+  (organization_id, category_id, field_key, label, field_type, options, is_required, sort_order) values
+  ('0d000000-0000-0000-0000-000000000001', 'ca700000-0000-0000-0000-000000000001', 'os',              'Operating system', 'select', '["Windows","macOS","Linux"]', true, 1),
+  ('0d000000-0000-0000-0000-000000000001', 'ca700000-0000-0000-0000-000000000001', 'ram_gb',          'RAM (GB)',         'number', null, false, 2),
+  ('0d000000-0000-0000-0000-000000000001', 'ca700000-0000-0000-0000-000000000001', 'storage_gb',      'Storage (GB)',     'number', null, false, 3),
+  ('0d000000-0000-0000-0000-000000000001', 'ca700000-0000-0000-0000-000000000002', 'plate_number',    'Plate number',     'text',   null, true,  1),
+  ('0d000000-0000-0000-0000-000000000001', 'ca700000-0000-0000-0000-000000000002', 'road_tax_expiry', 'Road tax expiry',  'date',   null, true,  2),
+  ('0d000000-0000-0000-0000-000000000001', 'ca700000-0000-0000-0000-000000000002', 'fuel_type',       'Fuel type',        'select', '["Petrol","Diesel","Electric","Hybrid"]', false, 3),
+  ('0d000000-0000-0000-0000-000000000001', 'ca700000-0000-0000-0000-000000000003', 'material',        'Material',         'text',   null, false, 1),
+  ('0d000000-0000-0000-0000-000000000001', 'ca700000-0000-0000-0000-000000000004', 'is_networked',    'Connected to network', 'boolean', null, false, 1),
+  ('0d000000-0000-0000-0000-000000000001', 'ca700000-0000-0000-0000-000000000005', 'last_inspection', 'Last safety inspection', 'date', null, false, 1);
