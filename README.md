@@ -108,8 +108,10 @@ There is no single "super admin" for the whole system: every company manages its
 | `npm run dev` | Start the app in development mode |
 | `npm run lint` / `npm run build` | Lint / production build |
 | `npm run db:reset` | Rebuild the local database from migrations + `supabase/seed.sql` |
-| `npm run db:test` | Run the pgTAP database tests (RLS security tests) |
+| `npm run db:test` | Run the pgTAP database tests (RLS security tests), local Docker stack |
+| `npm run db:test:remote` | Same tests against the cloud database, **no Docker needed** (uses `SUPABASE_DB_URL`) |
 | `npm run db:types` | Regenerate `lib/supabase/database.types.ts` from the local database |
+| `npm run db:types:linked` | Regenerate the types from the cloud database (uses `SUPABASE_DB_URL`) |
 | `npm run db:push` | Apply new migrations to the linked Supabase cloud project |
 
 ## Documentation

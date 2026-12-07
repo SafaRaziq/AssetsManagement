@@ -109,7 +109,7 @@ Partial **UK** `(organization_id, email) where status = 'pending'`.
 | organization_id | uuid | FK |
 | name | text | **UK** with org |
 | code | text | nullable short code (e.g. `FIN`) |
-| head_user_id | uuid | FK → profiles, nullable |
+| head_user_id | uuid | nullable; composite FK `(organization_id, head_user_id)` → organization_members, `on delete set null` *(Phase 2: guarantees the head is a member of the same organization)* |
 | is_active | boolean | default true |
 | created_at, updated_at | timestamptz | |
 
@@ -119,7 +119,7 @@ Partial **UK** `(organization_id, email) where status = 'pending'`.
 | id | uuid | **PK** |
 | organization_id | uuid | FK |
 | parent_id | uuid | nullable, composite FK → locations (self) |
-| name | text | **UK** with (org, parent) |
+| name | text | **UK** with (org, parent), case-insensitive, `nulls not distinct` (two top-level locations can't share a name) |
 | address | text | nullable |
 | is_active | boolean | default true |
 | created_at, updated_at | timestamptz | |
@@ -152,6 +152,11 @@ Partial **UK** `(organization_id, email) where status = 'pending'`.
 | created_at, updated_at | timestamptz | |
 
 Example: Vehicle → `plate_number` (text), `road_tax_expiry` (date).
+
+*Implemented in Phase 2:* names/codes are unique per organization ignoring case; `field_key`
+is derived from the label and, like `field_type` and `category_id`, cannot be changed after
+creation (no UPDATE privilege); a trigger `prevent_location_cycle()` stops location loops;
+a location with children cannot be deleted (`on delete restrict`).
 Laptop → `os` (select), `ram_gb` (number).
 
 ### 3.9 `assets` — the asset register

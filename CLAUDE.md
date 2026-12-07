@@ -99,12 +99,19 @@ Any asset type (IT, vehicles, furniture, office equipment, machinery…).
   can't do (admin add user / set password). Check permissions in code before every use.
 - Admins may change another user's name/password only if that user belongs to no other organization.
 - Supabase CLI v3: `db push` targets local by default; use `--remote` (npm run db:push) for cloud.
-- Dev DB is Supabase cloud (no Docker on this PC); `.env.local` holds its keys.
+- Dev DB is Supabase cloud (no Docker on this PC); `.env.local` holds its keys and `SUPABASE_DB_URL`.
+  Without Docker: tests `npm run db:test:remote`, types `npm run db:types:linked`; migrations need
+  `SUPABASE_DB_PASSWORD` (+ access token) for `npx supabase db push --remote`.
+- React 19 resets forms after an action; a `<select>` then jumps back to its FIRST option. Always give
+  selects with `defaultValue` a `key` of that value (see `components/master-data/fields.tsx`).
+- CHECK constraints: a NULL result counts as "passed" — write CHECKs that can't evaluate to NULL.
 
 ## Status
 - Phase 0: done (design approved 2026-12-07).
 - Phase 1: done — auth, onboarding, org switcher, members, invitations, roles; 35 pgTAP tests;
-  E2E browser flow verified. **Waiting for the student to test and say "continue".**
+  E2E browser flow verified.
 - Extras (2026-12-07): landing page, dark mode toggle, collapsible sidebar, password eye toggle,
   My profile (name/password), admin add/edit/remove users.
-- Next: Phase 2 (departments, locations, categories, custom field definitions).
+- Phase 2: done — departments, locations (tree), categories, custom field definitions; 36 more
+  pgTAP tests (71 total, run on cloud); browser-tested. **Waiting for the student to test and say "continue".**
+- Next: Phase 3 (asset register).
