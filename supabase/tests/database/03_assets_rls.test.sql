@@ -125,9 +125,12 @@ select throws_ok($$
   values (current_setting('test.org_a')::uuid, 'Staff laptop', current_setting('test.cat_a')::uuid)
 $$, '42501', null, 'staff cannot create assets');
 
--- Assign Laptop One to the staff member (Phase 4 will do this with a function).
+-- Assign Laptop One to the staff member's employee record (normally done by
+-- relocate_asset(), tested in 04_relocations.test.sql).
 select pg_temp.act_as(null);
-update assets set assigned_to = 'a3000000-0000-0000-0000-000000000004', status = 'in_use'
+insert into employees (organization_id, full_name, user_id)
+values (current_setting('test.org_a')::uuid, 'Staff A', 'a3000000-0000-0000-0000-000000000004');
+update assets set assigned_employee_id = (select id from employees where full_name = 'Staff A'), status = 'in_use'
 where id = current_setting('test.asset_1')::uuid;
 
 select pg_temp.act_as('a3000000-0000-0000-0000-000000000004');  -- staff A
@@ -139,7 +142,7 @@ select is_empty($$ update assets set name = 'Mine now' returning id $$, 'staff c
 -- ---------------------------------------------------------------------------
 select pg_temp.act_as('a3000000-0000-0000-0000-000000000003');  -- manager A
 select throws_ok($$
-  update assets set assigned_to = null where id = current_setting('test.asset_1')::uuid
+  update assets set assigned_employee_id = null where id = current_setting('test.asset_1')::uuid
 $$, '42501', null, 'the holder can only be changed by the check-out/check-in functions');
 select throws_ok($$
   update assets set organization_id = current_setting('test.org_b')::uuid where id = current_setting('test.asset_2')::uuid

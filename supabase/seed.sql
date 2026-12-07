@@ -108,51 +108,106 @@ insert into public.custom_field_definitions
   ('0d000000-0000-0000-0000-000000000001', 'ca700000-0000-0000-0000-000000000005', 'last_inspection', 'Last safety inspection', 'date', null, false, 1);
 
 -- ---------------------------------------------------------------------------
+-- Sections, brands & models, employees (who hold assets; most have no login)
+-- ---------------------------------------------------------------------------
+update public.asset_categories set section = case code
+    when 'LAP' then 'it' when 'VEH' then 'vehicle' when 'FUR' then 'furniture'
+    when 'OFF' then 'office_equipment' when 'MAC' then 'machinery' when 'TRK' then 'vehicle' end::public.asset_section;
+
+insert into public.brands (id, organization_id, name) values
+  ('b7a00000-0000-0000-0000-000000000001', '0d000000-0000-0000-0000-000000000001', 'Dell'),
+  ('b7a00000-0000-0000-0000-000000000002', '0d000000-0000-0000-0000-000000000001', 'Lenovo'),
+  ('b7a00000-0000-0000-0000-000000000003', '0d000000-0000-0000-0000-000000000001', 'Apple'),
+  ('b7a00000-0000-0000-0000-000000000004', '0d000000-0000-0000-0000-000000000001', 'HP'),
+  ('b7a00000-0000-0000-0000-000000000005', '0d000000-0000-0000-0000-000000000001', 'Toyota'),
+  ('b7a00000-0000-0000-0000-000000000006', '0d000000-0000-0000-0000-000000000001', 'Proton'),
+  ('b7a00000-0000-0000-0000-000000000007', '0d000000-0000-0000-0000-000000000001', 'Epson'),
+  ('b7a00000-0000-0000-0000-000000000008', '0d000000-0000-0000-0000-000000000001', 'Bosch');
+
+insert into public.models (organization_id, brand_id, name) values
+  ('0d000000-0000-0000-0000-000000000001', 'b7a00000-0000-0000-0000-000000000001', 'Latitude 5440'),
+  ('0d000000-0000-0000-0000-000000000001', 'b7a00000-0000-0000-0000-000000000001', 'Latitude 3430'),
+  ('0d000000-0000-0000-0000-000000000001', 'b7a00000-0000-0000-0000-000000000002', 'ThinkPad T14 Gen 2'),
+  ('0d000000-0000-0000-0000-000000000001', 'b7a00000-0000-0000-0000-000000000003', 'MacBook Pro 14"'),
+  ('0d000000-0000-0000-0000-000000000001', 'b7a00000-0000-0000-0000-000000000004', 'LaserJet Pro M404'),
+  ('0d000000-0000-0000-0000-000000000001', 'b7a00000-0000-0000-0000-000000000004', 'ProBook 440 G8'),
+  ('0d000000-0000-0000-0000-000000000001', 'b7a00000-0000-0000-0000-000000000005', 'Hilux 2.4'),
+  ('0d000000-0000-0000-0000-000000000001', 'b7a00000-0000-0000-0000-000000000006', 'X50'),
+  ('0d000000-0000-0000-0000-000000000001', 'b7a00000-0000-0000-0000-000000000007', 'EB-X51'),
+  ('0d000000-0000-0000-0000-000000000001', 'b7a00000-0000-0000-0000-000000000008', 'PBD 40');
+
+-- Sam Staff (staff@example.com) is linked to a login, so they see their assets under "My assets".
+insert into public.employees (organization_id, full_name, staff_no, job_title, department_id, location_id, user_id)
+select '0d000000-0000-0000-0000-000000000001', e.name, e.staff_no, e.job,
+       (select id from public.departments d where d.organization_id = '0d000000-0000-0000-0000-000000000001' and d.code = e.dept),
+       e.location_id::uuid, e.user_id::uuid
+from (values
+  ('Sam Staff',      'DC-004', 'Sales Executive',     'SAL', '10c00000-0000-0000-0000-000000000002', 'd0000000-0000-0000-0000-000000000004'),
+  ('Aina Rahman',    'DC-101', 'Supervisor Operation', 'OPS', '10c00000-0000-0000-0000-000000000007', null),
+  ('Daniel Lim',     'DC-102', 'Quantity Surveyor',    'FIN', '10c00000-0000-0000-0000-000000000003', null),
+  ('Priya Nair',     'DC-103', 'HSE Officer',          'OPS', '10c00000-0000-0000-0000-000000000008', null)
+) as e(name, staff_no, job, dept, location_id, user_id);
+
+-- ---------------------------------------------------------------------------
 -- Phase 3: demo assets for Demo Corporation (different types of assets).
 -- The asset tags (AST-00001, ...) are created by the generate_asset_tag trigger.
--- Sam Staff holds one laptop and one car, so staff@example.com sees 2 assets.
--- (Phase 4 will record these hand-outs in the assignment history.)
+-- Holders are employees (by staff no.); their hand-outs are added to the
+-- relocation history below.
 -- ---------------------------------------------------------------------------
 insert into public.assets
-  (organization_id, name, category_id, department_id, location_id, status, assigned_to,
-   purchase_date, purchase_cost, supplier, warranty_expiry, serial_number, custom_fields, notes)
+  (organization_id, name, category_id, department_id, location_id, status, assigned_employee_id, brand_id, model_id,
+   old_tag, purchase_date, purchase_cost, supplier, warranty_expiry, serial_number, custom_fields, notes)
 select '0d000000-0000-0000-0000-000000000001', a.name, a.category_id::uuid,
        (select id from public.departments d
          where d.organization_id = '0d000000-0000-0000-0000-000000000001' and d.code = a.dept),
-       a.location_id::uuid, a.status::public.asset_status, a.assigned_to::uuid,
-       a.purchase_date::date, a.cost, a.supplier, a.warranty::date, a.serial, a.custom::jsonb, a.notes
+       a.location_id::uuid, a.status::public.asset_status,
+       (select id from public.employees e
+         where e.organization_id = '0d000000-0000-0000-0000-000000000001' and e.staff_no = a.holder),
+       m.brand_id, m.id,
+       a.old_tag, a.purchase_date::date, a.cost, a.supplier, a.warranty::date, a.serial, a.custom::jsonb, a.notes
 from (values
   ('Dell Latitude 5440',      'ca700000-0000-0000-0000-000000000001', 'SAL', '10c00000-0000-0000-0000-000000000002', 'in_use',
-   'd0000000-0000-0000-0000-000000000004', '2025-02-10', 4299.00, 'Dell Malaysia', '2028-02-10', 'DL5440-8XK21',
+   'DC-004', 'Latitude 5440', 'DC/IT/2025/001', '2025-02-10', 4299.00, 'Dell Malaysia', '2028-02-10', 'DL5440-8XK21',
    '{"os":"Windows","ram_gb":16,"storage_gb":512}', null),
+  ('Dell Latitude 3430',      'ca700000-0000-0000-0000-000000000001', 'OPS', '10c00000-0000-0000-0000-000000000007', 'in_use',
+   'DC-101', 'Latitude 3430', 'DC/IT/2026/004-1', '2026-04-01', 3600.00, 'Dell Malaysia', '2029-04-01', 'DL3430-77QA1',
+   '{"os":"Windows","ram_gb":16,"storage_gb":477}', null),
   ('MacBook Pro 14"',         'ca700000-0000-0000-0000-000000000001', 'IT',  '10c00000-0000-0000-0000-000000000005', 'available',
-   null, '2024-08-01', 8999.00, 'Machines Sdn Bhd', '2025-08-01', 'C02XK1MBP14',
+   null, 'MacBook Pro 14"', null, '2024-08-01', 8999.00, 'Machines Sdn Bhd', '2025-08-01', 'C02XK1MBP14',
    '{"os":"macOS","ram_gb":32,"storage_gb":1024}', 'Warranty expired; spare for IT team.'),
   ('Lenovo ThinkPad T14',     'ca700000-0000-0000-0000-000000000001', 'FIN', '10c00000-0000-0000-0000-000000000003', 'under_maintenance',
-   null, '2023-05-20', 3850.00, 'Lenovo', '2026-05-20', 'PF3T14Z9',
+   null, 'ThinkPad T14 Gen 2', null, '2023-05-20', 3850.00, 'Lenovo', '2026-05-20', 'PF3T14Z9',
    '{"os":"Linux","ram_gb":16}', 'Keyboard replacement.'),
   ('Toyota Hilux 2.4',        'ca700000-0000-0000-0000-000000000002', 'OPS', '10c00000-0000-0000-0000-000000000007', 'available',
-   null, '2022-11-15', 128000.00, 'UMW Toyota', '2027-11-15', 'MR0HA3CD100123456',
+   null, 'Hilux 2.4', null, '2022-11-15', 128000.00, 'UMW Toyota', '2027-11-15', 'MR0HA3CD100123456',
    '{"plate_number":"WXY 1234","road_tax_expiry":"2027-03-01","fuel_type":"Diesel"}', null),
   ('Proton X50',              'ca700000-0000-0000-0000-000000000002', 'SAL', '10c00000-0000-0000-0000-000000000007', 'in_use',
-   'd0000000-0000-0000-0000-000000000004', '2024-03-02', 113000.00, 'Proton Edar', '2029-03-02', 'PL1X50AB0001',
+   'DC-004', 'X50', null, '2024-03-02', 113000.00, 'Proton Edar', '2029-03-02', 'PL1X50AB0001',
    '{"plate_number":"VKB 5678","road_tax_expiry":"2026-12-31","fuel_type":"Petrol"}', null),
   ('Executive desk',          'ca700000-0000-0000-0000-000000000003', 'MGT', '10c00000-0000-0000-0000-000000000001', 'available',
-   null, '2021-01-05', 2100.00, 'Office Plus', null, null,
+   null, null, null, '2021-01-05', 2100.00, 'Office Plus', null, null,
    '{"material":"Oak veneer"}', null),
   ('Meeting table (8 seats)', 'ca700000-0000-0000-0000-000000000003', null,  '10c00000-0000-0000-0000-000000000006', 'available',
-   null, '2021-01-05', 3400.00, 'Office Plus', null, null,
+   null, null, null, '2021-01-05', 3400.00, 'Office Plus', null, null,
    '{"material":"Laminate"}', null),
   ('HP LaserJet Pro M404',    'ca700000-0000-0000-0000-000000000004', 'OPS', '10c00000-0000-0000-0000-000000000004', 'available',
-   null, '2023-09-12', 1350.00, 'HP', '2026-09-12', 'VNB3K12345',
+   null, 'LaserJet Pro M404', null, '2023-09-12', 1350.00, 'HP', '2026-09-12', 'VNB3K12345',
    '{"is_networked":true}', null),
   ('Epson projector EB-X51',  'ca700000-0000-0000-0000-000000000004', null,  '10c00000-0000-0000-0000-000000000006', 'lost',
-   null, '2022-06-30', 2450.00, 'Epson', '2024-06-30', 'X51EP998877',
+   null, 'EB-X51', null, '2022-06-30', 2450.00, 'Epson', '2024-06-30', 'X51EP998877',
    '{"is_networked":false}', 'Missing since the 2026 town hall.'),
   ('Bosch pillar drill',      'ca700000-0000-0000-0000-000000000005', 'OPS', '10c00000-0000-0000-0000-000000000008', 'available',
-   null, '2020-04-18', 5600.00, 'Bosch Tools', '2023-04-18', 'BPD-2020-0042',
+   null, 'PBD 40', null, '2020-04-18', 5600.00, 'Bosch Tools', '2023-04-18', 'BPD-2020-0042',
    '{"last_inspection":"2026-10-01"}', null)
-) as a(name, category_id, dept, location_id, status, assigned_to, purchase_date, cost, supplier, warranty, serial, custom, notes);
+) as a(name, category_id, dept, location_id, status, holder, model, old_tag, purchase_date, cost, supplier, warranty, serial, custom, notes)
+left join public.models m
+  on m.organization_id = '0d000000-0000-0000-0000-000000000001' and m.name = a.model;
+
+-- History for the assets that are handed out (what relocate_asset() would have written).
+insert into public.asset_movements (organization_id, asset_id, moved_at, to_employee_id, to_location_id, reason)
+select a.organization_id, a.id, a.purchase_date, a.assigned_employee_id, a.location_id, 'Assigned when the asset was registered'
+from public.assets a
+where a.organization_id = '0d000000-0000-0000-0000-000000000001' and a.assigned_employee_id is not null;
 
 insert into public.assets (organization_id, name, category_id, status, custom_fields)
 values ('0e000000-0000-0000-0000-000000000001', 'Isuzu NPR delivery truck',
