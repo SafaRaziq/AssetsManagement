@@ -30,7 +30,7 @@ npm run dev                 # http://localhost:3000
    ```bash
    npx supabase login
    npx supabase link --project-ref <your-project-ref>   # asks for the database password
-   npx supabase db push
+   npx supabase db push --remote                        # CLI v3: --remote = your cloud project
    ```
 4. In **Authentication → URL Configuration** set *Site URL* to `http://localhost:3000` and
    add `http://localhost:3000/**` to *Redirect URLs*.
