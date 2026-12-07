@@ -1,6 +1,7 @@
 # AssetHub — Database Design (Proposal, Phase 0)
 
-> Status: **proposal for review**. No migrations have been written yet.
+> Status: **approved** (2026-12-07). Implemented phase by phase as SQL migrations in
+> `supabase/migrations/`.
 > Diagram: see [ERD.md](./ERD.md).
 
 ## 1. Design principles
@@ -375,12 +376,10 @@ organizations with users of each role, then assert for example:
 - inserting an asset with a category id from Org B fails (composite FK);
 - updating `organization_id` fails; nobody can insert/update `audit_logs` directly.
 
-## 7. Open questions for review
-1. **Master data permissions** — proposed Owner/Admin/Asset Manager. OK, or Owner/Admin only?
-2. **Staff requests** — accept the extra `asset_requests` table (§3.14)?
-3. **Supplier / vendor** — proposed free text (simpler). Alternative: a `suppliers` table
-   shared by assets and maintenance (better reports, more work).
-4. **Default currency** — proposed `MYR`, editable per organization. Different default?
-5. **Asset tag format** — proposed one counter per organization (`AST-00001`). Alternative:
-   per category prefix (`LAP-0001`, `VEH-0001`).
-6. **Disposal** — Owner/Admin approve; requester can never approve their own request. OK?
+## 7. Decisions (approved)
+1. Master data is managed by Owner, Admin and Asset Manager.
+2. `asset_requests` table is included so Staff can submit requests.
+3. Supplier / vendor are free-text columns (no separate table).
+4. Default currency `MYR`, editable per organization.
+5. Asset tags use one counter per organization: `{prefix}-00001` (prefix editable, default `AST`).
+6. Disposals are approved by Owner/Admin only, never by the person who requested them.
