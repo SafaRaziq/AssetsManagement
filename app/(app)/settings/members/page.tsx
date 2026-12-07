@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { AddUserForm } from "@/components/members/add-user-form";
 import { InvitationActions } from "@/components/members/invitation-actions";
 import { InviteForm } from "@/components/members/invite-form";
 import { MemberActions } from "@/components/members/member-actions";
@@ -11,7 +12,7 @@ import { assignableRoles, can, ROLE_LABELS } from "@/lib/permissions";
 import { siteUrl } from "@/lib/site";
 import { createClient } from "@/lib/supabase/server";
 
-export const metadata = { title: "Members" };
+export const metadata = { title: "Users & members" };
 
 export default async function MembersPage() {
   const user = await requireUser();
@@ -22,7 +23,7 @@ export default async function MembersPage() {
   const [{ data: members }, { data: invitations }] = await Promise.all([
     supabase
       .from("organization_members")
-      .select("id, user_id, role, status, created_at, profile:profiles!organization_members_user_id_fkey(full_name, email)")
+      .select("id, user_id, role, status, job_title, created_at, profile:profiles!organization_members_user_id_fkey(full_name, email)")
       .eq("organization_id", organization.id)
       .order("created_at"),
     supabase
@@ -38,11 +39,22 @@ export default async function MembersPage() {
 
   return (
     <div className="grid max-w-5xl gap-6">
-      <h1 className="text-2xl font-semibold">Members</h1>
+      <h1 className="text-2xl font-semibold">Users & members</h1>
 
       <Card>
         <CardHeader>
-          <CardTitle>Invite a colleague</CardTitle>
+          <CardTitle>Add a user</CardTitle>
+          <CardDescription>
+            Create a login account for a colleague right now and give them a first password.
+            They can change it later in &quot;My profile&quot;.
+          </CardDescription>
+        </CardHeader>
+        <CardContent><AddUserForm roles={roleOptions} /></CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Or invite by link</CardTitle>
           <CardDescription>
             They must sign up (or log in) with this exact e-mail address and open the invitation link.
             Links expire after 7 days.
@@ -113,7 +125,9 @@ export default async function MembersPage() {
                       <div className="font-medium">
                         {m.profile?.full_name || "—"} {isSelf && <span className="text-muted-foreground">(you)</span>}
                       </div>
-                      <div className="text-sm text-muted-foreground">{m.profile?.email}</div>
+                      <div className="text-sm text-muted-foreground">
+                        {m.profile?.email}{m.job_title && ` · ${m.job_title}`}
+                      </div>
                     </TableCell>
                     <TableCell>
                       <Badge variant={m.status === "active" ? "secondary" : "destructive"}>
@@ -129,6 +143,9 @@ export default async function MembersPage() {
                         isSelf={isSelf}
                         canManage={canManage}
                         roleOptions={roleOptions}
+                        fullName={m.profile?.full_name ?? ""}
+                        email={m.profile?.email ?? ""}
+                        jobTitle={m.job_title ?? ""}
                       />
                     </TableCell>
                   </TableRow>

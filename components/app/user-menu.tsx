@@ -1,6 +1,7 @@
 "use client";
 
-import { LogOut } from "lucide-react";
+import Link from "next/link";
+import { LogOut, UserCog } from "lucide-react";
 import { logout } from "@/app/(auth)/actions";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -32,6 +33,9 @@ export function UserMenu({ name, email, roleLabel }: { name: string; email: stri
           <div className="text-xs text-muted-foreground">{email}</div>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
+        <DropdownMenuItem asChild>
+          <Link href="/settings/profile"><UserCog /> My profile</Link>
+        </DropdownMenuItem>
         <form action={logout}>
           <DropdownMenuItem asChild>
             <button type="submit" className="w-full"><LogOut /> Log out</button>

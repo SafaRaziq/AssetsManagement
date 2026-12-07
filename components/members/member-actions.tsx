@@ -1,7 +1,9 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { Trash2 } from "lucide-react";
 import { removeMember, updateMember } from "@/app/(app)/settings/members/actions";
+import { EditMemberDialog } from "@/components/members/edit-member-dialog";
 import { Button } from "@/components/ui/button";
 import { ROLE_LABELS } from "@/lib/permissions";
 import type { OrgRole } from "@/lib/types";
@@ -13,10 +15,16 @@ type Props = {
   isSelf: boolean;
   canManage: boolean;
   roleOptions: OrgRole[];
+  /** Shown in the "Edit user" dialog. */
+  fullName: string;
+  email: string;
+  jobTitle: string;
 };
 
-/** Role dropdown + suspend/remove buttons for one row of the members table. */
-export function MemberActions({ memberId, role, status, isSelf, canManage, roleOptions }: Props) {
+/** Role dropdown + edit/suspend/remove buttons for one row of the members table. */
+export function MemberActions({
+  memberId, role, status, isSelf, canManage, roleOptions, fullName, email, jobTitle,
+}: Props) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string>();
 
@@ -47,6 +55,9 @@ export function MemberActions({ memberId, role, status, isSelf, canManage, roleO
         ) : (
           <span className="text-sm">{ROLE_LABELS[role]}</span>
         )}
+        {canManage && (
+          <EditMemberDialog memberId={memberId} fullName={fullName} email={email} jobTitle={jobTitle} />
+        )}
         {canManage && !isSelf && (
           <Button size="sm" variant="outline" disabled={pending}
             onClick={() => run(() => updateMember({ memberId, status: status === "active" ? "suspended" : "active" }))}>
@@ -56,10 +67,12 @@ export function MemberActions({ memberId, role, status, isSelf, canManage, roleO
         {(canManage || isSelf) && (
           <Button size="sm" variant="ghost" className="text-destructive" disabled={pending}
             onClick={() => {
-              const msg = isSelf ? "Leave this organization?" : "Remove this member from the organization?";
+              const msg = isSelf
+                ? "Leave this organization?"
+                : `Remove ${fullName || email} from this organization? They will immediately lose access to its data.`;
               if (confirm(msg)) run(() => removeMember(memberId));
             }}>
-            {isSelf ? "Leave" : "Remove"}
+            <Trash2 /> {isSelf ? "Leave" : "Remove"}
           </Button>
         )}
       </div>

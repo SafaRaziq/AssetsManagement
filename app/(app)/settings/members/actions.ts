@@ -5,10 +5,11 @@ import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { formValues, zodErrorState, type FormState } from "@/lib/form";
 import { requireOrg } from "@/lib/org";
-import { assignableRoles } from "@/lib/permissions";
+import { assignableRoles, can } from "@/lib/permissions";
 import { siteUrl } from "@/lib/site";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
-import { inviteSchema, updateMemberSchema } from "@/lib/validations/member";
+import { addUserSchema, editMemberSchema, inviteSchema, updateMemberSchema } from "@/lib/validations/member";
 
 /**
  * Member & invitation management. Every action re-checks on the server, and
@@ -126,4 +127,146 @@ export async function revokeInvitation(invitationId: string): Promise<{ error?: 
   if (!data?.length) return { error: "Invitation not found or no permission." };
   revalidatePath(MEMBERS_PATH);
   return {};
+}
+
+/* -------------------------------------------------------------------------- */
+/* Admin user management: add a user with a password, edit a user's account.  */
+/* These need the admin (secret key) client, which bypasses RLS, so every     */
+/* permission is checked here in code first.                                  */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * Owner/Admin creates a login account for a colleague and adds them to the
+ * current organization in one step (no e-mail needed). The admin tells the
+ * colleague the first password; they can change it later in "My profile".
+ */
+export async function addUser(_prev: FormState, formData: FormData): Promise<FormState> {
+  const user = await requireUser();
+  const { organization, role } = await requireOrg();
+  const values = formValues(formData);
+  const safeValues = { ...values };
+  delete safeValues.password; // never echo the password back to the browser
+
+  if (!can(role, "manageMembers")) return { error: "Only owners and admins can add users." };
+  const parsed = addUserSchema.safeParse(values);
+  if (!parsed.success) return zodErrorState(parsed.error, safeValues);
+  if (!assignableRoles(role).includes(parsed.data.role)) {
+    return { error: "You are not allowed to give this role.", values: safeValues };
+  }
+
+  const admin = createAdminClient();
+
+  // 1. Create the login account (e-mail marked as confirmed, so they can log in now).
+  const { data: created, error: createError } = await admin.auth.admin.createUser({
+    email: parsed.data.email,
+    password: parsed.data.password,
+    email_confirm: true,
+    user_metadata: { full_name: parsed.data.fullName }, // our trigger copies this to profiles
+  });
+  if (createError) {
+    if (createError.code === "email_exists") {
+      return {
+        error: "This e-mail already has an account. Use \"Invite\" instead, so they can join with their own password.",
+        values: safeValues,
+      };
+    }
+    return { error: createError.message, values: safeValues };
+  }
+
+  // 2. Add the new account to this organization with the chosen role.
+  const { error: memberError } = await admin.from("organization_members").insert({
+    organization_id: organization.id,
+    user_id: created.user.id,
+    role: parsed.data.role,
+    job_title: parsed.data.jobTitle || null,
+    invited_by: user.id,
+  });
+  if (memberError) {
+    // Undo step 1 so we don't leave an account that belongs to no organization.
+    await admin.auth.admin.deleteUser(created.user.id);
+    return { error: memberError.message, values: safeValues };
+  }
+
+  revalidatePath(MEMBERS_PATH);
+  return { success: `${parsed.data.fullName} can now log in with ${parsed.data.email} and the password you set.` };
+}
+
+/**
+ * Owner/Admin edits a member: job title (always), and name/password (only if
+ * the member belongs to NO other organization: a person's login account is
+ * shared by all their organizations, so an admin of one company must not be
+ * able to take over an account that is also used at another company).
+ */
+export async function editMember(_prev: FormState, formData: FormData): Promise<FormState> {
+  const user = await requireUser();
+  const { organization, role } = await requireOrg();
+  const values = formValues(formData);
+  const safeValues = { ...values };
+  delete safeValues.newPassword; // never echo the password back to the browser
+
+  if (!can(role, "manageMembers")) return { error: "Only owners and admins can edit users." };
+  const parsed = editMemberSchema.safeParse(values);
+  if (!parsed.success) return zodErrorState(parsed.error, safeValues);
+
+  const supabase = await createClient();
+
+  // Load the member with the normal client: RLS makes sure it is in OUR organization.
+  const { data: member } = await supabase
+    .from("organization_members")
+    .select("user_id, role, profile:profiles!organization_members_user_id_fkey(full_name)")
+    .eq("id", parsed.data.memberId)
+    .eq("organization_id", organization.id)
+    .maybeSingle();
+  if (!member) return { error: "Member not found.", values: safeValues };
+  if (member.user_id === user.id) {
+    return { error: "To edit your own account, use \"My profile\".", values: safeValues };
+  }
+  if (member.role === "owner" && role !== "owner") {
+    return { error: "Only an owner can edit another owner.", values: safeValues };
+  }
+
+  // Job title belongs to this organization only: RLS allows owner/admin to update it.
+  const { error: titleError } = await supabase
+    .from("organization_members")
+    .update({ job_title: parsed.data.jobTitle || null })
+    .eq("id", parsed.data.memberId);
+  if (titleError) return { error: titleError.message, values: safeValues };
+
+  const nameChanged = parsed.data.fullName !== (member.profile?.full_name ?? "");
+  const passwordChanged = parsed.data.newPassword !== "";
+
+  if (nameChanged || passwordChanged) {
+    const admin = createAdminClient();
+
+    // Does this person also belong to another organization?
+    const { count, error: countError } = await admin
+      .from("organization_members")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", member.user_id)
+      .neq("organization_id", organization.id);
+    if (countError) return { error: countError.message, values: safeValues };
+    if ((count ?? 0) > 0) {
+      return {
+        error: "Job title saved. This user also belongs to another organization, so only they can change their name or password (in \"My profile\").",
+        values: safeValues,
+      };
+    }
+
+    if (nameChanged) {
+      const { error } = await admin
+        .from("profiles").update({ full_name: parsed.data.fullName }).eq("id", member.user_id);
+      if (error) return { error: error.message, values: safeValues };
+    }
+    const { error: authError } = await admin.auth.admin.updateUserById(member.user_id, {
+      ...(passwordChanged && { password: parsed.data.newPassword }),
+      ...(nameChanged && { user_metadata: { full_name: parsed.data.fullName } }),
+    });
+    if (authError) return { error: authError.message, values: safeValues };
+  }
+
+  revalidatePath(MEMBERS_PATH);
+  return {
+    success: passwordChanged ? "User updated. Tell them their new password." : "User updated.",
+    values: safeValues,
+  };
 }

@@ -95,9 +95,16 @@ Any asset type (IT, vehicles, furniture, office equipment, machinery…).
   `raw.githubusercontent.com/shadcn-ui/ui/main/apps/v4/registry/new-york-v4/ui/<name>.tsx` and
   rewrite imports (`"cn"` → `@/lib/utils`, `@/registry/new-york-v4/ui/` → `@/components/ui/`).
 - Seed users: `*@example.com`, password `Password123!` (see `supabase/seed.sql`).
+- `lib/supabase/admin.ts` (secret key, bypasses RLS) is ONLY for login-account work the normal client
+  can't do (admin add user / set password). Check permissions in code before every use.
+- Admins may change another user's name/password only if that user belongs to no other organization.
+- Supabase CLI v3: `db push` targets local by default; use `--remote` (npm run db:push) for cloud.
+- Dev DB is Supabase cloud (no Docker on this PC); `.env.local` holds its keys.
 
 ## Status
 - Phase 0: done (design approved 2026-12-07).
 - Phase 1: done — auth, onboarding, org switcher, members, invitations, roles; 35 pgTAP tests;
   E2E browser flow verified. **Waiting for the student to test and say "continue".**
+- Extras (2026-12-07): landing page, dark mode toggle, collapsible sidebar, password eye toggle,
+  My profile (name/password), admin add/edit/remove users.
 - Next: Phase 2 (departments, locations, categories, custom field definitions).

@@ -53,8 +53,8 @@ npm run dev                 # http://localhost:3000
 1. Start the app (`npm run dev`) and open http://localhost:3000.
 2. Click **Log in** (top right of the landing page).
 3. Enter `admin@example.com` / `Password123!` (or `owner@example.com` for full control).
-4. You land on the dashboard. Admin tools are under **Settings → Members** (invite users,
-   change roles) and **Settings → Organization**.
+4. You land on the dashboard. Admin tools are under **Settings → Users & members** and
+   **Settings → Organization**.
 
 > These demo accounts exist only where the seed file was loaded (your local database).
 > They are not created on Supabase cloud by `npm run db:push`. Never use them in production.
@@ -77,7 +77,8 @@ There is no single "super admin" for the whole system: every company manages its
 1. Open the app and click **Get started** to sign up with your own e-mail and password.
 2. Confirm your e-mail if Supabase asks you to.
 3. Create your organization. You automatically become its **Owner** (highest role).
-4. To add another admin: **Settings → Members → Invite**, enter their e-mail and choose
+4. To add another admin: **Settings → Users & members → Add a user** (you set their first
+   password) or **Invite by link**, enter their e-mail and choose
    the role **Admin**. They open the invite link, sign up or log in, and join as Admin.
 
 | Role | Can do |
@@ -86,6 +87,19 @@ There is no single "super admin" for the whole system: every company manages its
 | Admin | Manage settings, members (invite Admins, Asset Managers, Staff) and all assets |
 | Asset Manager | Manage master data, assets, assignments and maintenance |
 | Staff | View assets assigned to them and submit requests |
+
+## Managing users and your own account
+
+- **Every user:** *Settings → My profile* (or the menu under your name, top right) to change
+  your name and password. Changing the password asks for the current one first.
+- **Owner / Admin:** *Settings → Users & members*
+  - **Add a user:** creates their login straight away with a first password you choose.
+  - **Edit:** change name, job title or set a new password. Name and password can only be
+    changed for users who belong to no other organization (their account is shared by all
+    their organizations); role, job title, suspend and remove always work.
+  - **Remove:** takes the user out of your organization (they lose access immediately).
+- **Look & feel:** the sun/moon button (top right) switches light/dark mode; the ☰ button
+  (top left) minimizes or expands the sidebar (on phones it opens the menu).
 
 ## Useful scripts
 
