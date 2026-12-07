@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Boxes, Building2, LayoutDashboard, MapPin, Menu, Network, Tags, UserCog, Users, X } from "lucide-react";
+import { Boxes, Building2, Package, LayoutDashboard, MapPin, Menu, Network, Tags, UserCog, Users, X } from "lucide-react";
 import { NavLink } from "@/components/app/nav-link";
 import { OrgSwitcher } from "@/components/app/org-switcher";
 import { UserMenu } from "@/components/app/user-menu";
@@ -18,6 +18,8 @@ type Props = {
   defaultCollapsed: boolean;
   canManageMembers: boolean;
   canManageMasterData: boolean;
+  /** Managers see every asset ("Assets"); staff only their own ("My assets"). */
+  canManageAssets: boolean;
   organization: { id: string; name: string };
   memberships: { role: OrgRole; organization: { id: string; name: string } }[];
   user: { name: string; email: string; roleLabel: string };
@@ -34,7 +36,7 @@ type Props = {
  *   you pick a page or tap outside it.
  */
 export function AppShell({
-  appName, defaultCollapsed, canManageMembers, canManageMasterData, organization, memberships, user, children,
+  appName, defaultCollapsed, canManageMembers, canManageMasterData, canManageAssets, organization, memberships, user, children,
 }: Props) {
   const [collapsed, setCollapsed] = useState(defaultCollapsed);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -55,6 +57,7 @@ export function AppShell({
 
   const navItems = [
     { href: "/dashboard", icon: LayoutDashboard, label: "Dashboard" },
+    { href: "/assets", icon: Package, label: canManageAssets ? "Assets" : "My assets" },
   ];
   const masterDataItems = canManageMasterData
     ? [

@@ -1,0 +1,177 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { AlertCircle, ArrowLeft, ImageOff, Pencil } from "lucide-react";
+import { deleteAsset } from "@/app/(app)/assets/actions";
+import { StatusBadge } from "@/components/assets/status-badge";
+import { DeleteButton } from "@/components/master-data/delete-button";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { signedPhotoUrls } from "@/lib/asset-pages";
+import { formatDate, formatMoney, isExpired } from "@/lib/assets";
+import { buildLocationTree } from "@/lib/locations";
+import { requireOrg } from "@/lib/org";
+import { can } from "@/lib/permissions";
+import { createClient } from "@/lib/supabase/server";
+import type { Json } from "@/lib/types";
+
+export const metadata = { title: "Asset" };
+
+/**
+ * One asset. URL: /assets/<asset id>
+ * Everyone may open this page, but RLS only returns the asset to managers and
+ * to the staff member it is assigned to; anyone else gets 404.
+ */
+export default async function AssetDetailPage({ params, searchParams }: PageProps<"/assets/[id]">) {
+  const { id } = await params;
+  const { notice } = await searchParams;
+  const { organization, role } = await requireOrg();
+  const supabase = await createClient();
+
+  const { data: asset } = await supabase
+    .from("assets")
+    .select("*, category:asset_categories(name), department:departments(name), creator:profiles!assets_created_by_fkey(full_name), editor:profiles!assets_updated_by_fkey(full_name)")
+    .eq("organization_id", organization.id)
+    .eq("id", id)
+    .maybeSingle();
+  if (!asset) notFound();
+
+  const [{ data: definitions }, { data: locations }, { data: holder }, photos] = await Promise.all([
+    // All field definitions of the category (also inactive ones, for their labels).
+    supabase.from("custom_field_definitions").select("field_key, label, field_type")
+      .eq("category_id", asset.category_id).order("sort_order"),
+    supabase.from("locations").select("id, parent_id, name, address, is_active").eq("organization_id", organization.id),
+    asset.assigned_to
+      ? supabase.from("profiles").select("full_name, email").eq("id", asset.assigned_to).maybeSingle()
+      : Promise.resolve({ data: null }),
+    signedPhotoUrls([asset.photo_path]),
+  ]);
+
+  const locationPath = buildLocationTree(locations ?? []).find((l) => l.id === asset.location_id)?.path;
+  const photoUrl = asset.photo_path ? photos.get(asset.photo_path) : undefined;
+  const money = (n: number | null) => formatMoney(n, organization.currency);
+
+  // Custom field values as "label: value" rows, in the category's field order.
+  const values = (asset.custom_fields ?? {}) as Record<string, Json>;
+  const known = new Set((definitions ?? []).map((d) => d.field_key));
+  const customRows = [
+    ...(definitions ?? []).filter((d) => d.field_key in values).map((d) => ({
+      label: d.label,
+      value: showValue(values[d.field_key], d.field_type),
+    })),
+    // Values whose field definition was deleted: still shown, with the raw key.
+    ...Object.keys(values).filter((k) => !known.has(k)).map((k) => ({ label: k, value: showValue(values[k]) })),
+  ];
+
+  return (
+    <div className="grid max-w-5xl gap-6">
+      <Link href="/assets" className="flex w-fit items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+        <ArrowLeft className="size-4" /> All assets
+      </Link>
+
+      {notice === "photo-failed" && (
+        <Alert variant="destructive">
+          <AlertCircle />
+          <AlertDescription>The asset was saved, but the photo could not be uploaded. Try again with Edit.</AlertDescription>
+        </Alert>
+      )}
+
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <p className="font-mono text-sm text-muted-foreground">{asset.asset_tag}</p>
+          <h1 className="flex flex-wrap items-center gap-3 text-2xl font-semibold">
+            {asset.name} <StatusBadge status={asset.status} />
+          </h1>
+          <p className="text-muted-foreground">{asset.category?.name}</p>
+        </div>
+        <div className="flex items-start gap-2">
+          {can(role, "manageAssets") && (
+            <Button asChild><Link href={`/assets/${asset.id}/edit`}><Pencil /> Edit</Link></Button>
+          )}
+          {can(role, "deleteAssets") && (
+            <DeleteButton action={deleteAsset.bind(null, asset.id)}
+              confirmMessage={`Delete ${asset.asset_tag} "${asset.name}"? Only do this for records created by mistake.`} />
+          )}
+        </div>
+      </div>
+
+      <div className="grid gap-6 md:grid-cols-[280px_1fr]">
+        <Card className="h-fit overflow-hidden py-0">
+          {photoUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element -- signed URL that expires; no image optimizer needed
+            <img src={photoUrl} alt={asset.name} className="aspect-square w-full object-cover" />
+          ) : (
+            <div className="flex aspect-square flex-col items-center justify-center gap-2 text-muted-foreground">
+              <ImageOff className="size-8" /> <span className="text-sm">No photo</span>
+            </div>
+          )}
+        </Card>
+
+        <div className="grid gap-6">
+          <Card>
+            <CardHeader><CardTitle>Details</CardTitle></CardHeader>
+            <CardContent>
+              <Facts rows={[
+                ["Department", asset.department?.name],
+                ["Location", locationPath],
+                ["Assigned to", holder ? `${holder.full_name || holder.email}` : "Nobody"],
+                ["Serial number", asset.serial_number],
+                ["Notes", asset.notes],
+              ]} />
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader><CardTitle>Purchase &amp; warranty</CardTitle></CardHeader>
+            <CardContent>
+              <Facts rows={[
+                ["Purchase date", formatDate(asset.purchase_date)],
+                ["Purchase cost", money(asset.purchase_cost)],
+                ["Supplier", asset.supplier],
+                ["Warranty expiry", asset.warranty_expiry
+                  ? `${formatDate(asset.warranty_expiry)}${isExpired(asset.warranty_expiry) ? " (expired)" : ""}`
+                  : null],
+              ]} />
+            </CardContent>
+          </Card>
+
+          {customRows.length > 0 && (
+            <Card>
+              <CardHeader><CardTitle>Details for {asset.category?.name}</CardTitle></CardHeader>
+              <CardContent><Facts rows={customRows.map((r) => [r.label, r.value])} /></CardContent>
+            </Card>
+          )}
+
+          <p className="text-xs text-muted-foreground">
+            Created {new Date(asset.created_at).toLocaleString("en-GB")}
+            {asset.creator?.full_name && ` by ${asset.creator.full_name}`} · Last changed{" "}
+            {new Date(asset.updated_at).toLocaleString("en-GB")}
+            {asset.editor?.full_name && ` by ${asset.editor.full_name}`}
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** A simple two-column list of "label: value"; empty values show as a dash. */
+function Facts({ rows }: { rows: [string, string | null | undefined][] }) {
+  return (
+    <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-[160px_1fr]">
+      {rows.map(([label, value]) => (
+        <div key={label} className="contents">
+          <dt className="text-sm text-muted-foreground">{label}</dt>
+          <dd className="text-sm whitespace-pre-wrap">{value || "—"}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/** Turn a stored custom field value into text. */
+function showValue(value: Json | undefined, type?: string): string {
+  if (value === null || value === undefined) return "";
+  if (typeof value === "boolean") return value ? "Yes" : "No";
+  if (type === "date" && typeof value === "string") return formatDate(value);
+  return String(value);
+}

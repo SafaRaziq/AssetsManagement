@@ -29,6 +29,7 @@ const PERMISSIONS = {
   manageMembers: ["owner", "admin"],
   manageMasterData: ["owner", "admin", "asset_manager"],
   manageAssets: ["owner", "admin", "asset_manager"],
+  deleteAssets: ["owner", "admin"],
   approveDisposals: ["owner", "admin"],
   viewAuditLog: ["owner", "admin"],
 } satisfies Record<string, OrgRole[]>;

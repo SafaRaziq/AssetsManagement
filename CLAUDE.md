@@ -105,6 +105,11 @@ Any asset type (IT, vehicles, furniture, office equipment, machinery…).
 - React 19 resets forms after an action; a `<select>` then jumps back to its FIRST option. Always give
   selects with `defaultValue` a `key` of that value (see `components/master-data/fields.tsx`).
 - CHECK constraints: a NULL result counts as "passed" — write CHECKs that can't evaluate to NULL.
+- In policy sub-queries always qualify columns (`objects.name`, not `name`): an inner table with a
+  column of the same name silently wins (Phase 3 storage bug).
+- Without an access token, push migrations with `npx supabase db push --db-url "$SUPABASE_DB_URL" --yes`.
+- Server Actions body limit is raised to 6 MB in `next.config.ts` (asset photos ≤ 5 MB).
+- Bulk inserts with supabase-js: give every row the same keys, missing keys are sent as NULL.
 
 ## Status
 - Phase 0: done (design approved 2026-12-07).
@@ -113,5 +118,10 @@ Any asset type (IT, vehicles, furniture, office equipment, machinery…).
 - Extras (2026-12-07): landing page, dark mode toggle, collapsible sidebar, password eye toggle,
   My profile (name/password), admin add/edit/remove users.
 - Phase 2: done — departments, locations (tree), categories, custom field definitions; 36 more
-  pgTAP tests (71 total, run on cloud); browser-tested. **Waiting for the student to test and say "continue".**
-- Next: Phase 3 (asset register).
+  pgTAP tests (71 total, run on cloud); browser-tested.
+- Single-company template direction (setup wizard, Super Admin, branding…): plan written
+  2026-12-07, student said "leave it" for now — NOT implemented. Ask before starting it.
+- Phase 3: done — asset register (list/search/filter/pages, create/edit/detail/delete, custom
+  fields, photo upload to private bucket `asset-files`); 34 more pgTAP tests (105 total, cloud);
+  28 browser checks. **Waiting for the student to test and say "continue".**
+- Next: Phase 4 (check-out / check-in + history).

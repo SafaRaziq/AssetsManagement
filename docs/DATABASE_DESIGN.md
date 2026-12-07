@@ -170,7 +170,7 @@ Laptop → `os` (select), `ram_gb` (number).
 | department_id | uuid | nullable, composite FK → departments |
 | location_id | uuid | nullable, composite FK → locations |
 | status | asset_status | default `available` |
-| assigned_to | uuid | nullable, FK → profiles. Current holder (kept in sync by check-out/in functions) |
+| assigned_to | uuid | nullable, composite FK → organization_members `(organization_id, user_id)` (holder must be a member; cleared if they leave). Current holder (kept in sync by check-out/in functions; users have no privilege to write it) |
 | purchase_date | date | nullable |
 | purchase_cost | numeric(14,2) | nullable, ≥ 0 |
 | supplier | text | nullable |
@@ -181,6 +181,9 @@ Laptop → `os` (select), `ram_gb` (number).
 | custom_fields | jsonb | default `{}`; values keyed by `field_key`, e.g. `{"plate_number":"WXY 1234","road_tax_expiry":"2027-03-01"}` |
 | created_by, updated_by | uuid | FK → profiles |
 | created_at, updated_at | timestamptz | |
+
+Implemented in Phase 3 (`20261207090000_phase3_assets.sql`). CHECKs: "in use" needs a holder,
+a held asset is never "available", cost ≥ 0, `custom_fields` is a JSON object.
 
 Indexes: `(organization_id, status)`, `(organization_id, category_id)`,
 `(organization_id, department_id)`, `(organization_id, assigned_to)`,
