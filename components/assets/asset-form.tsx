@@ -23,11 +23,17 @@ type Props = {
   asset?: Pick<
     Tables<"assets">,
     | "id" | "asset_tag" | "name" | "category_id" | "department_id" | "location_id" | "status" | "serial_number"
+    | "old_tag" | "brand_id" | "model_id"
     | "purchase_date" | "purchase_cost" | "supplier" | "warranty_expiry" | "notes" | "custom_fields"
   >;
   categories: Option[];
   departments: Option[];
   locations: Option[];
+  brands: Option[];
+  /** All models; the form shows only those of the chosen brand. */
+  models: (Option & { brandId: string })[];
+  /** Active employees, for "Assign to" when creating an asset. */
+  employees: Option[];
   /** Active custom field definitions of ALL categories; the form shows those of the chosen one. */
   fields: FieldDefinition[];
   currency: string;
@@ -40,10 +46,15 @@ type Props = {
  * "Details for <category>" card changes when another category is chosen, because
  * every category has its own custom fields (defined in Master data → Categories).
  */
-export function AssetForm({ asset, categories, departments, locations, fields, currency, photoUrl }: Props) {
+export function AssetForm({
+  asset, categories, departments, locations, brands, models, employees, fields, currency, photoUrl,
+}: Props) {
   const [state, formAction] = useActionState(saveAsset, undefined);
   // The chosen category is kept in React state so the custom fields can follow it.
-  const [categoryId, setCategoryId] = useState(asset?.category_id ?? "");
+  const [categoryId, setCategoryId] = useState(asset?.category_id ?? (categories.length === 1 ? categories[0].value : ""));
+  // Same idea for the brand: the Model list only shows the chosen brand's models.
+  const [brandId, setBrandId] = useState(asset?.brand_id ?? "");
+  const brandModels = models.filter((m) => m.brandId === brandId);
 
   const saved = (asset?.custom_fields ?? {}) as Record<string, Json>;
   const categoryFields = fields.filter((f) => f.category_id === categoryId);
@@ -74,8 +85,8 @@ export function AssetForm({ asset, categories, departments, locations, fields, c
                 failed save React resets the form, and the key makes the select come back
                 with the submitted category. onChange only tells React which custom
                 fields to show. */}
-            <select key={state?.values?.categoryId ?? asset?.category_id ?? ""} id="f-categoryId" name="categoryId"
-              required defaultValue={state?.values?.categoryId ?? asset?.category_id ?? ""}
+            <select key={state?.values?.categoryId ?? categoryId} id="f-categoryId" name="categoryId"
+              required defaultValue={state?.values?.categoryId ?? categoryId}
               onChange={(e) => setCategoryId(e.target.value)} className={selectClass}>
               <option value="" disabled>— Choose a category —</option>
               {categories.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
@@ -98,9 +109,45 @@ export function AssetForm({ asset, categories, departments, locations, fields, c
             options={[{ value: "", label: "— None —" }, ...departments]} />
           <SelectField name="locationId" label="Location" state={state} defaultValue={asset?.location_id ?? ""}
             options={[{ value: "", label: "— None —" }, ...locations]} />
+          <div className="grid gap-2">
+            <Label htmlFor="f-brandId">Brand</Label>
+            {/* key + onChange: same pattern as Category above */}
+            <select key={state?.values?.brandId ?? brandId} id="f-brandId" name="brandId"
+              defaultValue={state?.values?.brandId ?? brandId} onChange={(e) => setBrandId(e.target.value)}
+              className={selectClass}>
+              <option value="">— None —</option>
+              {brands.map((b) => <option key={b.value} value={b.value}>{b.label}</option>)}
+            </select>
+            <FieldError state={state} name="brandId" />
+          </div>
+          {/* key includes the brand: choosing another brand starts the model list fresh. */}
+          <SelectField key={`model-${brandId}`} name="modelId" label="Model" state={state}
+            defaultValue={asset?.brand_id === brandId ? (asset?.model_id ?? "") : ""}
+            disabled={!brandId}
+            options={[{ value: "", label: brandId ? "— None —" : "— Choose a brand first —" },
+              ...brandModels.map((m) => ({ value: m.value, label: m.label }))]} />
           <TextField name="serialNumber" label="Serial number" state={state} defaultValue={asset?.serial_number ?? ""} />
+          <TextField name="oldTag" label="Old / company tag (optional)" state={state} defaultValue={asset?.old_tag ?? ""}
+            placeholder="e.g. ISB/FA/CP/2026/004-1" hint="Your own or previous tag. Searchable; may repeat." />
         </CardContent>
       </Card>
+
+      {!asset && employees.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Assign (optional)</CardTitle>
+            <CardDescription>
+              Hand the asset to an employee straight away. Later moves are done with Relocate.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="grid gap-4 sm:grid-cols-2">
+            <SelectField name="assignEmployeeId" label="Assigned to" state={state} defaultValue=""
+              options={[{ value: "", label: "— Nobody (in store) —" }, ...employees]} />
+            <TextField name="assignedAt" label="Assigned date" type="date" state={state}
+              defaultValue={new Date().toISOString().slice(0, 10)} hint="Can be in the past for older hand-outs." />
+          </CardContent>
+        </Card>
+      )}
 
       <Card>
         <CardHeader>

@@ -3,12 +3,14 @@
 import { Pencil, Plus } from "lucide-react";
 import { saveCategory } from "@/app/(app)/master-data/actions";
 import { FormDialog } from "@/components/master-data/form-dialog";
-import { CheckboxField, TextAreaField, TextField } from "@/components/master-data/fields";
+import { CheckboxField, SelectField, TextAreaField, TextField } from "@/components/master-data/fields";
 import { Button } from "@/components/ui/button";
+import { SECTIONS, type AssetSection } from "@/lib/assets";
 
 type Category = {
   id: string;
   name: string;
+  section: AssetSection;
   code: string | null;
   description: string | null;
   useful_life_months: number | null;
@@ -33,6 +35,9 @@ export function CategoryDialog({ category }: { category?: Category }) {
           <input type="hidden" name="id" value={category?.id ?? ""} />
           <TextField name="name" label="Name" state={state} required defaultValue={category?.name}
             placeholder="e.g. Laptop, Vehicle, Furniture" />
+          <SelectField name="section" label="Section" state={state} defaultValue={category?.section ?? "it"}
+            options={SECTIONS.map((s) => ({ value: s.value, label: s.label }))}
+            hint="The menu list this category's assets appear in." />
           <div className="grid gap-4 sm:grid-cols-2">
             <TextField name="code" label="Code (optional)" state={state} defaultValue={category?.code ?? ""}
               placeholder="e.g. LAP" maxLength={20} />

@@ -47,9 +47,12 @@ export const locationSchema = z.object({
   isActive: checkbox,
 });
 
+export const SECTION_VALUES = ["it", "vehicle", "machinery", "furniture", "office_equipment"] as const;
+
 export const categorySchema = z.object({
   id: recordId,
   name,
+  section: z.enum(SECTION_VALUES, "Choose a section"),
   code: optionalCode,
   description: optionalText(500),
   usefulLifeMonths: z
@@ -102,3 +105,31 @@ export const customFieldSchema = z
     message: "The label must contain at least one letter or digit",
     path: ["label"],
   });
+
+/* Brands and models -------------------------------------------------- */
+export const brandSchema = z.object({
+  id: recordId,
+  name,
+  isActive: checkbox,
+});
+
+export const modelSchema = z.object({
+  id: recordId,
+  brandId: z.uuid(),
+  name,
+  isActive: checkbox,
+});
+
+/* Employees (people who hold assets; a login is optional) ------------- */
+export const employeeSchema = z.object({
+  id: recordId,
+  fullName: z.string().trim().min(1, "Enter a name").max(200, "Maximum 200 characters"),
+  staffNo: optionalText(50),
+  email: z.union([z.literal("").transform(() => null), z.email("Enter a valid e-mail").trim().toLowerCase()]).prefault(""),
+  phone: optionalText(50),
+  jobTitle: optionalText(100),
+  departmentId: optionalId.prefault(""),
+  locationId: optionalId.prefault(""),
+  userId: optionalId.prefault(""),
+  isActive: checkbox,
+});

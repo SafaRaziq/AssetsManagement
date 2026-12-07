@@ -1,0 +1,77 @@
+import Link from "next/link";
+import { ArrowRight } from "lucide-react";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { formatDate } from "@/lib/assets";
+
+/** One row of asset_movements, with names already joined in. */
+export type Movement = {
+  id: string;
+  moved_at: string;
+  reason: string | null;
+  from_location_id: string | null;
+  to_location_id: string | null;
+  from_employee: { full_name: string } | null;
+  to_employee: { full_name: string } | null;
+  mover: { full_name: string } | null;
+  asset?: { id: string; asset_tag: string; name: string } | null;
+};
+
+/**
+ * Relocation history as a table: date, (asset), person from → to,
+ * location from → to, reason, recorded by. "Store" = nobody held it.
+ */
+export function MovementHistory({ movements, locationPath, showAsset = false }: {
+  movements: Movement[];
+  /** location id -> "HQ › Klang" */
+  locationPath: Map<string, string>;
+  showAsset?: boolean;
+}) {
+  if (movements.length === 0) {
+    return <p className="py-6 text-center text-sm text-muted-foreground">No relocations recorded yet.</p>;
+  }
+  const place = (id: string | null) => (id ? locationPath.get(id) ?? "—" : "—");
+
+  return (
+    <Table>
+      <TableHeader>
+        <TableRow>
+          <TableHead>Date</TableHead>
+          {showAsset && <TableHead>Asset</TableHead>}
+          <TableHead>Holder</TableHead>
+          <TableHead>Location</TableHead>
+          <TableHead>Reason</TableHead>
+          <TableHead>By</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {movements.map((m) => (
+          <TableRow key={m.id}>
+            <TableCell className="whitespace-nowrap">{formatDate(m.moved_at)}</TableCell>
+            {showAsset && (
+              <TableCell>
+                {m.asset ? (
+                  <Link href={`/assets/${m.asset.id}`} className="hover:underline">
+                    <span className="font-mono text-xs">{m.asset.asset_tag}</span> {m.asset.name}
+                  </Link>
+                ) : "—"}
+              </TableCell>
+            )}
+            <TableCell><FromTo from={m.from_employee?.full_name ?? "Store"} to={m.to_employee?.full_name ?? "Store"} /></TableCell>
+            <TableCell><FromTo from={place(m.from_location_id)} to={place(m.to_location_id)} /></TableCell>
+            <TableCell className="max-w-56 text-sm whitespace-normal">{m.reason ?? "—"}</TableCell>
+            <TableCell className="text-sm text-muted-foreground">{m.mover?.full_name ?? "—"}</TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  );
+}
+
+function FromTo({ from, to }: { from: string; to: string }) {
+  if (from === to) return <span>{to}</span>;
+  return (
+    <span className="flex flex-wrap items-center gap-1 text-sm">
+      <span className="text-muted-foreground">{from}</span> <ArrowRight className="size-3" /> <span>{to}</span>
+    </span>
+  );
+}

@@ -1,14 +1,15 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { AlertCircle, ArrowLeft, ImageOff, Pencil } from "lucide-react";
+import { AlertCircle, ArrowLeft, ArrowRightLeft, ImageOff, Pencil } from "lucide-react";
 import { deleteAsset } from "@/app/(app)/assets/actions";
+import { MovementHistory } from "@/components/assets/movement-history";
 import { StatusBadge } from "@/components/assets/status-badge";
 import { DeleteButton } from "@/components/master-data/delete-button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { signedPhotoUrls } from "@/lib/asset-pages";
-import { formatDate, formatMoney, isExpired } from "@/lib/assets";
+import { SECTIONS, formatDate, formatMoney, isExpired } from "@/lib/assets";
 import { buildLocationTree } from "@/lib/locations";
 import { requireOrg } from "@/lib/org";
 import { can } from "@/lib/permissions";
@@ -20,7 +21,7 @@ export const metadata = { title: "Asset" };
 /**
  * One asset. URL: /assets/<asset id>
  * Everyone may open this page, but RLS only returns the asset to managers and
- * to the staff member it is assigned to; anyone else gets 404.
+ * to the staff member whose employee record holds it; anyone else gets 404.
  */
 export default async function AssetDetailPage({ params, searchParams }: PageProps<"/assets/[id]">) {
   const { id } = await params;
@@ -30,26 +31,33 @@ export default async function AssetDetailPage({ params, searchParams }: PageProp
 
   const { data: asset } = await supabase
     .from("assets")
-    .select("*, category:asset_categories(name), department:departments(name), creator:profiles!assets_created_by_fkey(full_name), editor:profiles!assets_updated_by_fkey(full_name)")
+    .select("*, category:asset_categories(name, section), department:departments(name), brand:brands(name), model:models(name), holder:employees(full_name, job_title, staff_no), creator:profiles!assets_created_by_fkey(full_name), editor:profiles!assets_updated_by_fkey(full_name)")
     .eq("organization_id", organization.id)
     .eq("id", id)
     .maybeSingle();
   if (!asset) notFound();
 
-  const [{ data: definitions }, { data: locations }, { data: holder }, photos] = await Promise.all([
+  const [{ data: definitions }, { data: locations }, { data: movements }, photos] = await Promise.all([
     // All field definitions of the category (also inactive ones, for their labels).
     supabase.from("custom_field_definitions").select("field_key, label, field_type")
       .eq("category_id", asset.category_id).order("sort_order"),
     supabase.from("locations").select("id, parent_id, name, address, is_active").eq("organization_id", organization.id),
-    asset.assigned_to
-      ? supabase.from("profiles").select("full_name, email").eq("id", asset.assigned_to).maybeSingle()
-      : Promise.resolve({ data: null }),
+    // Relocation history, newest first (RLS: staff only see moves to themselves).
+    supabase.from("asset_movements")
+      .select("id, moved_at, reason, from_location_id, to_location_id, from_employee:employees!asset_movements_organization_id_from_employee_id_fkey(full_name), to_employee:employees!asset_movements_organization_id_to_employee_id_fkey(full_name), mover:profiles(full_name)")
+      .eq("asset_id", asset.id)
+      .order("moved_at", { ascending: false })
+      .order("created_at", { ascending: false }),
     signedPhotoUrls([asset.photo_path]),
   ]);
 
-  const locationPath = buildLocationTree(locations ?? []).find((l) => l.id === asset.location_id)?.path;
+  const tree = buildLocationTree(locations ?? []);
+  const pathOf = new Map(tree.map((l) => [l.id, l.path]));
+  const locationPath = asset.location_id ? pathOf.get(asset.location_id) : undefined;
+  const section = asset.category ? SECTIONS.find((sec) => sec.value === asset.category!.section) : undefined;
   const photoUrl = asset.photo_path ? photos.get(asset.photo_path) : undefined;
   const money = (n: number | null) => formatMoney(n, organization.currency);
+  const isManager = can(role, "manageAssets");
 
   // Custom field values as "label: value" rows, in the category's field order.
   const values = (asset.custom_fields ?? {}) as Record<string, Json>;
@@ -65,10 +73,17 @@ export default async function AssetDetailPage({ params, searchParams }: PageProp
 
   return (
     <div className="grid max-w-5xl gap-6">
-      <Link href="/assets" className="flex w-fit items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
-        <ArrowLeft className="size-4" /> All assets
+      <Link href={isManager && section ? `/assets/section/${section.slug}` : "/assets"}
+        className="flex w-fit items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+        <ArrowLeft className="size-4" /> {isManager && section ? section.label : isManager ? "All assets" : "My assets"}
       </Link>
 
+      {notice === "assign-failed" && (
+        <Alert variant="destructive">
+          <AlertCircle />
+          <AlertDescription>The asset was saved, but it could not be assigned. Use Relocate to try again.</AlertDescription>
+        </Alert>
+      )}
       {notice === "photo-failed" && (
         <Alert variant="destructive">
           <AlertCircle />
@@ -78,14 +93,24 @@ export default async function AssetDetailPage({ params, searchParams }: PageProp
 
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p className="font-mono text-sm text-muted-foreground">{asset.asset_tag}</p>
+          <p className="font-mono text-sm text-muted-foreground">
+            {asset.asset_tag}{asset.old_tag && <> · {asset.old_tag}</>}
+          </p>
           <h1 className="flex flex-wrap items-center gap-3 text-2xl font-semibold">
             {asset.name} <StatusBadge status={asset.status} />
           </h1>
-          <p className="text-muted-foreground">{asset.category?.name}</p>
+          <p className="text-muted-foreground">
+            {[section?.label, asset.category?.name, [asset.brand?.name, asset.model?.name].filter(Boolean).join(" ")]
+              .filter(Boolean).join(" · ")}
+          </p>
         </div>
         <div className="flex items-start gap-2">
-          {can(role, "manageAssets") && (
+          {isManager && section && asset.status !== "disposed" && (
+            <Button variant="outline" asChild>
+              <Link href={`/assets/section/${section.slug}/relocate?asset=${asset.id}`}><ArrowRightLeft /> Relocate</Link>
+            </Button>
+          )}
+          {isManager && (
             <Button asChild><Link href={`/assets/${asset.id}/edit`}><Pencil /> Edit</Link></Button>
           )}
           {can(role, "deleteAssets") && (
@@ -112,10 +137,14 @@ export default async function AssetDetailPage({ params, searchParams }: PageProp
             <CardHeader><CardTitle>Details</CardTitle></CardHeader>
             <CardContent>
               <Facts rows={[
-                ["Department", asset.department?.name],
+                ["Assigned to", asset.holder
+                  ? [asset.holder.full_name, asset.holder.job_title].filter(Boolean).join(" — ")
+                  : "Nobody (in store)"],
                 ["Location", locationPath],
-                ["Assigned to", holder ? `${holder.full_name || holder.email}` : "Nobody"],
+                ["Department", asset.department?.name],
+                ["Brand / model", [asset.brand?.name, asset.model?.name].filter(Boolean).join(" ")],
                 ["Serial number", asset.serial_number],
+                ["Old / company tag", asset.old_tag],
                 ["Notes", asset.notes],
               ]} />
             </CardContent>
@@ -141,6 +170,13 @@ export default async function AssetDetailPage({ params, searchParams }: PageProp
               <CardContent><Facts rows={customRows.map((r) => [r.label, r.value])} /></CardContent>
             </Card>
           )}
+
+          <Card>
+            <CardHeader><CardTitle>Relocation history</CardTitle></CardHeader>
+            <CardContent>
+              <MovementHistory movements={movements ?? []} locationPath={pathOf} />
+            </CardContent>
+          </Card>
 
           <p className="text-xs text-muted-foreground">
             Created {new Date(asset.created_at).toLocaleString("en-GB")}

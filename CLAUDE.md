@@ -110,6 +110,8 @@ Any asset type (IT, vehicles, furniture, office equipment, machinery…).
 - Without an access token, push migrations with `npx supabase db push --db-url "$SUPABASE_DB_URL" --yes`.
 - Server Actions body limit is raised to 6 MB in `next.config.ts` (asset photos ≤ 5 MB).
 - Bulk inserts with supabase-js: give every row the same keys, missing keys are sent as NULL.
+- Asset holder = EMPLOYEE (`assets.assigned_employee_id`), not a login. Only `relocate_asset()` changes it.
+- RPC args that may be NULL are typed as non-null by the generator: cast (`as string`) with a comment.
 
 ## Status
 - Phase 0: done (design approved 2026-12-07).
@@ -124,4 +126,9 @@ Any asset type (IT, vehicles, furniture, office equipment, machinery…).
 - Phase 3: done — asset register (list/search/filter/pages, create/edit/detail/delete, custom
   fields, photo upload to private bucket `asset-files`); 34 more pgTAP tests (105 total, cloud);
   28 browser checks. **Waiting for the student to test and say "continue".**
-- Next: Phase 4 (check-out / check-in + history).
+- Phase 3b (2026-12-07, from the student's real laptop spreadsheet): 5 menu sections (category.section),
+  brands → models, employees (holders without login, optional user link), assets.old_tag, Relocate
+  (relocate_asset RPC + asset_movements history) = core of Phase 4. 34 more pgTAP tests (139 total);
+  20 browser checks. **Waiting for the student to test and say "continue".**
+- The student's real spreadsheet has real employee names: never commit it or put names in the seed.
+- Next: rest of Phase 4 if needed (e.g. staff acknowledgement "I received this"), then Phase 5.

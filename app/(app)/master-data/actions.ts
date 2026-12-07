@@ -8,7 +8,8 @@ import { requireOrg } from "@/lib/org";
 import { can } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
 import {
-  categorySchema, customFieldSchema, departmentSchema, locationSchema, toFieldKey,
+  brandSchema, categorySchema, customFieldSchema, departmentSchema, employeeSchema, locationSchema, modelSchema,
+  toFieldKey,
 } from "@/lib/validations/master-data";
 
 /**
@@ -67,7 +68,7 @@ export async function saveDepartment(_prev: FormState, formData: FormData): Prom
 
 export async function deleteDepartment(id: string): Promise<ActionResult> {
   return deleteRow("departments", id, "/master-data/departments",
-    "This department is still used by assets. Mark it inactive instead.");
+    "This department is still used by assets or employees. Mark it inactive instead.");
 }
 
 /* ------------------------------------------------------------------ */
@@ -105,7 +106,7 @@ export async function saveLocation(_prev: FormState, formData: FormData): Promis
 
 export async function deleteLocation(id: string): Promise<ActionResult> {
   return deleteRow("locations", id, "/master-data/locations",
-    "This location still contains other locations (or assets). Delete or move those first.");
+    "This location still contains other locations, or is used by assets, employees or relocation history. Mark it inactive instead.");
 }
 
 /* ------------------------------------------------------------------ */
@@ -119,8 +120,8 @@ export async function saveCategory(_prev: FormState, formData: FormData): Promis
   const parsed = categorySchema.safeParse(values);
   if (!parsed.success) return zodErrorState(parsed.error, values);
 
-  const { id, name, code, description, usefulLifeMonths, isActive } = parsed.data;
-  const row = { name, code, description, useful_life_months: usefulLifeMonths, is_active: isActive };
+  const { id, name, section, code, description, usefulLifeMonths, isActive } = parsed.data;
+  const row = { name, section, code, description, useful_life_months: usefulLifeMonths, is_active: isActive };
   const supabase = await createClient();
   const { data, error } = id
     ? await supabase.from("asset_categories").update(row).eq("id", id).select("id")
@@ -203,11 +204,123 @@ export async function deleteCustomField(id: string): Promise<ActionResult> {
 }
 
 /* ------------------------------------------------------------------ */
+/* Brands and models                                                   */
+/* ------------------------------------------------------------------ */
+
+export async function saveBrand(_prev: FormState, formData: FormData): Promise<FormState> {
+  const { organizationId, allowed } = await start();
+  const values = formValues(formData);
+  if (!allowed) return { error: NO_PERMISSION, values };
+  const parsed = brandSchema.safeParse(values);
+  if (!parsed.success) return zodErrorState(parsed.error, values);
+
+  const { id, name, isActive } = parsed.data;
+  const row = { name, is_active: isActive };
+  const supabase = await createClient();
+  const { data, error } = id
+    ? await supabase.from("brands").update(row).eq("id", id).select("id")
+    : await supabase.from("brands").insert({ ...row, organization_id: organizationId }).select("id");
+
+  if (error) return { error: friendlyDbError(error, { unique: "This brand already exists." }), values };
+  if (!data?.length) return { error: NO_PERMISSION, values };
+
+  revalidatePath("/master-data/brands");
+  return { success: id ? "Brand updated." : "Brand added." };
+}
+
+export async function deleteBrand(id: string): Promise<ActionResult> {
+  return deleteRow("brands", id, "/master-data/brands",
+    "Assets still use this brand or its models. Mark it inactive instead.");
+}
+
+export async function saveModel(_prev: FormState, formData: FormData): Promise<FormState> {
+  const { organizationId, allowed } = await start();
+  const values = formValues(formData);
+  if (!allowed) return { error: NO_PERMISSION, values };
+  const parsed = modelSchema.safeParse(values);
+  if (!parsed.success) return zodErrorState(parsed.error, values);
+
+  const { id, brandId, name, isActive } = parsed.data;
+  const supabase = await createClient();
+  // The brand of a model is fixed after creation (assets point to brand + model).
+  const { data, error } = id
+    ? await supabase.from("models").update({ name, is_active: isActive }).eq("id", id).select("id")
+    : await supabase.from("models")
+      .insert({ organization_id: organizationId, brand_id: brandId, name, is_active: isActive }).select("id");
+
+  if (error) {
+    return {
+      error: friendlyDbError(error, {
+        unique: "This brand already has a model with this name.",
+        foreignKey: "This brand does not exist.",
+      }),
+      values,
+    };
+  }
+  if (!data?.length) return { error: NO_PERMISSION, values };
+
+  revalidatePath("/master-data/brands");
+  return { success: id ? "Model updated." : "Model added." };
+}
+
+export async function deleteModel(id: string): Promise<ActionResult> {
+  return deleteRow("models", id, "/master-data/brands", "Assets still use this model. Mark it inactive instead.");
+}
+
+/* ------------------------------------------------------------------ */
+/* Employees                                                           */
+/* ------------------------------------------------------------------ */
+
+export async function saveEmployee(_prev: FormState, formData: FormData): Promise<FormState> {
+  const { organizationId, allowed } = await start();
+  const values = formValues(formData);
+  if (!allowed) return { error: NO_PERMISSION, values };
+  const parsed = employeeSchema.safeParse(values);
+  if (!parsed.success) return zodErrorState(parsed.error, values);
+
+  const d = parsed.data;
+  const row = {
+    full_name: d.fullName,
+    staff_no: d.staffNo,
+    email: d.email,
+    phone: d.phone,
+    job_title: d.jobTitle,
+    department_id: d.departmentId,
+    location_id: d.locationId,
+    user_id: d.userId,
+    is_active: d.isActive,
+  };
+  const supabase = await createClient();
+  const { data, error } = d.id
+    ? await supabase.from("employees").update(row).eq("id", d.id).select("id")
+    : await supabase.from("employees").insert({ ...row, organization_id: organizationId }).select("id");
+
+  if (error) {
+    return {
+      error: friendlyDbError(error, {
+        unique: "This staff number is already used, or this login is already linked to another employee.",
+        foreignKey: "The chosen department, location or login does not belong to this organization.",
+      }),
+      values,
+    };
+  }
+  if (!data?.length) return { error: NO_PERMISSION, values };
+
+  revalidatePath("/master-data/employees");
+  return { success: d.id ? "Employee updated." : "Employee added." };
+}
+
+export async function deleteEmployee(id: string): Promise<ActionResult> {
+  return deleteRow("employees", id, "/master-data/employees",
+    "This employee holds assets or appears in the relocation history. Mark them inactive instead.");
+}
+
+/* ------------------------------------------------------------------ */
 /* Shared delete                                                       */
 /* ------------------------------------------------------------------ */
 
 async function deleteRow(
-  table: "departments" | "locations" | "asset_categories" | "custom_field_definitions",
+  table: "departments" | "locations" | "asset_categories" | "custom_field_definitions" | "brands" | "models" | "employees",
   id: string,
   path: string,
   inUseMessage?: string,

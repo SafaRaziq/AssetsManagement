@@ -15,7 +15,7 @@ export default async function EditAssetPage({ params }: PageProps<"/assets/[id]/
   const { data: asset } = await supabase
     .from("assets")
     // One string literal, so Supabase can work out the TypeScript type of the result.
-    .select("id, asset_tag, name, category_id, department_id, location_id, status, serial_number, purchase_date, purchase_cost, supplier, warranty_expiry, notes, custom_fields, photo_path")
+    .select("id, asset_tag, name, category_id, department_id, location_id, status, serial_number, old_tag, brand_id, model_id, purchase_date, purchase_cost, supplier, warranty_expiry, notes, custom_fields, photo_path")
     .eq("organization_id", organization.id)
     .eq("id", id)
     .maybeSingle();
@@ -24,6 +24,7 @@ export default async function EditAssetPage({ params }: PageProps<"/assets/[id]/
   const [options, photos] = await Promise.all([
     loadAssetFormOptions(organization.id, {
       categoryId: asset.category_id, departmentId: asset.department_id, locationId: asset.location_id,
+      brandId: asset.brand_id, modelId: asset.model_id,
     }),
     signedPhotoUrls([asset.photo_path]),
   ]);

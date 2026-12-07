@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { SECTION_LABELS } from "@/lib/assets";
 import { activeLabel, requireMasterDataAccess } from "@/lib/master-data";
 import { createClient } from "@/lib/supabase/server";
 
@@ -18,8 +19,9 @@ export default async function CategoriesPage() {
   // "custom_field_definitions(count)" asks Supabase to count each category's fields.
   const { data: categories } = await supabase
     .from("asset_categories")
-    .select("id, name, code, description, useful_life_months, is_active, custom_field_definitions(count)")
+    .select("id, name, section, code, description, useful_life_months, is_active, custom_field_definitions(count)")
     .eq("organization_id", organization.id)
+    .order("section")
     .order("name");
 
   return (
@@ -41,6 +43,7 @@ export default async function CategoriesPage() {
               <TableHeader>
                 <TableRow>
                   <TableHead>Name</TableHead>
+                  <TableHead>Section</TableHead>
                   <TableHead>Code</TableHead>
                   <TableHead>Useful life</TableHead>
                   <TableHead>Custom fields</TableHead>
@@ -59,6 +62,7 @@ export default async function CategoriesPage() {
                         </Link>
                         {c.description && <div className="text-sm text-muted-foreground">{c.description}</div>}
                       </TableCell>
+                      <TableCell>{SECTION_LABELS[c.section]}</TableCell>
                       <TableCell className="font-mono text-xs">{c.code ?? "—"}</TableCell>
                       <TableCell>{c.useful_life_months ? `${c.useful_life_months} months` : "—"}</TableCell>
                       <TableCell>{fieldCount}</TableCell>

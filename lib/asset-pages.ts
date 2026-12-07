@@ -1,6 +1,6 @@
 import "server-only";
 import { notFound } from "next/navigation";
-import { ASSET_FILES_BUCKET } from "@/lib/assets";
+import { ASSET_FILES_BUCKET, type AssetSection } from "@/lib/assets";
 import { buildLocationTree } from "@/lib/locations";
 import { requireOrg } from "@/lib/org";
 import { can } from "@/lib/permissions";
@@ -23,11 +23,20 @@ export async function requireAssetManager() {
  */
 export async function loadAssetFormOptions(
   organizationId: string,
-  keep: { categoryId?: string; departmentId?: string | null; locationId?: string | null } = {},
+  keep: {
+    categoryId?: string; departmentId?: string | null; locationId?: string | null;
+    brandId?: string | null; modelId?: string | null;
+  } = {},
+  /** Only offer categories of this section (e.g. "New asset" from the IT list). */
+  section?: AssetSection,
 ) {
   const supabase = await createClient();
-  const [categories, departments, locations, fields] = await Promise.all([
-    supabase.from("asset_categories").select("id, name, is_active").eq("organization_id", organizationId).order("name"),
+  let categoryQuery = supabase.from("asset_categories").select("id, name, is_active, section")
+    .eq("organization_id", organizationId).order("name");
+  if (section) categoryQuery = categoryQuery.eq("section", section);
+
+  const [categories, departments, locations, fields, brands, models, employees] = await Promise.all([
+    categoryQuery,
     supabase.from("departments").select("id, name, is_active").eq("organization_id", organizationId).order("name"),
     supabase.from("locations").select("id, parent_id, name, address, is_active").eq("organization_id", organizationId),
     supabase
@@ -37,6 +46,10 @@ export async function loadAssetFormOptions(
       .eq("is_active", true)
       .order("sort_order")
       .order("label"),
+    supabase.from("brands").select("id, name, is_active").eq("organization_id", organizationId).order("name"),
+    supabase.from("models").select("id, brand_id, name, is_active").eq("organization_id", organizationId).order("name"),
+    supabase.from("employees").select("id, full_name, job_title").eq("organization_id", organizationId)
+      .eq("is_active", true).order("full_name"),
   ]);
 
   const usable = (row: { id: string; is_active: boolean }, keepId?: string | null) => row.is_active || row.id === keepId;
@@ -53,6 +66,16 @@ export async function loadAssetFormOptions(
       .filter((l) => usable(l, keep.locationId))
       .map((l) => ({ value: l.id, label: l.path })),
     fields: fields.data ?? [],
+    brands: (brands.data ?? [])
+      .filter((b) => usable(b, keep.brandId))
+      .map((b) => ({ value: b.id, label: b.name })),
+    // Each model remembers its brand, so the form can show only the chosen brand's models.
+    models: (models.data ?? [])
+      .filter((m) => usable(m, keep.modelId))
+      .map((m) => ({ value: m.id, label: m.name, brandId: m.brand_id })),
+    employees: (employees.data ?? []).map((e) => ({
+      value: e.id, label: e.job_title ? `${e.full_name} — ${e.job_title}` : e.full_name,
+    })),
   };
 }
 

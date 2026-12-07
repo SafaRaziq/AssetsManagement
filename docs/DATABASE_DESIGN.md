@@ -170,7 +170,9 @@ Laptop → `os` (select), `ram_gb` (number).
 | department_id | uuid | nullable, composite FK → departments |
 | location_id | uuid | nullable, composite FK → locations |
 | status | asset_status | default `available` |
-| assigned_to | uuid | nullable, composite FK → organization_members `(organization_id, user_id)` (holder must be a member; cleared if they leave). Current holder (kept in sync by check-out/in functions; users have no privilege to write it) |
+| assigned_employee_id | uuid | nullable, composite FK → employees. Current holder; only `relocate_asset()` changes it. *(Phase 3b replaced `assigned_to` → login, because most holders have no login.)* |
+| brand_id, model_id | uuid | nullable; model must belong to the brand: FK `(organization_id, brand_id, model_id)` → models |
+| old_tag | text | nullable; the company's own / previous tag (not unique) |
 | purchase_date | date | nullable |
 | purchase_cost | numeric(14,2) | nullable, ≥ 0 |
 | supplier | text | nullable |
@@ -189,6 +191,16 @@ Indexes: `(organization_id, status)`, `(organization_id, category_id)`,
 `(organization_id, department_id)`, `(organization_id, assigned_to)`,
 `(organization_id, warranty_expiry)`, trigram index on `name`/`asset_tag`/`serial_number`
 for search. Custom field values are validated against definitions by Zod in the app.
+
+### 3.9b Added in Phase 3b
+- `asset_categories.section` (enum `asset_section`: it, vehicle, machinery, furniture, office_equipment).
+- `brands` (name unique per org) and `models` (brand_id, name unique per brand;
+  `unique (organization_id, brand_id, id)` for the assets FK).
+- `employees` (full_name, staff_no unique per org, email, phone, job_title, department, location,
+  optional `user_id` → organization_members, is_active). Staff only read their own row.
+- `asset_movements` (asset, moved_at, from/to employee, from/to location, reason, moved_by):
+  append-only history written by `relocate_asset()`; this replaces the planned
+  `asset_assignments` table (§3.11).
 
 ### 3.10 `asset_documents` — files attached to an asset (invoice, manual, warranty card)
 | Column | Type | Notes |

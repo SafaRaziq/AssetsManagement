@@ -9,7 +9,7 @@ import { formValues, zodErrorState, type FormState } from "@/lib/form";
 import { requireOrg } from "@/lib/org";
 import { can } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
-import { assetSchema, checkPhoto, parseCustomFields } from "@/lib/validations/asset";
+import { assetSchema, checkPhoto, parseCustomFields, relocateSchema } from "@/lib/validations/asset";
 import type { Json, TablesInsert } from "@/lib/types";
 
 /**
@@ -21,8 +21,9 @@ import type { Json, TablesInsert } from "@/lib/types";
  *   3. load the custom field definitions of the chosen category FROM THE
  *      DATABASE and validate the "cf_..." inputs against them
  *   4. insert or update the row (the database creates the asset tag)
- *   5. upload the photo to Storage: asset-files/{org id}/{asset id}/photo-....
- *   6. go to the asset's page
+ *   5. (new asset only) hand it to an employee with relocate_asset()
+ *   6. upload the photo to Storage: asset-files/{org id}/{asset id}/photo-....
+ *   7. go to the asset's page
  */
 
 const NO_PERMISSION = "Only Owners, Admins and Asset Managers can change assets.";
@@ -87,6 +88,9 @@ export async function saveAsset(_prev: FormState, formData: FormData): Promise<F
     department_id: d.departmentId,
     location_id: d.locationId,
     serial_number: d.serialNumber,
+    old_tag: d.oldTag,
+    brand_id: d.brandId,
+    model_id: d.brandId ? d.modelId : null,
     purchase_date: d.purchaseDate,
     purchase_cost: d.purchaseCost,
     supplier: d.supplier,
@@ -108,7 +112,7 @@ export async function saveAsset(_prev: FormState, formData: FormData): Promise<F
   if (error) {
     return {
       error: friendlyDbError(error, {
-        foreignKey: "The chosen category, department or location no longer exists.",
+        foreignKey: "The chosen category, department, location, brand or model doesn't fit (does the model belong to the brand?).",
         check: "An asset that is assigned to someone cannot be set to Available. Check it in first.",
       }),
       values,
@@ -117,8 +121,21 @@ export async function saveAsset(_prev: FormState, formData: FormData): Promise<F
   if (!saved) return { error: NO_PERMISSION, values };
   const assetId = saved.id;
 
-  // --- 5. photo ---------------------------------------------------------------
+  // --- 5. new asset handed out straight away? Same function as "Relocate",
+  //        so it also appears in the asset's history.
   let notice = "";
+  if (!d.id && d.assignEmployeeId) {
+    const { error: moveError } = await supabase.rpc("relocate_asset", {
+      p_asset_id: assetId,
+      p_to_employee_id: d.assignEmployeeId,
+      p_to_location_id: d.locationId as string, // null = no location (generated type is too strict)
+      p_moved_at: d.assignedAt ?? undefined,
+      p_reason: "Assigned when the asset was registered",
+    });
+    if (moveError) notice = `?notice=${encodeURIComponent("assign-failed")}`;
+  }
+
+  // --- 6. photo ---------------------------------------------------------------
   if (newPhoto) {
     const ext = newPhoto.type.split("/")[1].replace("jpeg", "jpg");
     const path = `${organization.id}/${assetId}/photo-${Date.now()}.${ext}`;
@@ -130,11 +147,11 @@ export async function saveAsset(_prev: FormState, formData: FormData): Promise<F
     }
   }
   // Remove the old file when the photo was replaced or removed.
-  if (oldPhotoPath && (newPhoto && !notice || d.removePhoto)) {
+  if (oldPhotoPath && ((newPhoto && notice !== "?notice=photo-failed") || d.removePhoto)) {
     await supabase.storage.from(ASSET_FILES_BUCKET).remove([oldPhotoPath]);
   }
 
-  // --- 6. done ---------------------------------------------------------------
+  // --- 7. done ---------------------------------------------------------------
   revalidatePath("/assets", "layout");
   redirect(`/assets/${assetId}${notice}`);
 }
@@ -156,4 +173,32 @@ export async function deleteAsset(id: string): Promise<{ error?: string }> {
 
   revalidatePath("/assets", "layout");
   redirect("/assets");
+}
+
+/**
+ * Relocate: give an asset to someone, move it to another person or place, or
+ * return it to the store. Everything happens in the database function
+ * relocate_asset() (one transaction: history row + asset update).
+ */
+export async function relocateAsset(_prev: FormState, formData: FormData): Promise<FormState> {
+  const { role } = await requireOrg();
+  const values = formValues(formData);
+  if (!can(role, "manageAssets")) return { error: NO_PERMISSION, values };
+  const parsed = relocateSchema.safeParse(values);
+  if (!parsed.success) return zodErrorState(parsed.error, values);
+
+  const d = parsed.data;
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("relocate_asset", {
+    p_asset_id: d.assetId,
+    // null = nobody / no location (the generated types don't know these may be null)
+    p_to_employee_id: d.toEmployeeId as string,
+    p_to_location_id: d.toLocationId as string,
+    p_moved_at: d.movedAt,
+    p_reason: d.reason ?? undefined,
+  });
+  if (error) return { error: friendlyDbError(error), values };
+
+  revalidatePath("/assets", "layout");
+  return { success: "Relocation saved." };
 }

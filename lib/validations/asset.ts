@@ -28,6 +28,12 @@ export const assetSchema = z
     // Missing when the status can't be changed in the form (e.g. "In use").
     status: z.enum(EDITABLE_STATUSES).optional(),
     serialNumber: optionalText(100),
+    oldTag: optionalText(100),
+    brandId: optionalId,
+    modelId: optionalId,
+    // Only on "New asset": hand it to an employee straight away (optional).
+    assignEmployeeId: optionalId,
+    assignedAt: optionalDate,
     purchaseDate: optionalDate,
     purchaseCost: z
       .string()
@@ -40,6 +46,7 @@ export const assetSchema = z
     notes: optionalText(2000),
     removePhoto: z.string().optional().transform((v) => v === "on"),
   })
+  .refine((d) => !d.modelId || d.brandId, { message: "Choose the brand first", path: ["modelId"] })
   .refine((d) => !d.purchaseDate || !d.warrantyExpiry || d.warrantyExpiry >= d.purchaseDate, {
     message: "Warranty cannot end before the purchase date",
     path: ["warrantyExpiry"],
@@ -105,3 +112,12 @@ export function parseCustomFields(definitions: FieldDefinition[], values: Record
 
   return { customFields: result, errors };
 }
+
+/** Relocate form: who gets the asset and where it goes. "" = nobody / no location. */
+export const relocateSchema = z.object({
+  assetId: z.uuid("Choose an asset"),
+  toEmployeeId: optionalId,
+  toLocationId: optionalId,
+  movedAt: z.iso.date("Enter a valid date"),
+  reason: optionalText(500),
+});

@@ -51,3 +51,30 @@ export function formatDate(date: string | null): string {
 export function isExpired(date: string | null): boolean {
   return Boolean(date) && new Date(`${date}T23:59:59`) < new Date();
 }
+
+/* ------------------------------------------------------------------ */
+/* Sections: every category belongs to one (see the migration          */
+/* 20261207110000_sections_brands_employees.sql). The menu shows one   */
+/* list per section, at /assets/section/<slug>.                        */
+/* ------------------------------------------------------------------ */
+export type AssetSection = Enums<"asset_section">;
+
+export const SECTIONS: { value: AssetSection; slug: string; label: string }[] = [
+  { value: "it", slug: "it", label: "IT assets" },
+  { value: "vehicle", slug: "vehicles", label: "Company vehicles" },
+  { value: "machinery", slug: "machinery", label: "Machinery" },
+  { value: "furniture", slug: "furniture", label: "Furniture" },
+  { value: "office_equipment", slug: "office-equipment", label: "Office equipment" },
+];
+
+export const SECTION_LABELS = Object.fromEntries(SECTIONS.map((s) => [s.value, s.label])) as Record<AssetSection, string>;
+
+/** "vehicles" -> the vehicle section, or undefined for an unknown slug. */
+export function sectionBySlug(slug: string) {
+  return SECTIONS.find((s) => s.slug === slug);
+}
+
+/** The vehicle section -> "vehicles" (for links). */
+export function sectionSlug(value: AssetSection): string {
+  return SECTIONS.find((s) => s.value === value)!.slug;
+}

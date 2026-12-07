@@ -11,12 +11,16 @@ type Props = {
   label: string;
   /** When the sidebar is minimized only the icon is shown (the label becomes a tooltip). */
   collapsed?: boolean;
+  /** Only highlight on this exact URL (not on pages below it). */
+  exact?: boolean;
+  /** Indent the link one level (a sub-item, e.g. "Relocate" under "IT assets"). */
+  indent?: boolean;
 };
 
 /** Sidebar link that highlights itself when its page is open. */
-export function NavLink({ href, icon: Icon, label, collapsed = false }: Props) {
+export function NavLink({ href, icon: Icon, label, collapsed = false, exact = false, indent = false }: Props) {
   const pathname = usePathname();
-  const active = pathname === href || pathname.startsWith(`${href}/`);
+  const active = pathname === href || (!exact && pathname.startsWith(`${href}/`));
   return (
     <Link
       href={href}
@@ -25,6 +29,7 @@ export function NavLink({ href, icon: Icon, label, collapsed = false }: Props) {
       className={cn(
         "flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground",
         active && "bg-accent text-accent-foreground",
+        indent && !collapsed && "ml-5 py-1.5",
         collapsed && "justify-center px-0",
       )}
     >
