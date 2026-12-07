@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Boxes } from "lucide-react";
+import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { APP_NAME } from "@/lib/config";
 
@@ -36,7 +37,8 @@ export function LandingHeader() {
           ))}
         </nav>
 
-        <div className="flex gap-2">
+        <div className="flex items-center gap-2">
+          <ThemeToggle />
           <Button variant="ghost" asChild>
             <Link href="/login">Log in</Link>
           </Button>

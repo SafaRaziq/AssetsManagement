@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useActionState } from "react";
 import { signUp } from "@/app/(auth)/actions";
 import { FieldError, FormMessage } from "@/components/forms/form-message";
+import { PasswordInput } from "@/components/forms/password-input";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -31,7 +32,7 @@ export function SignUpForm({ next, email }: { next?: string; email?: string }) {
       </div>
       <div className="grid gap-2">
         <Label htmlFor="password">Password</Label>
-        <Input id="password" name="password" type="password" autoComplete="new-password" required minLength={8} />
+        <PasswordInput id="password" name="password" autoComplete="new-password" required minLength={8} />
         <FieldError state={state} name="password" />
       </div>
       <SubmitButton className="w-full" pendingText="Creating account…">Create account</SubmitButton>

@@ -137,7 +137,7 @@ export default async function Home() {
           {/* Soft background glow (purely decorative) */}
           <div
             aria-hidden
-            className="pointer-events-none absolute inset-x-0 -top-40 -z-10 mx-auto h-[480px] max-w-4xl rounded-full bg-gradient-to-br from-blue-200/60 via-emerald-100/40 to-transparent blur-3xl"
+            className="pointer-events-none absolute inset-x-0 -top-40 -z-10 mx-auto h-[480px] max-w-4xl rounded-full bg-gradient-to-br from-blue-200/60 via-emerald-100/40 to-transparent blur-3xl dark:from-blue-500/20 dark:via-emerald-500/10"
           />
           <div className="mx-auto max-w-6xl px-6 pt-20 pb-16 text-center sm:pt-28">
             <span className="inline-flex items-center gap-2 rounded-full border bg-background px-3 py-1 text-xs font-medium text-muted-foreground">
@@ -247,7 +247,7 @@ export default async function Home() {
 
         {/* ---------- Security ---------- */}
         <section id="security" className="scroll-mt-16 px-6 pb-24">
-          <div className="mx-auto grid max-w-6xl gap-10 rounded-2xl bg-zinc-950 p-8 text-zinc-50 sm:p-12 lg:grid-cols-2">
+          <div className="mx-auto grid max-w-6xl gap-10 rounded-2xl bg-zinc-950 p-8 dark:border dark:bg-zinc-900 text-zinc-50 sm:p-12 lg:grid-cols-2">
             <div>
               <Lock className="mb-4 size-8 text-emerald-400" />
               <h2 className="text-3xl font-bold tracking-tight">Your data stays yours</h2>
