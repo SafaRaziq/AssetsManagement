@@ -27,13 +27,13 @@ export function NavLink({ href, icon: Icon, label, collapsed = false, exact = fa
       title={collapsed ? label : undefined}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground",
-        active && "bg-accent text-accent-foreground",
+        "flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground",
+        active && "bg-sidebar-accent text-sidebar-accent-foreground",
         indent && !collapsed && "ml-5 py-1.5",
         collapsed && "justify-center px-0",
       )}
     >
-      <Icon className="size-4 shrink-0" />
+      <Icon className={cn("size-4 shrink-0", active && "text-sidebar-primary")} />
       <span className={cn(collapsed && "sr-only")}>{label}</span>
     </Link>
   );
