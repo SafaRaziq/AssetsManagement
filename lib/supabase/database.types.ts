@@ -334,6 +334,44 @@ isOneToOne: false
       referencedColumns: ["organization_id","id"]
     }
                   ]
+                },"maintenance_records": {
+                  Row: {
+                    "asset_id": string,"completed_on": string | null,"cost": number | null,"created_at": string,"created_by": string | null,"description": string | null,"id": string,"next_due_date": string | null,"organization_id": string,"scheduled_date": string | null,"started_on": string | null,"status": Database["public"]['Enums']["maintenance_status"],"title": string,"type": Database["public"]['Enums']["maintenance_type"],"updated_at": string,"updated_by": string | null,"vendor": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "asset_id": string,"completed_on"?: string | null,"cost"?: number | null,"created_at"?: string,"created_by"?: string | null,"description"?: string | null,"id"?: string,"next_due_date"?: string | null,"organization_id": string,"scheduled_date"?: string | null,"started_on"?: string | null,"status"?: Database["public"]['Enums']["maintenance_status"],"title": string,"type"?: Database["public"]['Enums']["maintenance_type"],"updated_at"?: string,"updated_by"?: string | null,"vendor"?: string | null
+                  }
+                  Update: {
+                    "asset_id"?: string,"completed_on"?: string | null,"cost"?: number | null,"created_at"?: string,"created_by"?: string | null,"description"?: string | null,"id"?: string,"next_due_date"?: string | null,"organization_id"?: string,"scheduled_date"?: string | null,"started_on"?: string | null,"status"?: Database["public"]['Enums']["maintenance_status"],"title"?: string,"type"?: Database["public"]['Enums']["maintenance_type"],"updated_at"?: string,"updated_by"?: string | null,"vendor"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "maintenance_records_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "maintenance_records_organization_id_asset_id_fkey"
+      columns: ["organization_id","asset_id"]
+isOneToOne: false
+      referencedRelation: "assets"
+      referencedColumns: ["organization_id","id"]
+    },{
+      foreignKeyName: "maintenance_records_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "maintenance_records_updated_by_fkey"
+      columns: ["updated_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"models": {
                   Row: {
                     "brand_id": string,"created_at": string,"id": string,"is_active": boolean,"name": string,"organization_id": string,"updated_at": string
@@ -465,7 +503,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "asset_section": "it"|"vehicle"|"machinery"|"furniture"|"office_equipment","asset_status": "available"|"in_use"|"under_maintenance"|"lost"|"disposed","custom_field_type": "text"|"number"|"date"|"boolean"|"select","invitation_status": "pending"|"accepted"|"revoked"|"expired","member_status": "active"|"suspended","org_role": "owner"|"admin"|"asset_manager"|"staff"|"viewer"|"auditor"
+            "asset_section": "it"|"vehicle"|"machinery"|"furniture"|"office_equipment","asset_status": "available"|"in_use"|"under_maintenance"|"lost"|"disposed","custom_field_type": "text"|"number"|"date"|"boolean"|"select","invitation_status": "pending"|"accepted"|"revoked"|"expired","maintenance_status": "scheduled"|"in_progress"|"completed"|"cancelled","maintenance_type": "scheduled"|"repair","member_status": "active"|"suspended","org_role": "owner"|"admin"|"asset_manager"|"staff"|"viewer"|"auditor"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -585,7 +623,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "asset_section": ["it", "vehicle", "machinery", "furniture", "office_equipment"],"asset_status": ["available", "in_use", "under_maintenance", "lost", "disposed"],"custom_field_type": ["text", "number", "date", "boolean", "select"],"invitation_status": ["pending", "accepted", "revoked", "expired"],"member_status": ["active", "suspended"],"org_role": ["owner", "admin", "asset_manager", "staff", "viewer", "auditor"]
+            "asset_section": ["it", "vehicle", "machinery", "furniture", "office_equipment"],"asset_status": ["available", "in_use", "under_maintenance", "lost", "disposed"],"custom_field_type": ["text", "number", "date", "boolean", "select"],"invitation_status": ["pending", "accepted", "revoked", "expired"],"maintenance_status": ["scheduled", "in_progress", "completed", "cancelled"],"maintenance_type": ["scheduled", "repair"],"member_status": ["active", "suspended"],"org_role": ["owner", "admin", "asset_manager", "staff", "viewer", "auditor"]
           }
         }
 } as const

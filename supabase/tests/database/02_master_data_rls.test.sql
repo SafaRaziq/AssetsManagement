@@ -55,8 +55,8 @@ select pg_temp.act_as('b2000000-0000-0000-0000-000000000001');
 insert into departments (organization_id, name) values (current_setting('test.org_b')::uuid, 'B Finance');
 insert into locations (organization_id, name) values (current_setting('test.org_b')::uuid, 'B Warehouse');
 insert into asset_categories (organization_id, name) values (current_setting('test.org_b')::uuid, 'B Trucks');
-select set_config('test.cat_b', (select id::text from asset_categories where name = 'B Trucks'), true);
-select set_config('test.loc_b', (select id::text from locations where name = 'B Warehouse'), true);
+select set_config('test.cat_b', (select id::text from asset_categories where name = 'B Trucks' and organization_id = current_setting('test.org_b')::uuid), true);
+select set_config('test.loc_b', (select id::text from locations where name = 'B Warehouse' and organization_id = current_setting('test.org_b')::uuid), true);
 
 -- ---------------------------------------------------------------------------
 -- Asset Manager can create master data
@@ -71,19 +71,19 @@ $$, 'asset manager can create a department (with a member as head)');
 select lives_ok($$
   insert into locations (organization_id, name) values (current_setting('test.org_a')::uuid, 'HQ Building')
 $$, 'asset manager can create a top-level location');
-select set_config('test.loc_hq', (select id::text from locations where name = 'HQ Building'), true);
+select set_config('test.loc_hq', (select id::text from locations where name = 'HQ Building' and organization_id = current_setting('test.org_a')::uuid), true);
 
 select lives_ok($$
   insert into locations (organization_id, parent_id, name)
   values (current_setting('test.org_a')::uuid, current_setting('test.loc_hq')::uuid, 'Floor 1')
 $$, 'asset manager can create a sub-location');
-select set_config('test.loc_f1', (select id::text from locations where name = 'Floor 1'), true);
+select set_config('test.loc_f1', (select id::text from locations where name = 'Floor 1' and organization_id = current_setting('test.org_a')::uuid), true);
 
 select lives_ok($$
   insert into asset_categories (organization_id, name, code, useful_life_months)
   values (current_setting('test.org_a')::uuid, 'Vehicle', 'VEH', 96)
 $$, 'asset manager can create a category');
-select set_config('test.cat_a', (select id::text from asset_categories where name = 'Vehicle'), true);
+select set_config('test.cat_a', (select id::text from asset_categories where name = 'Vehicle' and organization_id = current_setting('test.org_a')::uuid), true);
 
 select lives_ok($$
   insert into custom_field_definitions (organization_id, category_id, field_key, label, field_type)
@@ -198,7 +198,7 @@ select is((select count(*) from custom_field_definitions), 0::bigint,
 -- When the head of a department leaves the organization, the head is cleared.
 select pg_temp.act_as(null);
 delete from organization_members where user_id = 'a2000000-0000-0000-0000-000000000004';
-select is((select head_user_id from departments where name = 'Finance'), null::uuid,
+select is((select head_user_id from departments where name = 'Finance' and organization_id = current_setting('test.org_a')::uuid), null::uuid,
   'department head is cleared when that person leaves the organization');
 
 -- Suspended managers lose write access.
