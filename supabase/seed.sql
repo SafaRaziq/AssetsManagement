@@ -6,8 +6,7 @@
 --   admin@example.com    Admin          Demo Corporation
 --   manager@example.com  Asset Manager  Demo Corporation
 --   staff@example.com    Staff          Demo Corporation
---   other@example.com    Owner          Northwind Logistics (a second tenant,
---                                       used to demonstrate data isolation)
+--   (one company only: the database allows a single organization)
 --
 -- More data (departments, assets, ...) is added to this file in later phases.
 -- =============================================================================
@@ -31,8 +30,7 @@ from (values
   ('d0000000-0000-0000-0000-000000000001'::uuid, 'owner@example.com',   'Olivia Owner'),
   ('d0000000-0000-0000-0000-000000000002'::uuid, 'admin@example.com',   'Adam Admin'),
   ('d0000000-0000-0000-0000-000000000003'::uuid, 'manager@example.com', 'Maya Manager'),
-  ('d0000000-0000-0000-0000-000000000004'::uuid, 'staff@example.com',   'Sam Staff'),
-  ('e0000000-0000-0000-0000-000000000001'::uuid, 'other@example.com',   'Nora Northwind')
+  ('d0000000-0000-0000-0000-000000000004'::uuid, 'staff@example.com',   'Sam Staff')
 ) as u (id, email, full_name);
 
 insert into auth.identities (id, user_id, provider_id, identity_data, provider, last_sign_in_at, created_at, updated_at)
@@ -47,16 +45,13 @@ where u.email like '%@example.com';
 -- ---------------------------------------------------------------------------
 insert into public.organizations (id, name, slug, asset_tag_prefix, currency, created_by) values
   ('0d000000-0000-0000-0000-000000000001', 'Demo Corporation',    'demo-corporation',    'AST', 'MYR',
-   'd0000000-0000-0000-0000-000000000001'),
-  ('0e000000-0000-0000-0000-000000000001', 'Northwind Logistics', 'northwind-logistics', 'NWL', 'MYR',
-   'e0000000-0000-0000-0000-000000000001');
+   'd0000000-0000-0000-0000-000000000001');
 
 insert into public.organization_members (organization_id, user_id, role, job_title) values
   ('0d000000-0000-0000-0000-000000000001', 'd0000000-0000-0000-0000-000000000001', 'owner',         'Managing Director'),
   ('0d000000-0000-0000-0000-000000000001', 'd0000000-0000-0000-0000-000000000002', 'admin',         'Operations Manager'),
   ('0d000000-0000-0000-0000-000000000001', 'd0000000-0000-0000-0000-000000000003', 'asset_manager', 'Asset Officer'),
-  ('0d000000-0000-0000-0000-000000000001', 'd0000000-0000-0000-0000-000000000004', 'staff',         'Sales Executive'),
-  ('0e000000-0000-0000-0000-000000000001', 'e0000000-0000-0000-0000-000000000001', 'owner',         'Founder');
+  ('0d000000-0000-0000-0000-000000000001', 'd0000000-0000-0000-0000-000000000004', 'staff',         'Sales Executive');
 
 -- A pending invitation, so the Members page has something to show.
 insert into public.invitations (organization_id, email, role, invited_by, token) values
@@ -65,7 +60,6 @@ insert into public.invitations (organization_id, email, role, invited_by, token)
 
 -- ---------------------------------------------------------------------------
 -- Phase 2: master data for Demo Corporation
--- (Northwind Logistics gets one category, to show tenants are separate.)
 -- ---------------------------------------------------------------------------
 insert into public.departments (organization_id, name, code, head_user_id) values
   ('0d000000-0000-0000-0000-000000000001', 'Management',      'MGT', 'd0000000-0000-0000-0000-000000000001'),
@@ -92,8 +86,7 @@ insert into public.asset_categories (id, organization_id, name, code, descriptio
   ('ca700000-0000-0000-0000-000000000002', '0d000000-0000-0000-0000-000000000001', 'Vehicle',          'VEH', 'Company cars, vans and trucks', 96),
   ('ca700000-0000-0000-0000-000000000003', '0d000000-0000-0000-0000-000000000001', 'Furniture',        'FUR', 'Desks, chairs, cabinets', 120),
   ('ca700000-0000-0000-0000-000000000004', '0d000000-0000-0000-0000-000000000001', 'Office Equipment', 'OFF', 'Printers, projectors, phones', 60),
-  ('ca700000-0000-0000-0000-000000000005', '0d000000-0000-0000-0000-000000000001', 'Machinery',        'MAC', 'Workshop machines and tools', 120),
-  ('ca700000-0000-0000-0000-000000000006', '0e000000-0000-0000-0000-000000000001', 'Truck',            'TRK', 'Delivery trucks', 120);
+  ('ca700000-0000-0000-0000-000000000005', '0d000000-0000-0000-0000-000000000001', 'Machinery',        'MAC', 'Workshop machines and tools', 120);
 
 insert into public.custom_field_definitions
   (organization_id, category_id, field_key, label, field_type, options, is_required, sort_order) values
@@ -209,6 +202,3 @@ select a.organization_id, a.id, a.purchase_date, a.assigned_employee_id, a.locat
 from public.assets a
 where a.organization_id = '0d000000-0000-0000-0000-000000000001' and a.assigned_employee_id is not null;
 
-insert into public.assets (organization_id, name, category_id, status, custom_fields)
-values ('0e000000-0000-0000-0000-000000000001', 'Isuzu NPR delivery truck',
-        'ca700000-0000-0000-0000-000000000006', 'available', '{}');

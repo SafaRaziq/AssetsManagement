@@ -9,7 +9,8 @@ import { SubmitButton } from "@/components/forms/submit-button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
-export function LoginForm({ next, email }: { next?: string; email?: string }) {
+/** canSignUp: show the "Sign up" link (only before setup, or when coming from an invitation). */
+export function LoginForm({ next, email, canSignUp }: { next?: string; email?: string; canSignUp: boolean }) {
   // useActionState keeps the value returned by the Server Action (errors etc.)
   const [state, formAction] = useActionState(login, undefined);
 
@@ -30,10 +31,14 @@ export function LoginForm({ next, email }: { next?: string; email?: string }) {
       </div>
       <SubmitButton className="w-full" pendingText="Logging in…">Log in</SubmitButton>
       <p className="text-center text-sm text-muted-foreground">
-        No account yet?{" "}
-        <Link href={next ? `/signup?next=${encodeURIComponent(next)}` : "/signup"} className="underline">
-          Sign up
-        </Link>
+        {canSignUp ? (
+          <>
+            No account yet?{" "}
+            <Link href={next ? `/signup?next=${encodeURIComponent(next)}` : "/signup"} className="underline">
+              Sign up
+            </Link>
+          </>
+        ) : "No account? Ask your administrator to add you."}
       </p>
     </form>
   );

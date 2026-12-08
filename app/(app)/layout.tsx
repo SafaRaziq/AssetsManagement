@@ -14,7 +14,7 @@ import { createClient } from "@/lib/supabase/server";
  */
 export default async function AppLayout({ children }: LayoutProps<"/">) {
   const user = await requireUser();
-  const { organization, role, memberships } = await requireOrg();
+  const { organization, role } = await requireOrg();
 
   const supabase = await createClient();
   const { data: profile } = await supabase
@@ -33,7 +33,6 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
       canViewAllAssets={can(role, "viewAllAssets")}
       canManageAssets={can(role, "manageAssets")}
       organization={organization}
-      memberships={memberships}
       user={{
         name: profile?.full_name ?? "",
         email: profile?.email ?? user.email ?? "",

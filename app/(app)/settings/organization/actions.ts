@@ -28,5 +28,5 @@ export async function updateOrganization(_prev: FormState, formData: FormData): 
   if (!data?.length) return { error: "You don't have permission to change these settings.", values };
 
   revalidatePath("/", "layout");
-  return { success: "Organization settings saved." };
+  return { success: "Company settings saved." };
 }

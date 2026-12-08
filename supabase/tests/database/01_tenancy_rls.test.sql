@@ -10,6 +10,12 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
+-- These tests use TWO organizations to prove that one can never see the other's
+-- data (the RLS rules still protect every table). The one-company rule is lifted
+-- only inside this transaction; it comes back at the ROLLBACK below.
+-- The one-company rule itself is tested in 06_single_company.test.sql.
+drop index public.organizations_only_one;
+
 select plan(35);
 
 -- ---------------------------------------------------------------------------

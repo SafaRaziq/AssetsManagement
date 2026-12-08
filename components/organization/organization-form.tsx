@@ -15,7 +15,7 @@ type Props = {
   readOnly?: boolean;
 };
 
-/** Used both for creating (onboarding) and editing (settings) an organization. */
+/** Used both for first-time setup (/setup) and editing (Company settings) the company. */
 export function OrganizationForm({ action, submitLabel, defaults, readOnly }: Props) {
   const [state, formAction] = useActionState(action, undefined);
   const v = { ...defaults, ...state?.values };
@@ -25,7 +25,7 @@ export function OrganizationForm({ action, submitLabel, defaults, readOnly }: Pr
       <FormMessage state={state} />
       <fieldset disabled={readOnly} className="grid gap-4">
         <div className="grid gap-2">
-          <Label htmlFor="name">Organization name</Label>
+          <Label htmlFor="name">Company name</Label>
           <Input id="name" name="name" required placeholder="e.g. Acme Trading Sdn Bhd" defaultValue={v.name} />
           <FieldError state={state} name="name" />
         </div>

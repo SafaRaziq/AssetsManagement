@@ -6,6 +6,13 @@
 
 ## 1. Design principles
 
+> **Update 2026-12-08: single company.** The system now serves ONE company. A unique index
+> (`organizations_only_one`) allows only one row in `organizations`; the first user creates it
+> on `/setup`, and after that only Administrators add users. The `organization_id` columns,
+> composite foreign keys and RLS below were kept: they still decide *who* may see or change
+> each row (by role), and they keep the design safe if a second company is ever needed.
+> Logged-out pages read the company name through `get_company_info()`.
+
 1. **Multi-tenant, shared database.** All companies share the same tables. Every business
    table has an `organization_id` column, and **Row Level Security (RLS)** filters every
    query so a user only ever sees rows of organizations they belong to.

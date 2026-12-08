@@ -2,9 +2,9 @@
 
 # AssetHub — project memory
 
-Final-year Information System Management capstone: a **general, multi-tenant Company
-Asset Management System (SaaS)**. Any company can sign up and use it. It must never be
-tied to a specific company name.
+Final-year Information System Management capstone: a **Company Asset Management System for
+ONE company** (single-company since 2026-12-08; it was multi-tenant SaaS before). The company
+name comes from the database (set up once on /setup), never hard-coded.
 
 - Working name: **AssetHub**. The name lives in ONE place: `lib/config.ts` (`APP_NAME`).
   Never hard-code the product name anywhere else (use the constant).
@@ -31,9 +31,15 @@ tied to a specific company name.
 - `lib/validations/` Zod schemas · `supabase/migrations/` SQL · `supabase/seed.sql`
 - `docs/` ERD.md and DATABASE_DESIGN.md (used in the student's report)
 
-## Multi-tenancy & security rules (most important)
-- Each company = an **organization**. A user signs up, creates an organization and becomes
-  its **Owner**. Owner/Admin invite users by email.
+## Single company & security rules (most important)
+- The company = the ONE row in `organizations` (unique index `organizations_only_one`). The first
+  user signs up, sets up the company on `/setup` and becomes Administrator (Owner). After that,
+  sign-up is closed: Administrators add users (Add user / invitation links); `/signup` only works
+  from a valid invitation. `get_company_info()` gives logged-out pages the name + "set up?".
+- `lib/org.ts`: `getCompanyInfo()`, `getCurrentOrg()`, `requireOrg()` (non-members → `/setup`,
+  which shows "No access yet"). No org switcher / current-org cookie any more.
+- `organization_id`, composite FKs and RLS stay everywhere as a second line of defence. pgTAP
+  files 01–05 drop the singleton index inside their transaction to test isolation with 2 orgs.
 - **Every business table has `organization_id`**. RLS is enabled on every table; users can
   only read/write rows of organizations they belong to. Write policies carefully and
   **test them** (pgTAP tests in `supabase/tests`, run with `supabase test db`).
@@ -123,8 +129,10 @@ Any asset type (IT, vehicles, furniture, office equipment, machinery…).
   My profile (name/password), admin add/edit/remove users.
 - Phase 2: done — departments, locations (tree), categories, custom field definitions; 36 more
   pgTAP tests (71 total, run on cloud); browser-tested.
-- Single-company template direction (setup wizard, Super Admin, branding…): plan written
-  2026-12-07, student said "leave it" for now — NOT implemented. Ask before starting it.
+- Single company (2026-12-08): done — one org enforced in DB, /setup, closed sign-up, company
+  portal landing page. Cloud: kept "My Company" (Infrasel deleted, its owner became Admin).
+  NOT built from the old 2026-12-07 plan: role requests, self sign-up with approval, activity
+  log, logo/branding upload. Ask before adding them.
 - Phase 3: done — asset register (list/search/filter/pages, create/edit/detail/delete, custom
   fields, photo upload to private bucket `asset-files`); 34 more pgTAP tests (105 total, cloud);
   28 browser checks. **Waiting for the student to test and say "continue".**
@@ -135,4 +143,5 @@ Any asset type (IT, vehicles, furniture, office equipment, machinery…).
 - The student's real spreadsheet has real employee names: never commit it or put names in the seed.
 - Roles update (2026-12-08): viewer + auditor roles, new labels, "My staff information" on My profile,
   calm blue brand colour; 16 more pgTAP tests (155 total); 22 browser checks.
+  Single company: 6 more pgTAP tests (161 total); 19 browser checks.
 - Next: rest of Phase 4 if needed (e.g. staff acknowledgement "I received this"), then Phase 5.

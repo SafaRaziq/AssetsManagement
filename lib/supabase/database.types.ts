@@ -438,6 +438,11 @@ isOneToOne: false
 "create_organization":
 { Args: { "p_asset_tag_prefix"?: string,"p_currency"?: string,"p_name": string }; Returns: string
                            },
+"get_company_info":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "is_set_up": boolean,"name": string
+            }[]
+                           },
 "get_invitation":
 { Args: { "p_token": string }; Returns: {
               "email": string,"expires_at": string,"invited_by_name": string,"organization_name": string,"role": Database["public"]['Enums']["org_role"],"status": Database["public"]['Enums']["invitation_status"]

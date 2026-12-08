@@ -7,6 +7,12 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
+-- These tests use TWO organizations to prove that one can never see the other's
+-- data (the RLS rules still protect every table). The one-company rule is lifted
+-- only inside this transaction; it comes back at the ROLLBACK below.
+-- The one-company rule itself is tested in 06_single_company.test.sql.
+drop index public.organizations_only_one;
+
 select plan(34);
 
 insert into auth.users (id, email, raw_user_meta_data) values
@@ -40,15 +46,15 @@ insert into asset_categories (organization_id, name) values (current_setting('te
 insert into locations (organization_id, name) values
   (current_setting('test.org_a')::uuid, 'HQ'), (current_setting('test.org_a')::uuid, 'Klang');
 insert into brands (organization_id, name) values (current_setting('test.org_b')::uuid, 'B Brand');
-select set_config('test.cat', (select id::text from asset_categories where name = 'Laptop'), true);
-select set_config('test.hq', (select id::text from locations where name = 'HQ'), true);
-select set_config('test.klang', (select id::text from locations where name = 'Klang'), true);
-select set_config('test.brand_b', (select id::text from brands where name = 'B Brand'), true);
+select set_config('test.cat', (select id::text from asset_categories where name = 'Laptop' and organization_id = current_setting('test.org_a')::uuid), true);
+select set_config('test.hq', (select id::text from locations where name = 'HQ' and organization_id = current_setting('test.org_a')::uuid), true);
+select set_config('test.klang', (select id::text from locations where name = 'Klang' and organization_id = current_setting('test.org_a')::uuid), true);
+select set_config('test.brand_b', (select id::text from brands where name = 'B Brand' and organization_id = current_setting('test.org_b')::uuid), true);
 
 -- ---------------------------------------------------------------------------
 -- Sections
 -- ---------------------------------------------------------------------------
-select is((select section::text from asset_categories where name = 'Laptop'), 'it', 'categories are in the IT section by default');
+select is((select section::text from asset_categories where name = 'Laptop' and organization_id = current_setting('test.org_a')::uuid), 'it', 'categories are in the IT section by default');
 
 select pg_temp.act_as('a4000000-0000-0000-0000-000000000003');  -- manager A
 select lives_ok($$
@@ -60,15 +66,15 @@ $$, 'a manager can put a category in another section');
 -- ---------------------------------------------------------------------------
 select lives_ok($$ insert into brands (organization_id, name) values (current_setting('test.org_a')::uuid, 'Dell'), (current_setting('test.org_a')::uuid, 'HP') $$,
   'a manager can create brands');
-select set_config('test.dell', (select id::text from brands where name = 'Dell'), true);
-select set_config('test.hp', (select id::text from brands where name = 'HP'), true);
+select set_config('test.dell', (select id::text from brands where name = 'Dell' and organization_id = current_setting('test.org_a')::uuid), true);
+select set_config('test.hp', (select id::text from brands where name = 'HP' and organization_id = current_setting('test.org_a')::uuid), true);
 select lives_ok($$
   insert into models (organization_id, brand_id, name) values
     (current_setting('test.org_a')::uuid, current_setting('test.dell')::uuid, 'Latitude 3430'),
     (current_setting('test.org_a')::uuid, current_setting('test.hp')::uuid, 'ProBook 440 G8')
 $$, 'a manager can create models under a brand');
-select set_config('test.latitude', (select id::text from models where name = 'Latitude 3430'), true);
-select set_config('test.probook', (select id::text from models where name = 'ProBook 440 G8'), true);
+select set_config('test.latitude', (select id::text from models where name = 'Latitude 3430' and organization_id = current_setting('test.org_a')::uuid), true);
+select set_config('test.probook', (select id::text from models where name = 'ProBook 440 G8' and organization_id = current_setting('test.org_a')::uuid), true);
 
 select throws_ok($$ insert into brands (organization_id, name) values (current_setting('test.org_a')::uuid, 'DELL') $$,
   '23505', null, 'brand names are unique (case-insensitive)');
@@ -112,9 +118,9 @@ $$, '23503', null, 'an employee cannot be linked to a login from another organiz
 select throws_ok($$
   insert into employees (organization_id, full_name, staff_no) values (current_setting('test.org_a')::uuid, 'Copy', 'e001')
 $$, '23505', null, 'staff numbers are unique (case-insensitive)');
-select set_config('test.ahmad', (select id::text from employees where full_name = 'Ahmad Izzat'), true);
-select set_config('test.aisyah', (select id::text from employees where full_name = 'Nur Aisyah'), true);
-select set_config('test.staff_emp', (select id::text from employees where full_name = 'Staff A'), true);
+select set_config('test.ahmad', (select id::text from employees where full_name = 'Ahmad Izzat' and organization_id = current_setting('test.org_a')::uuid), true);
+select set_config('test.aisyah', (select id::text from employees where full_name = 'Nur Aisyah' and organization_id = current_setting('test.org_a')::uuid), true);
+select set_config('test.staff_emp', (select id::text from employees where full_name = 'Staff A' and organization_id = current_setting('test.org_a')::uuid), true);
 
 select pg_temp.act_as('a4000000-0000-0000-0000-000000000004');  -- staff A
 select is((select count(*) from employees), 1::bigint, 'staff only see their own employee record');

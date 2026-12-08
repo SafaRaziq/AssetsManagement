@@ -7,13 +7,11 @@ import {
   Network, Package, Printer, Tags, UserCog, Users, X,
 } from "lucide-react";
 import { NavLink } from "@/components/app/nav-link";
-import { OrgSwitcher } from "@/components/app/org-switcher";
 import { UserMenu } from "@/components/app/user-menu";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { SIDEBAR_COOKIE } from "@/lib/config";
 import { cn } from "@/lib/utils";
-import type { OrgRole } from "@/lib/types";
 
 type Props = {
   appName: string;
@@ -26,7 +24,6 @@ type Props = {
   /** Only managers can relocate (the read-only roles don't get that menu item). */
   canManageAssets: boolean;
   organization: { id: string; name: string };
-  memberships: { role: OrgRole; organization: { id: string; name: string } }[];
   user: { name: string; email: string; roleLabel: string };
   children: React.ReactNode;
 };
@@ -41,7 +38,7 @@ type Props = {
  *   you pick a page or tap outside it.
  */
 export function AppShell({
-  appName, defaultCollapsed, canManageMembers, canManageMasterData, canViewAllAssets, canManageAssets, organization, memberships, user, children,
+  appName, defaultCollapsed, canManageMembers, canManageMasterData, canViewAllAssets, canManageAssets, organization, user, children,
 }: Props) {
   const [collapsed, setCollapsed] = useState(defaultCollapsed);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -90,7 +87,7 @@ export function AppShell({
     : [];
   const settingsItems = [
     { href: "/settings/profile", icon: UserCog, label: "My profile" },
-    { href: "/settings/organization", icon: Building2, label: "Organization" },
+    { href: "/settings/organization", icon: Building2, label: "Company" },
     ...(canManageMembers ? [{ href: "/settings/members", icon: Users, label: "Users & members" }] : []),
   ];
 
@@ -128,7 +125,6 @@ export function AppShell({
           </Button>
         </div>
 
-        {!showCollapsed && <OrgSwitcher current={organization} memberships={memberships} />}
 
         {/* Clicking any link closes the mobile drawer (clicks "bubble up" to <nav>). */}
         <nav className="grid gap-1" onClick={() => setMobileOpen(false)}>

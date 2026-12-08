@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { safeNextPath } from "@/lib/auth";
 import { formValues, zodErrorState, type FormState } from "@/lib/form";
+import { getCompanyInfo } from "@/lib/org";
 import { siteUrl } from "@/lib/site";
 import { loginSchema, signUpSchema } from "@/lib/validations/auth";
 
@@ -47,12 +48,35 @@ export async function login(_prev: FormState, formData: FormData): Promise<FormS
   redirect(safeNextPath(values.next));
 }
 
+/**
+ * Sign-up is open in only two cases:
+ * 1. The company is not set up yet: the first person creates the Administrator account.
+ * 2. The person has a valid invitation for exactly this e-mail address.
+ * Everyone else is added by an Administrator ("Add user" on Users & members).
+ */
+async function signUpAllowed(email: string, next: string): Promise<boolean> {
+  const company = await getCompanyInfo();
+  if (!company.isSetUp) return true;
+  const token = next.match(/^\/invite\/([^/?#]+)$/)?.[1];
+  if (!token) return false;
+  const supabase = await createClient();
+  const { data } = await supabase.rpc("get_invitation", { p_token: token });
+  const invite = data?.[0];
+  return invite?.status === "pending" && invite.email === email.toLowerCase();
+}
+
 export async function signUp(_prev: FormState, formData: FormData): Promise<FormState> {
   const values = formValues(formData);
   const parsed = signUpSchema.safeParse(values);
   if (!parsed.success) return zodErrorState(parsed.error, values);
 
   const next = safeNextPath(values.next);
+  if (!(await signUpAllowed(parsed.data.email, next))) {
+    return {
+      error: "Accounts are created by your administrator. Ask them to add you or to send you an invitation.",
+      values: { fullName: values.fullName, email: values.email },
+    };
+  }
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signUp({
     email: parsed.data.email,

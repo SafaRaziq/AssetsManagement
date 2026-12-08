@@ -9,6 +9,12 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
+-- These tests use TWO organizations to prove that one can never see the other's
+-- data (the RLS rules still protect every table). The one-company rule is lifted
+-- only inside this transaction; it comes back at the ROLLBACK below.
+-- The one-company rule itself is tested in 06_single_company.test.sql.
+drop index public.organizations_only_one;
+
 select plan(34);
 
 -- ---------------------------------------------------------------------------
@@ -49,9 +55,9 @@ insert into asset_categories (organization_id, name) values
   (current_setting('test.org_b')::uuid, 'B Trucks');
 insert into locations (organization_id, name) values
   (current_setting('test.org_b')::uuid, 'B Warehouse');
-select set_config('test.cat_a', (select id::text from asset_categories where name = 'Laptop'), true);
-select set_config('test.cat_b', (select id::text from asset_categories where name = 'B Trucks'), true);
-select set_config('test.loc_b', (select id::text from locations where name = 'B Warehouse'), true);
+select set_config('test.cat_a', (select id::text from asset_categories where name = 'Laptop' and organization_id = current_setting('test.org_a')::uuid), true);
+select set_config('test.cat_b', (select id::text from asset_categories where name = 'B Trucks' and organization_id = current_setting('test.org_b')::uuid), true);
+select set_config('test.loc_b', (select id::text from locations where name = 'B Warehouse' and organization_id = current_setting('test.org_b')::uuid), true);
 
 -- ---------------------------------------------------------------------------
 -- Creating assets and automatic asset tags
@@ -130,7 +136,7 @@ $$, '42501', null, 'staff cannot create assets');
 select pg_temp.act_as(null);
 insert into employees (organization_id, full_name, user_id)
 values (current_setting('test.org_a')::uuid, 'Staff A', 'a3000000-0000-0000-0000-000000000004');
-update assets set assigned_employee_id = (select id from employees where full_name = 'Staff A'), status = 'in_use'
+update assets set assigned_employee_id = (select id from employees where full_name = 'Staff A' and organization_id = current_setting('test.org_a')::uuid), status = 'in_use'
 where id = current_setting('test.asset_1')::uuid;
 
 select pg_temp.act_as('a3000000-0000-0000-0000-000000000004');  -- staff A

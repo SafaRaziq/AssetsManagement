@@ -4,7 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { requireOrg } from "@/lib/org";
 import { can } from "@/lib/permissions";
 
-export const metadata = { title: "Organization settings" };
+export const metadata = { title: "Company settings" };
 
 export default async function OrganizationSettingsPage() {
   const { organization, role } = await requireOrg();
@@ -12,12 +12,12 @@ export default async function OrganizationSettingsPage() {
 
   return (
     <div className="grid max-w-2xl gap-6">
-      <h1 className="text-2xl font-semibold">Organization settings</h1>
+      <h1 className="text-2xl font-semibold">Company settings</h1>
       <Card>
         <CardHeader>
           <CardTitle>General</CardTitle>
           <CardDescription>
-            {editable ? "Owners and Admins can change these settings." : "Only Owners and Admins can change these settings."}
+            {editable ? "Administrators can change these settings." : "Only Administrators can change these settings."}
           </CardDescription>
         </CardHeader>
         <CardContent>
