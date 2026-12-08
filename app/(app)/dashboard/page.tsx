@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { BarChart } from "@/components/dashboard/bar-chart";
+import { DepartmentColumns, StatusDoughnut, ValueByYearLine } from "@/components/dashboard/charts";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { ASSET_STATUSES, SECTIONS, STATUS_LABELS, formatMoney, isExpired } from "@/lib/assets";
+import { ASSET_STATUSES, STATUS_LABELS, formatMoney, isExpired } from "@/lib/assets";
 import { requireOrg } from "@/lib/org";
 import { ROLE_DESCRIPTIONS, ROLE_LABELS, can } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
@@ -9,10 +9,10 @@ import { createClient } from "@/lib/supabase/server";
 export const metadata = { title: "Dashboard" };
 
 /**
- * Dashboard: four numbers and three charts about the asset register.
+ * Dashboard: four numbers and three charts (doughnut, columns, line) about the asset register.
  *
  * The page (a Server Component) loads the assets once and counts them in
- * JavaScript; the charts (<BarChart>, a Client Component using Chart.js) only
+ * JavaScript; the charts (components/dashboard/charts.tsx, Chart.js) only
  * draw the totals. RLS decides which assets are counted: managers, viewers and
  * auditors see the whole company, staff only their own assets.
  * Fine for a few thousand assets (Supabase returns at most 1,000 rows per query
@@ -25,7 +25,7 @@ export default async function DashboardPage() {
 
   const { data } = await supabase
     .from("assets")
-    .select("status, purchase_cost, warranty_expiry, category:asset_categories(section), department:departments(name)")
+    .select("status, purchase_cost, purchase_date, warranty_expiry, department:departments(name)")
     .eq("organization_id", organization.id);
   const assets = data ?? [];
   // Disposed assets are history: they don't count towards what the company owns now.
@@ -35,21 +35,35 @@ export default async function DashboardPage() {
   const inUse = active.filter((a) => a.status === "in_use").length;
   const warrantyExpired = active.filter((a) => a.warranty_expiry && isExpired(a.warranty_expiry)).length;
 
-  // Chart 1: every status, in the fixed order (also the ones with 0 assets).
-  const byStatus = ASSET_STATUSES.map((s) => assets.filter((a) => a.status === s).length);
+  // Chart 1 (doughnut): every status, in the fixed order, including disposed.
+  const statusSlices = ASSET_STATUSES.map((st) => ({
+    key: st, label: STATUS_LABELS[st], count: assets.filter((a) => a.status === st).length,
+  }));
 
-  // Chart 2: purchase value per menu section (IT, vehicles, ...), current assets only.
-  const valueBySection = SECTIONS.map((sec) => active
-    .filter((a) => a.category?.section === sec.value)
-    .reduce((sum, a) => sum + Number(a.purchase_cost ?? 0), 0));
-
-  // Chart 3: number of current assets per department, biggest first.
+  // Chart 2 (columns): current assets per department, biggest first. More than 8
+  // departments would need more than 8 colours, so the smallest are joined as "Other".
   const deptCounts = new Map<string, number>();
   for (const a of active) {
     const name = a.department?.name ?? "No department";
     deptCounts.set(name, (deptCounts.get(name) ?? 0) + 1);
   }
-  const byDepartment = [...deptCounts.entries()].sort((x, y) => y[1] - x[1]);
+  let byDepartment = [...deptCounts.entries()].sort((x, y) => y[1] - x[1]);
+  if (byDepartment.length > 8) {
+    const other = byDepartment.slice(7).reduce((sum, [, n]) => sum + n, 0);
+    byDepartment = [...byDepartment.slice(0, 7), ["Other", other]];
+  }
+
+  // Chart 3 (line): purchase value per year, every year from the first purchase to the
+  // last (years without purchases show 0). Disposed assets count: they were bought.
+  const valueByYear = new Map<number, number>();
+  for (const a of assets) {
+    if (!a.purchase_date) continue;
+    const year = Number(a.purchase_date.slice(0, 4));
+    valueByYear.set(year, (valueByYear.get(year) ?? 0) + Number(a.purchase_cost ?? 0));
+  }
+  const yearList = [...valueByYear.keys()].sort();
+  const years: number[] = [];
+  for (let y = yearList[0]; y <= yearList.at(-1)!; y++) years.push(y);
 
   const money = (n: number) => formatMoney(n, organization.currency);
 
@@ -75,35 +89,33 @@ export default async function DashboardPage() {
             <Card>
               <CardHeader>
                 <CardTitle>Assets by status</CardTitle>
-                <CardDescription>Number of assets, including disposed</CardDescription>
+                <CardDescription>Share of all assets, including disposed</CardDescription>
               </CardHeader>
-              <CardContent>
-                <BarChart labels={ASSET_STATUSES.map((s) => STATUS_LABELS[s])} values={byStatus} format="count"
-                  ariaLabel="Bar chart of the number of assets per status" />
-              </CardContent>
+              <CardContent><StatusDoughnut slices={statusSlices} /></CardContent>
             </Card>
             <Card>
               <CardHeader>
-                <CardTitle>Asset value by section</CardTitle>
-                <CardDescription>Purchase cost in {organization.currency}, not counting disposed</CardDescription>
+                <CardTitle>Assets by department</CardTitle>
+                <CardDescription>Number of assets, not counting disposed</CardDescription>
               </CardHeader>
               <CardContent>
-                <BarChart labels={SECTIONS.map((s) => s.label)} values={valueBySection} format="money"
-                  currency={organization.currency} ariaLabel="Bar chart of the purchase value per asset section" />
+                {byDepartment.length ? (
+                  <DepartmentColumns labels={byDepartment.map(([name]) => name)} values={byDepartment.map(([, n]) => n)} />
+                ) : <p className="text-sm text-muted-foreground">No assets yet.</p>}
               </CardContent>
             </Card>
           </div>
 
           <Card>
             <CardHeader>
-              <CardTitle>Assets by department</CardTitle>
-              <CardDescription>Number of assets, not counting disposed</CardDescription>
+              <CardTitle>Purchase value by year</CardTitle>
+              <CardDescription>Total purchase cost of the assets bought each year, in {organization.currency}</CardDescription>
             </CardHeader>
             <CardContent>
-              {byDepartment.length ? (
-                <BarChart labels={byDepartment.map(([name]) => name)} values={byDepartment.map(([, n]) => n)}
-                  format="count" ariaLabel="Bar chart of the number of assets per department" />
-              ) : <p className="text-sm text-muted-foreground">No assets yet.</p>}
+              {years.length ? (
+                <ValueByYearLine years={years.map(String)} values={years.map((y) => valueByYear.get(y) ?? 0)}
+                  currency={organization.currency} />
+              ) : <p className="text-sm text-muted-foreground">No purchase dates yet.</p>}
             </CardContent>
           </Card>
         </>

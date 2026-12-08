@@ -1,0 +1,297 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+import { useTheme } from "next-themes";
+import {
+  ArcElement, BarController, BarElement, CategoryScale, Chart, DoughnutController, Filler, LinearScale,
+  LineController, LineElement, PointElement, Tooltip, type ChartConfiguration, type Plugin,
+} from "chart.js";
+
+/*
+ * The three dashboard charts, drawn with Chart.js on a <canvas>:
+ *   StatusDoughnut     - doughnut: share of assets per status
+ *   DepartmentColumns  - column chart: number of assets per department
+ *   ValueByYearLine    - line + shaded area: purchase value per year
+ * The dashboard page (server) counts the assets and passes the totals in; these
+ * components only draw them, and redraw when the user switches light/dark mode.
+ */
+
+// Chart.js is split into parts; register only the ones these three charts use.
+Chart.register(
+  ArcElement, BarController, BarElement, CategoryScale, DoughnutController, Filler, LinearScale,
+  LineController, LineElement, PointElement, Tooltip,
+);
+
+type Mode = "light" | "dark";
+
+/** Text and grid colours (a canvas can't read our CSS variables, so they are listed here). */
+const INK = {
+  light: { surface: "#ffffff", text: "#666666", value: "#191919", grid: "#e7e7e7" },
+  dark: { surface: "#1e2129", text: "#9c9c9c", value: "#efefef", grid: "#303030" },
+};
+
+/**
+ * One colour per category, always in this order (checked for colour-blind safety).
+ * Light and dark mode use slightly different shades of the same colours.
+ */
+const CATEGORY_COLORS = {
+  light: ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"],
+  dark: ["#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b", "#0aac23", "#9887ef", "#eb6263"],
+};
+
+/** Same meaning as the status badges in the asset list. */
+export const STATUS_COLORS: Record<string, { light: string; dark: string }> = {
+  available: { light: "#0aac23", dark: "#0aac23" },
+  in_use: { light: "#257de0", dark: "#338ced" },
+  under_maintenance: { light: "#fbb315", dark: "#fbb315" },
+  lost: { light: "#dc3c3d", dark: "#dc3c3d" },
+  disposed: { light: "#a3a3a3", dark: "#6b6b6b" },
+};
+
+const VIOLET = { light: "#6a4ce2", dark: "#9887ef" };
+const FONT = "system-ui, -apple-system, 'Segoe UI', sans-serif";
+
+function formatMoney(n: number, currency: string, compact = false) {
+  return new Intl.NumberFormat("en-MY", {
+    style: "currency", currency, maximumFractionDigits: 0, notation: compact ? "compact" : "standard",
+  }).format(n);
+}
+
+/**
+ * Shared helper: creates the chart when the component appears, and destroys and
+ * re-creates it when the data or the theme changes.
+ */
+function useChart(makeConfig: (mode: Mode) => ChartConfiguration, deps: unknown[]) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const { resolvedTheme } = useTheme();
+  useEffect(() => {
+    if (!canvasRef.current) return;
+    const chart = new Chart(canvasRef.current, makeConfig(resolvedTheme === "dark" ? "dark" : "light"));
+    return () => chart.destroy();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- makeConfig is rebuilt every render; deps lists what it uses
+  }, [resolvedTheme, ...deps]);
+  return canvasRef;
+}
+
+/** The same numbers as a small table, for screen readers and anyone who prefers text. */
+function TableView({ rows }: { rows: [string, string][] }) {
+  return (
+    <details className="mt-3 text-sm">
+      <summary className="cursor-pointer text-muted-foreground">Show as table</summary>
+      <table className="mt-2 w-full">
+        <tbody>
+          {rows.map(([label, value]) => (
+            <tr key={label} className="border-b last:border-0">
+              <td className="py-1">{label}</td>
+              <td className="py-1 text-right tabular-nums">{value}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </details>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// 1. Doughnut: assets per status
+// ---------------------------------------------------------------------------
+type StatusSlice = { key: string; label: string; count: number };
+
+export function StatusDoughnut({ slices }: { slices: StatusSlice[] }) {
+  const total = slices.reduce((sum, s) => sum + s.count, 0);
+  const pct = (n: number) => (total ? `${Math.round((n / total) * 100)}%` : "0%");
+  const { resolvedTheme } = useTheme();
+  const mode: Mode = resolvedTheme === "dark" ? "dark" : "light";
+
+  // Writes the total in the hole of the doughnut.
+  const centerText: Plugin<"doughnut"> = {
+    id: "centerText",
+    afterDraw(chart) {
+      const { ctx, chartArea: a } = chart;
+      const x = (a.left + a.right) / 2, y = (a.top + a.bottom) / 2;
+      const ink = INK[mode];
+      ctx.save();
+      ctx.textAlign = "center";
+      ctx.fillStyle = ink.value;
+      ctx.font = `600 26px ${FONT}`;
+      ctx.fillText(String(total), x, y + 4);
+      ctx.fillStyle = ink.text;
+      ctx.font = `12px ${FONT}`;
+      ctx.fillText("assets", x, y + 22);
+      ctx.restore();
+    },
+  };
+
+  const canvasRef = useChart((m) => ({
+    type: "doughnut",
+    data: {
+      labels: slices.map((s) => s.label),
+      datasets: [{
+        data: slices.map((s) => s.count),
+        backgroundColor: slices.map((s) => STATUS_COLORS[s.key][m]),
+        borderColor: INK[m].surface, // a 2px gap in the card colour between slices
+        borderWidth: 2,
+        hoverOffset: 6,
+      }],
+    },
+    options: {
+      maintainAspectRatio: false,
+      animation: false,
+      cutout: "68%",
+      plugins: {
+        tooltip: { callbacks: { label: (item) => ` ${item.parsed} (${pct(Number(item.parsed))})` } },
+      },
+    },
+    plugins: [centerText as Plugin],
+  }), [slices, mode]);
+
+  return (
+    <div>
+      <div className="grid items-center gap-4 sm:grid-cols-[200px_1fr]">
+        <div className="relative mx-auto h-[200px] w-[200px]">
+          <canvas ref={canvasRef} role="img" aria-label={`Doughnut chart: ${total} assets by status`} />
+        </div>
+        {/* Legend: colour dot + name + number, so the colour never has to be guessed. */}
+        <ul className="grid gap-2 text-sm">
+          {slices.map((s) => (
+            <li key={s.key} className="flex items-center gap-2">
+              <span className="size-3 shrink-0 rounded-full" style={{ backgroundColor: STATUS_COLORS[s.key][mode] }} />
+              <span className="flex-1">{s.label}</span>
+              <span className="font-medium tabular-nums">{s.count}</span>
+              <span className="w-10 text-right text-muted-foreground tabular-nums">{pct(s.count)}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <TableView rows={slices.map((s) => [s.label, `${s.count} (${pct(s.count)})`])} />
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// 2. Column chart: assets per department (one colour per department)
+// ---------------------------------------------------------------------------
+export function DepartmentColumns({ labels, values }: { labels: string[]; values: number[] }) {
+  // Writes each column's number just above the column.
+  const valueOnTop = (m: Mode): Plugin<"bar"> => ({
+    id: "valueOnTop",
+    afterDatasetsDraw(chart) {
+      const { ctx } = chart;
+      ctx.save();
+      ctx.font = `600 12px ${FONT}`;
+      ctx.fillStyle = INK[m].value;
+      ctx.textAlign = "center";
+      chart.getDatasetMeta(0).data.forEach((bar, i) => ctx.fillText(String(values[i]), bar.x, bar.y - 6));
+      ctx.restore();
+    },
+  });
+
+  // Long names ("Information Technology") are split into one word per line so they don't overlap.
+  const axisLabels = labels.map((l) => (l.length > 10 ? l.split(" ") : l));
+
+  const canvasRef = useChart((m) => ({
+    type: "bar",
+    data: {
+      labels: axisLabels,
+      datasets: [{
+        data: values,
+        backgroundColor: labels.map((_, i) => CATEGORY_COLORS[m][i % 8]),
+        borderRadius: { topLeft: 4, topRight: 4 }, // rounded top, square at the baseline
+        borderSkipped: "bottom",
+        maxBarThickness: 40,
+      }],
+    },
+    options: {
+      maintainAspectRatio: false,
+      animation: false,
+      layout: { padding: { top: 20 } }, // room for the numbers above the columns
+      scales: {
+        x: { grid: { display: false }, ticks: { color: INK[m].text, autoSkip: false, maxRotation: 0 } },
+        y: {
+          beginAtZero: true,
+          grid: { color: INK[m].grid },
+          border: { display: false },
+          ticks: { color: INK[m].text, precision: 0 },
+        },
+      },
+    },
+    plugins: [valueOnTop(m) as Plugin],
+  }), [labels, values]);
+
+  return (
+    <div>
+      <div className="h-[260px]">
+        <canvas ref={canvasRef} role="img" aria-label="Column chart: number of assets per department" />
+      </div>
+      <TableView rows={labels.map((l, i) => [l, String(values[i])])} />
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// 3. Line with shaded area: purchase value per year
+// ---------------------------------------------------------------------------
+export function ValueByYearLine({ years, values, currency }: { years: string[]; values: number[]; currency: string }) {
+  // Only the latest year gets a label; the tooltip and the table show the rest.
+  const lastLabel = (m: Mode): Plugin<"line"> => ({
+    id: "lastLabel",
+    afterDatasetsDraw(chart) {
+      const points = chart.getDatasetMeta(0).data;
+      const last = points.at(-1);
+      if (!last) return;
+      const { ctx } = chart;
+      ctx.save();
+      ctx.font = `600 12px ${FONT}`;
+      ctx.fillStyle = INK[m].value;
+      ctx.textAlign = "right";
+      ctx.fillText(formatMoney(values.at(-1) ?? 0, currency, true), last.x, last.y - 12);
+      ctx.restore();
+    },
+  });
+
+  const canvasRef = useChart((m) => ({
+    type: "line",
+    data: {
+      labels: years,
+      datasets: [{
+        data: values,
+        borderColor: VIOLET[m],
+        borderWidth: 2,
+        backgroundColor: `${VIOLET[m]}1a`, // the same violet at 10% opacity: a light wash under the line
+        fill: "origin",
+        cubicInterpolationMode: "monotone", // smooth, but never curves past the real values
+        pointRadius: 4,
+        pointHoverRadius: 6,
+        pointBackgroundColor: VIOLET[m],
+        pointBorderColor: INK[m].surface, // ring in the card colour around each dot
+        pointBorderWidth: 2,
+      }],
+    },
+    options: {
+      maintainAspectRatio: false,
+      animation: false,
+      interaction: { mode: "index", intersect: false }, // hover anywhere above a year
+      layout: { padding: { top: 20 } },
+      plugins: { tooltip: { callbacks: { label: (item) => ` ${formatMoney(Number(item.parsed.y), currency)}` } } },
+      scales: {
+        x: { grid: { display: false }, ticks: { color: INK[m].text } },
+        y: {
+          beginAtZero: true,
+          grid: { color: INK[m].grid },
+          border: { display: false },
+          ticks: { color: INK[m].text, callback: (v) => formatMoney(Number(v), currency, true) },
+        },
+      },
+    },
+    plugins: [lastLabel(m) as Plugin],
+  }), [years, values, currency]);
+
+  return (
+    <div>
+      <div className="h-[260px]">
+        <canvas ref={canvasRef} role="img" aria-label="Line chart: purchase value per year" />
+      </div>
+      <TableView rows={years.map((y, i) => [y, formatMoney(values[i], currency)])} />
+    </div>
+  );
+}
