@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import {
-  ArrowRightLeft, Armchair, Boxes, Building2, Car, Cog, Contact, Factory, LayoutDashboard, Laptop, MapPin, Menu,
+  ArrowRightLeft, Armchair, Boxes, Building2, Car, Cog, Contact, Factory, LayoutDashboard, LayoutGrid, Laptop, MapPin, Menu,
   Network, Package, Printer, Tags, UserCog, Users, Wrench, X,
 } from "lucide-react";
 import { NavLink } from "@/components/app/nav-link";
@@ -65,6 +65,7 @@ export function AppShell({
   // One list per section (see SECTIONS in lib/assets.ts); "Relocate" sits under IT.
   const assetItems = canViewAllAssets
     ? [
+        { href: "/assets/menu", icon: LayoutGrid, label: "Asset menu" },
         { href: "/assets", icon: Package, label: "All assets", exact: true },
         { href: "/assets/section/it", icon: Laptop, label: "IT assets", exact: true },
         ...(canManageAssets
