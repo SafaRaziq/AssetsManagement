@@ -460,7 +460,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "asset_section": "it"|"vehicle"|"machinery"|"furniture"|"office_equipment","asset_status": "available"|"in_use"|"under_maintenance"|"lost"|"disposed","custom_field_type": "text"|"number"|"date"|"boolean"|"select","invitation_status": "pending"|"accepted"|"revoked"|"expired","member_status": "active"|"suspended","org_role": "owner"|"admin"|"asset_manager"|"staff"
+            "asset_section": "it"|"vehicle"|"machinery"|"furniture"|"office_equipment","asset_status": "available"|"in_use"|"under_maintenance"|"lost"|"disposed","custom_field_type": "text"|"number"|"date"|"boolean"|"select","invitation_status": "pending"|"accepted"|"revoked"|"expired","member_status": "active"|"suspended","org_role": "owner"|"admin"|"asset_manager"|"staff"|"viewer"|"auditor"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -580,7 +580,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "asset_section": ["it", "vehicle", "machinery", "furniture", "office_equipment"],"asset_status": ["available", "in_use", "under_maintenance", "lost", "disposed"],"custom_field_type": ["text", "number", "date", "boolean", "select"],"invitation_status": ["pending", "accepted", "revoked", "expired"],"member_status": ["active", "suspended"],"org_role": ["owner", "admin", "asset_manager", "staff"]
+            "asset_section": ["it", "vehicle", "machinery", "furniture", "office_equipment"],"asset_status": ["available", "in_use", "under_maintenance", "lost", "disposed"],"custom_field_type": ["text", "number", "date", "boolean", "select"],"invitation_status": ["pending", "accepted", "revoked", "expired"],"member_status": ["active", "suspended"],"org_role": ["owner", "admin", "asset_manager", "staff", "viewer", "auditor"]
           }
         }
 } as const

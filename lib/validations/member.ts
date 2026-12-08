@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { fullNameSchema, newPasswordSchema } from "./profile";
 
-export const roleSchema = z.enum(["owner", "admin", "asset_manager", "staff"]);
+export const roleSchema = z.enum(["owner", "admin", "asset_manager", "staff", "viewer", "auditor"]);
 
 export const inviteSchema = z.object({
   email: z.email("Enter a valid e-mail address").trim().toLowerCase(),

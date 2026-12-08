@@ -10,7 +10,7 @@
    table has an `organization_id` column, and **Row Level Security (RLS)** filters every
    query so a user only ever sees rows of organizations they belong to.
 2. **Membership drives access.** `organization_members` links a user to an organization
-   with a role (`owner`, `admin`, `asset_manager`, `staff`). Every RLS policy asks the
+   with a role (`owner`, `admin`, `asset_manager`, `staff`, `viewer`, `auditor`). Every RLS policy asks the
    question: *"Is the current user a member of this row's organization, with a role that
    is allowed to do this?"*
 3. **No cross-tenant references.** Child tables use **composite foreign keys**
@@ -30,7 +30,7 @@
 
 | Enum | Values |
 |---|---|
-| `org_role` | `owner`, `admin`, `asset_manager`, `staff` |
+| `org_role` | `owner`, `admin`, `asset_manager`, `staff`, `viewer`, `auditor` |
 | `member_status` | `active`, `suspended` |
 | `invitation_status` | `pending`, `accepted`, `revoked`, `expired` |
 | `asset_status` | `available`, `in_use`, `under_maintenance`, `lost`, `disposed` |
@@ -338,29 +338,36 @@ Helpers and RPCs are `SECURITY DEFINER` with `set search_path = ''`, and always 
 
 ## 5. Role permission matrix
 
-| Action | Owner | Admin | Asset Manager | Staff |
-|---|:-:|:-:|:-:|:-:|
-| Edit organization settings | ✔ | ✔ | | |
-| Delete organization | ✔ | | | |
-| Invite / remove members, change roles | ✔ | ✔ (not Owners) | | |
-| Manage master data (departments, locations, categories, custom fields) | ✔ | ✔ | ✔ | |
-| View all assets | ✔ | ✔ | ✔ | only assigned to them |
-| Create / edit assets, upload files | ✔ | ✔ | ✔ | |
-| Delete asset record (mistakes only) | ✔ | ✔ | | |
-| Check-out / check-in | ✔ | ✔ | ✔ | |
-| Maintenance records | ✔ | ✔ | ✔ | view for own assets |
-| Request disposal | ✔ | ✔ | ✔ | |
-| Approve / reject disposal | ✔ | ✔ | | |
-| Submit asset requests | ✔ | ✔ | ✔ | ✔ |
-| Review asset requests | ✔ | ✔ | ✔ | |
-| View audit log | ✔ | ✔ | | |
-| Dashboard / reports | ✔ | ✔ | ✔ | own assets only |
+Labels shown in the app (database value in brackets): **Administrator (Owner)** (`owner`),
+**Administrator** (`admin`), **ICT Officer** (`asset_manager`), **Staff** (`staff`),
+**Management / Viewer** (`viewer`), **Auditor** (`auditor`). Viewer and Auditor are
+read-only: they have no INSERT/UPDATE/DELETE policy on any table.
+
+| Action | Owner | Admin | ICT Officer | Staff | Viewer | Auditor |
+|---|:-:|:-:|:-:|:-:|:-:|:-:|
+| Edit organization settings | ✔ | ✔ | | | | |
+| Delete organization | ✔ | | | | | |
+| Create / suspend / remove users, change roles | ✔ | ✔ (not Owners) | | | | |
+| Manage master data and staff records (employees) | ✔ | ✔ | ✔ | | | |
+| View all assets (incl. purchase cost, supplier) | ✔ | ✔ | ✔ | only assigned to them | ✔ | ✔ |
+| View employees (who holds what) | ✔ | ✔ | ✔ | own record | ✔ | ✔ |
+| View relocation history | ✔ | ✔ | ✔ | moves to them | | ✔ |
+| Create / edit assets, upload files | ✔ | ✔ | ✔ | | | |
+| Assign / relocate | ✔ | ✔ | ✔ | | | |
+| Delete asset record (mistakes only) | ✔ | ✔ | | | | |
+| Maintenance records | ✔ | ✔ | ✔ | view for own assets | view | view |
+| Request disposal | ✔ | ✔ | ✔ | | | |
+| Approve / reject disposal | ✔ | ✔ | | | | |
+| Submit asset requests | ✔ | ✔ | ✔ | ✔ | | |
+| View audit log | ✔ | ✔ | | | | ✔ |
+| Dashboard / reports | ✔ | ✔ | ✔ | own assets only | ✔ | ✔ |
 
 ## 6. RLS policies (per table)
 
 Notation: `member(org)` = `is_org_member(organization_id)`;
 `role(org, …)` = `has_org_role(organization_id, array[…])`;
-`MGR` = `owner, admin, asset_manager`; `ADM` = `owner, admin`;
+`MGR` = `owner, admin, asset_manager`; `ADM` = `owner, admin`; `READ` = `MGR` + `viewer, auditor`
+(assets and employees SELECT use `READ`; asset_movements SELECT uses `MGR` + `auditor`);
 `me` = `(select auth.uid())`. RLS is **enabled on every table**; anything not allowed by a
 policy is denied by default. Every INSERT/UPDATE policy has a `WITH CHECK` that repeats the
 organization check, so users cannot write rows into an organization they are not in.

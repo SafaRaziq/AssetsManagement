@@ -21,7 +21,9 @@ type Props = {
   defaultCollapsed: boolean;
   canManageMembers: boolean;
   canManageMasterData: boolean;
-  /** Managers see every asset ("Assets"); staff only their own ("My assets"). */
+  /** Managers, viewers and auditors see every asset; staff only their own ("My assets"). */
+  canViewAllAssets: boolean;
+  /** Only managers can relocate (the read-only roles don't get that menu item). */
   canManageAssets: boolean;
   organization: { id: string; name: string };
   memberships: { role: OrgRole; organization: { id: string; name: string } }[];
@@ -39,7 +41,7 @@ type Props = {
  *   you pick a page or tap outside it.
  */
 export function AppShell({
-  appName, defaultCollapsed, canManageMembers, canManageMasterData, canManageAssets, organization, memberships, user, children,
+  appName, defaultCollapsed, canManageMembers, canManageMasterData, canViewAllAssets, canManageAssets, organization, memberships, user, children,
 }: Props) {
   const [collapsed, setCollapsed] = useState(defaultCollapsed);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -61,14 +63,16 @@ export function AppShell({
   const navItems = [
     { href: "/dashboard", icon: LayoutDashboard, label: "Dashboard" },
     // Staff only see their own assets.
-    ...(canManageAssets ? [] : [{ href: "/assets", icon: Package, label: "My assets" }]),
+    ...(canViewAllAssets ? [] : [{ href: "/assets", icon: Package, label: "My assets" }]),
   ];
   // One list per section (see SECTIONS in lib/assets.ts); "Relocate" sits under IT.
-  const assetItems = canManageAssets
+  const assetItems = canViewAllAssets
     ? [
         { href: "/assets", icon: Package, label: "All assets", exact: true },
         { href: "/assets/section/it", icon: Laptop, label: "IT assets", exact: true },
-        { href: "/assets/section/it/relocate", icon: ArrowRightLeft, label: "Relocate", indent: true },
+        ...(canManageAssets
+          ? [{ href: "/assets/section/it/relocate", icon: ArrowRightLeft, label: "Relocate", indent: true }]
+          : []),
         { href: "/assets/section/vehicles", icon: Car, label: "Company vehicles" },
         { href: "/assets/section/machinery", icon: Factory, label: "Machinery" },
         { href: "/assets/section/furniture", icon: Armchair, label: "Furniture" },

@@ -43,8 +43,10 @@ tied to a specific company name.
   never point to another tenant's data. `organization_id` can never be changed on update.
 - Multi-table workflows (create org, accept invite, check-out/in, approve disposal) are
   Postgres functions (RPC) so they are atomic and permission-checked in one place.
-- Roles per organization: `owner`, `admin`, `asset_manager`, `staff`.
-  Staff can only view assets assigned to them and submit requests.
+- Roles per organization: `owner`, `admin`, `asset_manager`, `staff`, `viewer`, `auditor`. Shown as
+  Administrator (Owner), Administrator, **ICT Officer** (student's choice, keep it), Staff,
+  Management / Viewer, Auditor (labels in `lib/permissions.ts`). Viewer/Auditor are read-only;
+  Auditor also sees history/audit log. Staff can only view assets assigned to them + own staff record.
 - Secrets: only in `.env.local` (git-ignored); keep `.env.example` updated. **Never** use
   the secret/service_role key in client code or in any `NEXT_PUBLIC_` variable.
 
@@ -131,4 +133,6 @@ Any asset type (IT, vehicles, furniture, office equipment, machinery…).
   (relocate_asset RPC + asset_movements history) = core of Phase 4. 34 more pgTAP tests (139 total);
   20 browser checks. **Waiting for the student to test and say "continue".**
 - The student's real spreadsheet has real employee names: never commit it or put names in the seed.
+- Roles update (2026-12-08): viewer + auditor roles, new labels, "My staff information" on My profile,
+  calm blue brand colour; 16 more pgTAP tests (155 total); 22 browser checks.
 - Next: rest of Phase 4 if needed (e.g. staff acknowledgement "I received this"), then Phase 5.

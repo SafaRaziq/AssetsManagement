@@ -23,6 +23,7 @@ import { createClient } from "@/lib/supabase/server";
  * and a filtered list can be bookmarked or shared.
  *
  * Staff use the same page: RLS only returns the assets assigned to them.
+ * Viewers and auditors see everything, but without the New asset / Relocate buttons.
  */
 type Props = {
   /** The URL's search parameters (?q=...&status=...&page=...). */
@@ -41,7 +42,8 @@ export async function AssetList({ params, section }: Props) {
   const department = one("department");
   const location = one("location");
   const page = Math.max(1, Number.parseInt(one("page"), 10) || 1);
-  const isManager = can(role, "manageAssets");
+  const isManager = can(role, "manageAssets"); // may add and relocate
+  const seesAll = can(role, "viewAllAssets"); // the whole register, not just "My assets"
   const basePath = section ? `/assets/section/${section.slug}` : "/assets";
 
   const supabase = await createClient();
@@ -75,14 +77,14 @@ export async function AssetList({ params, section }: Props) {
     .order("created_at", { ascending: false })
     .range(from, from + PAGE_SIZE - 1);
 
-  // Dropdown choices for the filters (managers only; staff have few assets).
+  // Dropdown choices for the filters (not for staff: they have few assets).
   const [categories, departments, locations, photos] = await Promise.all([
-    isManager
+    seesAll
       ? (section
         ? supabase.from("asset_categories").select("id, name").eq("organization_id", organization.id).eq("section", section.value).order("name")
         : supabase.from("asset_categories").select("id, name").eq("organization_id", organization.id).order("name"))
       : null,
-    isManager ? supabase.from("departments").select("id, name").eq("organization_id", organization.id).order("name") : null,
+    seesAll ? supabase.from("departments").select("id, name").eq("organization_id", organization.id).order("name") : null,
     supabase.from("locations").select("id, parent_id, name, address, is_active").eq("organization_id", organization.id),
     signedPhotoUrls((assets ?? []).map((a) => a.photo_path)),
   ]);
@@ -106,9 +108,9 @@ export async function AssetList({ params, section }: Props) {
     <div className="grid gap-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold">{section ? section.label : isManager ? "All assets" : "My assets"}</h1>
+          <h1 className="text-2xl font-semibold">{section ? section.label : seesAll ? "All assets" : "My assets"}</h1>
           <p className="text-muted-foreground">
-            {!isManager ? "Assets currently assigned to you."
+            {!seesAll ? "Assets currently assigned to you."
               : section ? `Every asset in the ${section.label} section.` : "Everything the organization owns."}
           </p>
         </div>
@@ -137,7 +139,7 @@ export async function AssetList({ params, section }: Props) {
           <option value="">All statuses</option>
           {ASSET_STATUSES.map((s) => <option key={s} value={s}>{STATUS_LABELS[s]}</option>)}
         </select>
-        {isManager && (
+        {seesAll && (
           <>
             <select name="category" defaultValue={category} className={selectClass} aria-label="Category">
               <option value="">All categories</option>
@@ -216,7 +218,7 @@ export async function AssetList({ params, section }: Props) {
             </Table>
           ) : (
             <p className="py-8 text-center text-muted-foreground">
-              {filtered ? "No assets match your search." : isManager ? "No assets yet. Add your first one." : "No assets are assigned to you."}
+              {filtered ? "No assets match your search." : isManager ? "No assets yet. Add your first one." : seesAll ? "No assets yet." : "No assets are assigned to you."}
             </p>
           )}
         </CardContent>

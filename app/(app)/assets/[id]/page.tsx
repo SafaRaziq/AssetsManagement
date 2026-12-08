@@ -20,8 +20,9 @@ export const metadata = { title: "Asset" };
 
 /**
  * One asset. URL: /assets/<asset id>
- * Everyone may open this page, but RLS only returns the asset to managers and
- * to the staff member whose employee record holds it; anyone else gets 404.
+ * Everyone may open this page, but RLS only returns the asset to managers,
+ * viewers, auditors and the staff member whose employee record holds it;
+ * anyone else gets 404. Only managers see the Edit / Relocate buttons.
  */
 export default async function AssetDetailPage({ params, searchParams }: PageProps<"/assets/[id]">) {
   const { id } = await params;
@@ -58,6 +59,7 @@ export default async function AssetDetailPage({ params, searchParams }: PageProp
   const photoUrl = asset.photo_path ? photos.get(asset.photo_path) : undefined;
   const money = (n: number | null) => formatMoney(n, organization.currency);
   const isManager = can(role, "manageAssets");
+  const seesAll = can(role, "viewAllAssets");
 
   // Custom field values as "label: value" rows, in the category's field order.
   const values = (asset.custom_fields ?? {}) as Record<string, Json>;
@@ -73,9 +75,9 @@ export default async function AssetDetailPage({ params, searchParams }: PageProp
 
   return (
     <div className="grid max-w-5xl gap-6">
-      <Link href={isManager && section ? `/assets/section/${section.slug}` : "/assets"}
+      <Link href={seesAll && section ? `/assets/section/${section.slug}` : "/assets"}
         className="flex w-fit items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
-        <ArrowLeft className="size-4" /> {isManager && section ? section.label : isManager ? "All assets" : "My assets"}
+        <ArrowLeft className="size-4" /> {seesAll && section ? section.label : seesAll ? "All assets" : "My assets"}
       </Link>
 
       {notice === "assign-failed" && (
@@ -171,12 +173,14 @@ export default async function AssetDetailPage({ params, searchParams }: PageProp
             </Card>
           )}
 
-          <Card>
-            <CardHeader><CardTitle>Relocation history</CardTitle></CardHeader>
-            <CardContent>
-              <MovementHistory movements={movements ?? []} locationPath={pathOf} />
-            </CardContent>
-          </Card>
+          {can(role, "viewAssetHistory") && (
+            <Card>
+              <CardHeader><CardTitle>Relocation history</CardTitle></CardHeader>
+              <CardContent>
+                <MovementHistory movements={movements ?? []} locationPath={pathOf} />
+              </CardContent>
+            </Card>
+          )}
 
           <p className="text-xs text-muted-foreground">
             Created {new Date(asset.created_at).toLocaleString("en-GB")}
