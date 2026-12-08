@@ -147,4 +147,7 @@ Any asset type (IT, vehicles, furniture, office equipment, machinery…).
 - Roles update (2026-12-08): viewer + auditor roles, new labels, "My staff information" on My profile,
   calm blue brand colour; 16 more pgTAP tests (155 total); 22 browser checks.
   Single company: 6 more pgTAP tests (161 total); 19 browser checks.
+- Dashboard (2026-12-08): 4 stat tiles + 3 Chart.js bar charts (status, value by section, department)
+  in `components/dashboard/bar-chart.tsx` (client) fed by `app/(app)/dashboard/page.tsx` (server). Staff
+  see only their own count. Rest of Phase 8 (reports, warranty list, CSV/Excel export) still to do.
 - Next: rest of Phase 4 if needed (e.g. staff acknowledgement "I received this"), then Phase 5.
