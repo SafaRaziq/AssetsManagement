@@ -111,7 +111,7 @@ export async function AssetList({ params, section }: Props) {
           <h1 className="text-2xl font-semibold">{section ? section.label : seesAll ? "All assets" : "My assets"}</h1>
           <p className="text-muted-foreground">
             {!seesAll ? "Assets currently assigned to you."
-              : section ? `Every asset in the ${section.label} section.` : "Everything the organization owns."}
+              : section ? `Every asset in the ${section.label} section.` : "Everything the company owns."}
           </p>
         </div>
         {isManager && (

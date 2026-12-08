@@ -103,6 +103,9 @@ Any asset type (IT, vehicles, furniture, office equipment, machinery…).
   `raw.githubusercontent.com/shadcn-ui/ui/main/apps/v4/registry/new-york-v4/ui/<name>.tsx` and
   rewrite imports (`"cn"` → `@/lib/utils`, `@/registry/new-york-v4/ui/` → `@/components/ui/`).
 - Seed users: `*@example.com`, password `Password123!` (see `supabase/seed.sql`).
+- Cloud demo data: `npm run db:demo` (`scripts/load-demo-data.mjs`) loads fictional employees EMP-001…012,
+  15 assets and 5 logins (ict.officer/management/auditor/staff/staff2 @example.com, `Password123!`)
+  into the company; it skips if EMP-001 exists. All names are invented, none from the real spreadsheet.
 - `lib/supabase/admin.ts` (secret key, bypasses RLS) is ONLY for login-account work the normal client
   can't do (admin add user / set password). Check permissions in code before every use.
 - Admins may change another user's name/password only if that user belongs to no other organization.

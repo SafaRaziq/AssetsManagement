@@ -15,7 +15,8 @@
     "db:types": "supabase gen types typescript --local > lib/supabase/database.types.ts",
     "db:types:linked": "node --env-file=.env.local scripts/gen-types.mjs",
     "admin:create": "node --env-file=.env.local scripts/create-admin.mjs",
-    "db:test:remote": "node --env-file=.env.local scripts/run-pgtap.mjs"
+    "db:test:remote": "node --env-file=.env.local scripts/run-pgtap.mjs",
+    "db:demo": "node --env-file=.env.local scripts/load-demo-data.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
