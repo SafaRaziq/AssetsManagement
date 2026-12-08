@@ -253,15 +253,19 @@ Partial **UK** `(asset_id) where checked_in_at is null` → an asset can only ha
 | description | text | nullable |
 | vendor | text | nullable |
 | cost | numeric(14,2) | nullable, ≥ 0 |
-| scheduled_date | date | nullable |
-| started_at, completed_at | timestamptz | nullable |
-| next_due_date | date | nullable (for recurring service reminders) |
-| created_by | uuid | FK → profiles |
+| scheduled_date | date | nullable; **required for `scheduled`** (CHECK) |
+| started_on | date | nullable |
+| completed_on | date | nullable; **required when `completed`**, ≥ started_on (CHECK) |
+| next_due_date | date | nullable (service reminder on the Maintenance page) |
+| created_by, updated_by | uuid | FK → profiles (trigger, from the login) |
 | created_at, updated_at | timestamptz | |
 
-When a record moves to `in_progress` the asset becomes `under_maintenance`; when
-`completed`/`cancelled` it returns to its previous status (`in_use` if assigned, else
-`available`).
+*Built in Phase 5* (`20261208120000_phase5_maintenance.sql`). Trigger
+`sync_asset_maintenance_status`: when a record enters `in_progress` the asset becomes
+`under_maintenance`; when the last in-progress record ends (completed / cancelled / deleted) it
+goes back to `in_use` if an employee holds it, else `available`. Lost and disposed assets keep
+their status. Trigger `check_maintenance_asset` refuses new records for disposed assets.
+`asset_id` cannot be changed on update.
 
 ### 3.13 `disposal_requests` — request → approve → disposed
 | Column | Type | Notes |
@@ -336,6 +340,8 @@ buggy server action) can change data without being logged. Index
 | `accept_invitation(token)` | RPC | validates token/email/expiry, creates membership |
 | `check_out_asset(asset, user, …)` | RPC | inserts assignment, sets asset `in_use` + `assigned_to` |
 | `check_in_asset(asset, …)` | RPC | closes assignment, sets asset `available`, clears `assigned_to` |
+| `sync_asset_maintenance_status()` | trigger on maintenance_records | asset ↔ `under_maintenance` while a job is in progress |
+| `check_maintenance_asset()` | trigger on maintenance_records insert | no new jobs for disposed assets |
 | `review_disposal(request, approve, notes)` | RPC | Owner/Admin approves/rejects (not own request) |
 | `complete_disposal(request, …)` | RPC | marks request completed + asset `disposed` |
 
@@ -389,7 +395,7 @@ organization check, so users cannot write rows into an organization they are not
 | assets | `role(org, MGR)` OR (`member(org)` AND `assigned_to = me`) | `role(org, MGR)` | `role(org, MGR)` | `role(org, ADM)` |
 | asset_documents | `role(org, MGR)` OR asset is assigned to me | `role(org, MGR)` | `role(org, MGR)` | `role(org, MGR)` |
 | asset_assignments | `role(org, MGR)` OR `assigned_to = me` | — (RPC) | — (RPC) | — (history kept) |
-| maintenance_records | `role(org, MGR)` OR asset currently assigned to me | `role(org, MGR)` | `role(org, MGR)` | `role(org, ADM)` |
+| maintenance_records | `member(org)` AND the asset is visible to me (assets policy: `READ`, or staff holding it) | `role(org, MGR)` | `role(org, MGR)` | `role(org, ADM)` |
 | disposal_requests | `role(org, MGR)` | `role(org, MGR)` and `requested_by = me` | — (RPCs `review_disposal`, `complete_disposal`); requester may cancel own pending | — |
 | asset_requests | `requested_by = me` OR `role(org, MGR)` | `member(org)` and `requested_by = me` | `role(org, MGR)` (review) OR (`requested_by = me` AND status `pending`) | — |
 | audit_logs | `role(org, ADM)` | — (trigger only) | — | — |

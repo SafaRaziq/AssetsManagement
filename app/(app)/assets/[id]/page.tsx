@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { AlertCircle, ArrowLeft, ArrowRightLeft, ImageOff, Pencil } from "lucide-react";
+import { AlertCircle, ArrowLeft, ArrowRightLeft, ImageOff, Pencil, Wrench } from "lucide-react";
 import { deleteAsset } from "@/app/(app)/assets/actions";
 import { MovementHistory } from "@/components/assets/movement-history";
+import { MaintenanceTable } from "@/components/maintenance/maintenance-table";
 import { StatusBadge } from "@/components/assets/status-badge";
 import { DeleteButton } from "@/components/master-data/delete-button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -38,7 +39,7 @@ export default async function AssetDetailPage({ params, searchParams }: PageProp
     .maybeSingle();
   if (!asset) notFound();
 
-  const [{ data: definitions }, { data: locations }, { data: movements }, photos] = await Promise.all([
+  const [{ data: definitions }, { data: locations }, { data: movements }, { data: maintenance }, photos] = await Promise.all([
     // All field definitions of the category (also inactive ones, for their labels).
     supabase.from("custom_field_definitions").select("field_key, label, field_type")
       .eq("category_id", asset.category_id).order("sort_order"),
@@ -48,6 +49,11 @@ export default async function AssetDetailPage({ params, searchParams }: PageProp
       .select("id, moved_at, reason, from_location_id, to_location_id, from_employee:employees!asset_movements_organization_id_from_employee_id_fkey(full_name), to_employee:employees!asset_movements_organization_id_to_employee_id_fkey(full_name), mover:profiles(full_name)")
       .eq("asset_id", asset.id)
       .order("moved_at", { ascending: false })
+      .order("created_at", { ascending: false }),
+    // Maintenance jobs, newest first (RLS: visible to everyone who can see the asset).
+    supabase.from("maintenance_records")
+      .select("id, type, status, title, description, vendor, cost, scheduled_date, started_on, completed_on, next_due_date")
+      .eq("asset_id", asset.id)
       .order("created_at", { ascending: false }),
     signedPhotoUrls([asset.photo_path]),
   ]);
@@ -172,6 +178,21 @@ export default async function AssetDetailPage({ params, searchParams }: PageProp
               <CardContent><Facts rows={customRows.map((r) => [r.label, r.value])} /></CardContent>
             </Card>
           )}
+
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between gap-2">
+              <CardTitle>Maintenance</CardTitle>
+              {isManager && asset.status !== "disposed" && (
+                <Button size="sm" variant="outline" asChild>
+                  <Link href={`/maintenance/new?asset=${asset.id}`}><Wrench /> Add maintenance</Link>
+                </Button>
+              )}
+            </CardHeader>
+            <CardContent>
+              <MaintenanceTable records={maintenance ?? []} currency={organization.currency}
+                canEdit={isManager} canDelete={can(role, "deleteAssets")} />
+            </CardContent>
+          </Card>
 
           {can(role, "viewAssetHistory") && (
             <Card>

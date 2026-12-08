@@ -105,7 +105,7 @@ Any asset type (IT, vehicles, furniture, office equipment, machinery…).
 - Seed users: `*@example.com`, password `Password123!` (see `supabase/seed.sql`).
 - Cloud demo data: `npm run db:demo` (`scripts/load-demo-data.mjs`) loads fictional employees EMP-001…012,
   15 assets and 5 logins (ict.officer/management/auditor/staff/staff2 @example.com, `Password123!`)
-  into the company; it skips if EMP-001 exists. All names are invented, none from the real spreadsheet.
+  into the company; it skips if EMP-001 exists. Maintenance demo jobs load separately (skip if any exist). All names are invented, none from the real spreadsheet.
 - `lib/supabase/admin.ts` (secret key, bypasses RLS) is ONLY for login-account work the normal client
   can't do (admin add user / set password). Check permissions in code before every use.
 - Admins may change another user's name/password only if that user belongs to no other organization.
@@ -123,6 +123,8 @@ Any asset type (IT, vehicles, furniture, office equipment, machinery…).
 - Bulk inserts with supabase-js: give every row the same keys, missing keys are sent as NULL.
 - Asset holder = EMPLOYEE (`assets.assigned_employee_id`), not a login. Only `relocate_asset()` changes it.
 - RPC args that may be NULL are typed as non-null by the generator: cast (`as string`) with a comment.
+- pgTAP name lookups (`where name = 'Finance'`) must also filter `organization_id = current_setting('test.org_a')`:
+  the cloud DB has real/demo rows with the same names (broke tests 02–04 before).
 
 ## Status
 - Phase 0: done (design approved 2026-12-07).
@@ -150,4 +152,8 @@ Any asset type (IT, vehicles, furniture, office equipment, machinery…).
 - Dashboard (2026-12-08): 4 stat tiles + 3 Chart.js charts: status doughnut, department columns, purchase value by year line
   in `components/dashboard/charts.tsx` (client) fed by `app/(app)/dashboard/page.tsx` (server). Staff
   see only their own count. Rest of Phase 8 (reports, warranty list, CSV/Excel export) still to do.
-- Next: rest of Phase 4 if needed (e.g. staff acknowledgement "I received this"), then Phase 5.
+- Phase 5 (2026-12-08): done — `maintenance_records` (repair / scheduled service; scheduled → in_progress →
+  completed / cancelled), trigger keeps asset status in step (in_progress → under_maintenance, back to
+  in_use/available), /maintenance page (tiles, service-due reminders, tabs), form, card on asset page,
+  7 demo jobs; 33 more pgTAP tests (194 total); 22 browser checks. **Waiting for "continue".**
+- Next: Phase 6 (disposal workflow). Rename to "AiMS" postponed by the student (ask later).

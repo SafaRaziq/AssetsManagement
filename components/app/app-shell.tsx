@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import {
   ArrowRightLeft, Armchair, Boxes, Building2, Car, Cog, Contact, Factory, LayoutDashboard, Laptop, MapPin, Menu,
-  Network, Package, Printer, Tags, UserCog, Users, X,
+  Network, Package, Printer, Tags, UserCog, Users, Wrench, X,
 } from "lucide-react";
 import { NavLink } from "@/components/app/nav-link";
 import { UserMenu } from "@/components/app/user-menu";
@@ -74,6 +74,7 @@ export function AppShell({
         { href: "/assets/section/machinery", icon: Factory, label: "Machinery" },
         { href: "/assets/section/furniture", icon: Armchair, label: "Furniture" },
         { href: "/assets/section/office-equipment", icon: Printer, label: "Office equipment" },
+        { href: "/maintenance", icon: Wrench, label: "Maintenance" },
       ]
     : [];
   const masterDataItems = canManageMasterData
