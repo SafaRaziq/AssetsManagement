@@ -126,8 +126,14 @@ const brandModels = {
   Canon: ["imageRUNNER ADVANCE DX C3926"],
   Epson: ["EB-X51"],
 };
+// The sections each brand belongs to (the asset form only offers matching brands).
+const brandSections = {
+  Dell: ["it"], HP: ["it", "office_equipment"], Lenovo: ["it"], Toyota: ["vehicle"], Proton: ["vehicle"],
+  Denyo: ["machinery"], Canon: ["office_equipment"], Epson: ["office_equipment"],
+};
 const brand = byName(must(await db.from("brands")
-  .insert(Object.keys(brandModels).map((name) => ({ organization_id: orgId, name }))).select("id, name"), "brands"));
+  .insert(Object.keys(brandModels).map((name) => ({ organization_id: orgId, name, sections: brandSections[name] })))
+  .select("id, name"), "brands"));
 const model = byName(must(await db.from("models").insert(Object.entries(brandModels).flatMap(([b, models]) =>
   models.map((name) => ({ organization_id: orgId, brand_id: brand[b], name })))).select("id, name"), "models"));
 

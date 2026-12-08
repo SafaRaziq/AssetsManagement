@@ -13,14 +13,19 @@ type Props = {
   collapsed?: boolean;
   /** Only highlight on this exact URL (not on pages below it). */
   exact?: boolean;
+  /** Pages below `href` that should NOT highlight this link (they have their own item). */
+  except?: string[];
   /** Indent the link one level (a sub-item, e.g. "Relocate" under "IT assets"). */
   indent?: boolean;
 };
 
 /** Sidebar link that highlights itself when its page is open. */
-export function NavLink({ href, icon: Icon, label, collapsed = false, exact = false, indent = false }: Props) {
+export function NavLink({
+  href, icon: Icon, label, collapsed = false, exact = false, except = [], indent = false,
+}: Props) {
   const pathname = usePathname();
-  const active = pathname === href || (!exact && pathname.startsWith(`${href}/`));
+  const active = (pathname === href || (!exact && pathname.startsWith(`${href}/`)))
+    && !except.some((p) => pathname === p || pathname.startsWith(`${p}/`));
   return (
     <Link
       href={href}

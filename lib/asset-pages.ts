@@ -46,7 +46,7 @@ export async function loadAssetFormOptions(
       .eq("is_active", true)
       .order("sort_order")
       .order("label"),
-    supabase.from("brands").select("id, name, is_active").eq("organization_id", organizationId).order("name"),
+    supabase.from("brands").select("id, name, is_active, sections").eq("organization_id", organizationId).order("name"),
     supabase.from("models").select("id, brand_id, name, is_active").eq("organization_id", organizationId).order("name"),
     supabase.from("employees").select("id, full_name, job_title").eq("organization_id", organizationId)
       .eq("is_active", true).order("full_name"),
@@ -57,7 +57,8 @@ export async function loadAssetFormOptions(
   return {
     categories: (categories.data ?? [])
       .filter((c) => usable(c, keep.categoryId))
-      .map((c) => ({ value: c.id, label: c.name })),
+      // The section tells the form which brands fit this category.
+      .map((c) => ({ value: c.id, label: c.name, section: c.section })),
     departments: (departments.data ?? [])
       .filter((d) => usable(d, keep.departmentId))
       .map((d) => ({ value: d.id, label: d.name })),
@@ -68,7 +69,9 @@ export async function loadAssetFormOptions(
     fields: fields.data ?? [],
     brands: (brands.data ?? [])
       .filter((b) => usable(b, keep.brandId))
-      .map((b) => ({ value: b.id, label: b.name })),
+      // Each brand remembers its sections, so the form can offer only the brands
+      // of the chosen category's section (no Toyota for a laptop).
+      .map((b) => ({ value: b.id, label: b.name, sections: b.sections })),
     // Each model remembers its brand, so the form can show only the chosen brand's models.
     models: (models.data ?? [])
       .filter((m) => usable(m, keep.modelId))

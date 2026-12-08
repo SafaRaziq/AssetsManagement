@@ -201,7 +201,7 @@ for search. Custom field values are validated against definitions by Zod in the 
 
 ### 3.9b Added in Phase 3b
 - `asset_categories.section` (enum `asset_section`: it, vehicle, machinery, furniture, office_equipment).
-- `brands` (name unique per org) and `models` (brand_id, name unique per brand;
+- `brands` (name unique per org; `sections asset_section[]`, at least one: the sections whose asset form offers the brand) and `models` (brand_id, name unique per brand;
   `unique (organization_id, brand_id, id)` for the assets FK).
 - `employees` (full_name, staff_no unique per org, email, phone, job_title, department, location,
   optional `user_id` → organization_members, is_active). Staff only read their own row.

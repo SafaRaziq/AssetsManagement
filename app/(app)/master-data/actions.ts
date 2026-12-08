@@ -209,13 +209,16 @@ export async function deleteCustomField(id: string): Promise<ActionResult> {
 
 export async function saveBrand(_prev: FormState, formData: FormData): Promise<FormState> {
   const { organizationId, allowed } = await start();
-  const values = formValues(formData);
+  // Several checkboxes share the name "sections": getAll() returns every ticked one.
+  const sections = formData.getAll("sections").map(String);
+  // Echoed back as "it,vehicle" so the dialog can re-tick them after an error.
+  const values = { ...formValues(formData), sections: sections.join(",") };
   if (!allowed) return { error: NO_PERMISSION, values };
-  const parsed = brandSchema.safeParse(values);
+  const parsed = brandSchema.safeParse({ ...values, sections });
   if (!parsed.success) return zodErrorState(parsed.error, values);
 
   const { id, name, isActive } = parsed.data;
-  const row = { name, is_active: isActive };
+  const row = { name, sections: parsed.data.sections, is_active: isActive };
   const supabase = await createClient();
   const { data, error } = id
     ? await supabase.from("brands").update(row).eq("id", id).select("id")

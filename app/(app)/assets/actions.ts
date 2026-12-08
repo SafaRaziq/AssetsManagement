@@ -65,6 +65,26 @@ export async function saveAsset(_prev: FormState, formData: FormData): Promise<F
 
   const d = parsed.data;
 
+  // The brand must belong to the category's section (no "Toyota" laptop). The form
+  // only offers fitting brands; this check also catches requests that skip the form.
+  if (d.brandId) {
+    const [{ data: brand }, { data: category }] = await Promise.all([
+      supabase.from("brands").select("sections").eq("id", d.brandId).maybeSingle(),
+      supabase.from("asset_categories").select("section").eq("id", d.categoryId).maybeSingle(),
+    ]);
+    const { data: current } = d.id
+      ? await supabase.from("assets").select("brand_id").eq("id", d.id).maybeSingle()
+      : { data: null };
+    // An asset that already had this brand may keep it (old data).
+    if (brand && category && !brand.sections.includes(category.section) && current?.brand_id !== d.brandId) {
+      return {
+        error: "Please fix the highlighted fields.",
+        fieldErrors: { brandId: ["This brand is not used in this section. Choose another brand."] },
+        values,
+      };
+    }
+  }
+
   // When editing, keep values of fields that are switched off (inactive) for
   // this category, so turning a field off doesn't throw its data away.
   let customFields: Record<string, Json> = custom.customFields;

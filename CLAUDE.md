@@ -156,4 +156,9 @@ Any asset type (IT, vehicles, furniture, office equipment, machinery…).
   completed / cancelled), trigger keeps asset status in step (in_progress → under_maintenance, back to
   in_use/available), /maintenance page (tiles, service-due reminders, tabs), form, card on asset page,
   7 demo jobs; 33 more pgTAP tests (194 total); 22 browser checks. **Waiting for "continue".**
+- Asset menu (2026-12-08): /assets/menu, 3D tilt cards per section (`components/assets/tilt-card.tsx`).
+- Folders + brand sections (2026-12-08): section page = folders Category → Brand → assets grouped by model
+  (`app/(app)/assets/section/[section]/folder/...`, `components/assets/section-folders.tsx`); old table at
+  `/assets/section/<slug>/list`. `brands.sections` (asset_section[]) — asset form offers only brands of the
+  category's section, also checked in `saveAsset`. 6 more pgTAP tests (200 total); 22 browser checks.
 - Next: Phase 6 (disposal workflow). Rename to "AiMS" postponed by the student (ask later).

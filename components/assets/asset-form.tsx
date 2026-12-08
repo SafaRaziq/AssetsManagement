@@ -9,7 +9,7 @@ import { CheckboxField, SelectField, TextAreaField, TextField, selectClass } fro
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
-import { EDITABLE_STATUSES, STATUS_LABELS, type AssetStatus } from "@/lib/assets";
+import { EDITABLE_STATUSES, STATUS_LABELS, type AssetSection, type AssetStatus } from "@/lib/assets";
 import type { Json, Tables } from "@/lib/types";
 
 export type FieldDefinition = Pick<
@@ -26,10 +26,12 @@ type Props = {
     | "old_tag" | "brand_id" | "model_id"
     | "purchase_date" | "purchase_cost" | "supplier" | "warranty_expiry" | "notes" | "custom_fields"
   >;
-  categories: Option[];
+  /** Categories with their section (IT, vehicle, ...). */
+  categories: (Option & { section: AssetSection })[];
   departments: Option[];
   locations: Option[];
-  brands: Option[];
+  /** All brands with the sections they belong to; the form shows those of the category's section. */
+  brands: (Option & { sections: AssetSection[] })[];
   /** All models; the form shows only those of the chosen brand. */
   models: (Option & { brandId: string })[];
   /** Active employees, for "Assign to" when creating an asset. */
@@ -55,6 +57,12 @@ export function AssetForm({
   // Same idea for the brand: the Model list only shows the chosen brand's models.
   const [brandId, setBrandId] = useState(asset?.brand_id ?? "");
   const brandModels = models.filter((m) => m.brandId === brandId);
+
+  // Only brands of the chosen category's section: a laptop (IT) never gets "Toyota".
+  // The asset's current brand stays in the list when editing, even if it doesn't fit.
+  const section = categories.find((c) => c.value === categoryId)?.section;
+  const sectionBrands = brands.filter((b) => (section && b.sections.includes(section)) || b.value === asset?.brand_id);
+  const brandFits = !brandId || sectionBrands.some((b) => b.value === brandId);
 
   const saved = (asset?.custom_fields ?? {}) as Record<string, Json>;
   const categoryFields = fields.filter((f) => f.category_id === categoryId);
@@ -87,7 +95,13 @@ export function AssetForm({
                 fields to show. */}
             <select key={state?.values?.categoryId ?? categoryId} id="f-categoryId" name="categoryId"
               required defaultValue={state?.values?.categoryId ?? categoryId}
-              onChange={(e) => setCategoryId(e.target.value)} className={selectClass}>
+              onChange={(e) => {
+                setCategoryId(e.target.value);
+                // A brand from another section no longer fits: start again.
+                const newSection = categories.find((c) => c.value === e.target.value)?.section;
+                const keep = brands.some((b) => b.value === brandId && newSection && b.sections.includes(newSection));
+                if (!keep) setBrandId("");
+              }} className={selectClass}>
               <option value="" disabled>— Choose a category —</option>
               {categories.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
             </select>
@@ -112,12 +126,18 @@ export function AssetForm({
           <div className="grid gap-2">
             <Label htmlFor="f-brandId">Brand</Label>
             {/* key + onChange: same pattern as Category above */}
-            <select key={state?.values?.brandId ?? brandId} id="f-brandId" name="brandId"
-              defaultValue={state?.values?.brandId ?? brandId} onChange={(e) => setBrandId(e.target.value)}
-              className={selectClass}>
-              <option value="">— None —</option>
-              {brands.map((b) => <option key={b.value} value={b.value}>{b.label}</option>)}
+            {/* key includes the category, so the list is rebuilt when the category changes. */}
+            <select key={`${categoryId}-${brandFits ? brandId : ""}`} id="f-brandId" name="brandId"
+              defaultValue={brandFits ? brandId : ""} onChange={(e) => setBrandId(e.target.value)}
+              disabled={!categoryId} className={selectClass}>
+              <option value="">{categoryId ? "— None —" : "— Choose a category first —"}</option>
+              {sectionBrands.map((b) => <option key={b.value} value={b.value}>{b.label}</option>)}
             </select>
+            {categoryId && sectionBrands.length === 0 && (
+              <p className="text-xs text-muted-foreground">
+                No brands for this section yet. Add one under <Link href="/master-data/brands" className="underline">Master data → Brands &amp; models</Link>.
+              </p>
+            )}
             <FieldError state={state} name="brandId" />
           </div>
           {/* key includes the brand: choosing another brand starts the model list fresh. */}

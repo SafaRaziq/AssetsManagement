@@ -110,6 +110,9 @@ export const customFieldSchema = z
 export const brandSchema = z.object({
   id: recordId,
   name,
+  // The ticked section checkboxes, e.g. ["it", "office_equipment"].
+  sections: z.array(z.enum(["it", "vehicle", "machinery", "furniture", "office_equipment"]))
+    .min(1, "Tick at least one section"),
   isActive: checkbox,
 });
 

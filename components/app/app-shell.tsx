@@ -67,7 +67,8 @@ export function AppShell({
     ? [
         { href: "/assets/menu", icon: LayoutGrid, label: "Asset menu" },
         { href: "/assets", icon: Package, label: "All assets", exact: true },
-        { href: "/assets/section/it", icon: Laptop, label: "IT assets", exact: true },
+        // Folders below IT assets keep it highlighted; Relocate has its own item.
+        { href: "/assets/section/it", icon: Laptop, label: "IT assets", except: ["/assets/section/it/relocate"] },
         ...(canManageAssets
           ? [{ href: "/assets/section/it/relocate", icon: ArrowRightLeft, label: "Relocate", indent: true }]
           : []),

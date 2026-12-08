@@ -1,16 +1,62 @@
 import { notFound } from "next/navigation";
-import { AssetList } from "@/components/assets/asset-list";
+import { FolderCard, SectionHeader, folderDetail } from "@/components/assets/section-folders";
 import { sectionBySlug } from "@/lib/assets";
 import { requireOrg } from "@/lib/org";
 import { can } from "@/lib/permissions";
+import { createClient } from "@/lib/supabase/server";
 
 export const metadata = { title: "Assets" };
 
-/** One section of the register, e.g. /assets/section/it or /assets/section/vehicles. */
-export default async function SectionPage({ params, searchParams }: PageProps<"/assets/section/[section]">) {
-  const { role } = await requireOrg();
+/**
+ * One section of the register as FOLDERS, e.g. /assets/section/it:
+ * one folder per category (Laptop, Desktop, ...). Opening a folder shows its
+ * brands, and a brand folder shows the assets grouped by model.
+ * The searchable table of the whole section is at /assets/section/it/list.
+ */
+export default async function SectionFoldersPage({ params }: PageProps<"/assets/section/[section]">) {
+  const { organization, role } = await requireOrg();
   if (!can(role, "viewAllAssets")) notFound(); // staff use "My assets" instead
   const section = sectionBySlug((await params).section);
   if (!section) notFound();
-  return <AssetList params={await searchParams} section={section} />;
+
+  const supabase = await createClient();
+  const [{ data: categories }, { data: assets }] = await Promise.all([
+    supabase.from("asset_categories").select("id, name, is_active")
+      .eq("organization_id", organization.id).eq("section", section.value).order("name"),
+    // Only the columns needed for counting.
+    supabase.from("assets").select("category_id, brand_id, status, category:asset_categories!inner(section)")
+      .eq("organization_id", organization.id).eq("category.section", section.value),
+  ]);
+
+  // Count per category: assets, different brands, and how many are in use.
+  const folders = (categories ?? []).map((c) => {
+    const rows = (assets ?? []).filter((a) => a.category_id === c.id);
+    const brands = new Set(rows.map((a) => a.brand_id ?? "none"));
+    return {
+      ...c,
+      count: rows.length,
+      detail: folderDetail([[brands.size, "brand", "brands"], [rows.filter((a) => a.status === "in_use").length, "in use", "in use"]]),
+    };
+  // Categories that are switched off and empty are hidden.
+  }).filter((f) => f.is_active || f.count > 0);
+
+  return (
+    <div className="grid max-w-6xl gap-6">
+      <SectionHeader section={section} title={section.label} crumbs={[]} isManager={can(role, "manageAssets")}
+        description={`${(assets ?? []).length} assets in ${folders.length} categories. Open a folder to see its brands.`} />
+
+      {folders.length ? (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {folders.map((f) => (
+            <FolderCard key={f.id} href={`/assets/section/${section.slug}/folder/${f.id}`}
+              name={f.name} count={f.count} detail={f.count ? f.detail : "Empty"} muted={f.count === 0} />
+          ))}
+        </div>
+      ) : (
+        <p className="rounded-lg border p-8 text-center text-muted-foreground">
+          No categories in {section.label} yet. Add them under Master data → Categories.
+        </p>
+      )}
+    </div>
+  );
 }

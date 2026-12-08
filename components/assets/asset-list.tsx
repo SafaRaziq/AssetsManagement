@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRightLeft, ChevronLeft, ChevronRight, ImageOff, Plus, Search } from "lucide-react";
+import { ArrowRightLeft, ChevronLeft, ChevronRight, Folder, ImageOff, Plus, Search } from "lucide-react";
 import { StatusBadge } from "@/components/assets/status-badge";
 import { selectClass } from "@/components/master-data/fields";
 import { Button } from "@/components/ui/button";
@@ -14,8 +14,9 @@ import { can } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
 
 /**
- * The asset list, shared by "All assets" (/assets) and the section pages
- * (/assets/section/it, ...): search, filters and pages.
+ * The asset list, shared by "All assets" (/assets) and the List view of each
+ * section (/assets/section/it/list, ...): search, filters and pages. (A section's
+ * main page shows folders: components/assets/section-folders.tsx.)
  *
  * Search and filters are a normal GET form, so they end up in the URL
  * (/assets?q=dell&status=available&page=2). The page reads them from
@@ -44,7 +45,7 @@ export async function AssetList({ params, section }: Props) {
   const page = Math.max(1, Number.parseInt(one("page"), 10) || 1);
   const isManager = can(role, "manageAssets"); // may add and relocate
   const seesAll = can(role, "viewAllAssets"); // the whole register, not just "My assets"
-  const basePath = section ? `/assets/section/${section.slug}` : "/assets";
+  const basePath = section ? `/assets/section/${section.slug}/list` : "/assets";
 
   const supabase = await createClient();
 
@@ -114,16 +115,23 @@ export async function AssetList({ params, section }: Props) {
               : section ? `Every asset in the ${section.label} section.` : "Everything the company owns."}
           </p>
         </div>
-        {isManager && (
-          <div className="flex gap-2">
+        {(isManager || section) && (
+          <div className="flex flex-wrap gap-2">
             {section && (
+              <Button variant="outline" asChild>
+                <Link href={`/assets/section/${section.slug}`}><Folder /> Folder view</Link>
+              </Button>
+            )}
+            {isManager && section && (
               <Button variant="outline" asChild>
                 <Link href={`/assets/section/${section.slug}/relocate`}><ArrowRightLeft /> Relocate</Link>
               </Button>
             )}
-            <Button asChild>
-              <Link href={section ? `/assets/new?section=${section.slug}` : "/assets/new"}><Plus /> New asset</Link>
-            </Button>
+            {isManager && (
+              <Button asChild>
+                <Link href={section ? `/assets/new?section=${section.slug}` : "/assets/new"}><Plus /> New asset</Link>
+              </Button>
+            )}
           </div>
         )}
       </div>

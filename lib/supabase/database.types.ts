@@ -168,14 +168,14 @@ isOneToOne: false
                   ]
                 },"brands": {
                   Row: {
-                    "created_at": string,"id": string,"is_active": boolean,"name": string,"organization_id": string,"updated_at": string
+                    "created_at": string,"id": string,"is_active": boolean,"name": string,"organization_id": string,"sections": (Database["public"]['Enums']["asset_section"])[],"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"id"?: string,"is_active"?: boolean,"name": string,"organization_id": string,"updated_at"?: string
+                    "created_at"?: string,"id"?: string,"is_active"?: boolean,"name": string,"organization_id": string,"sections"?: (Database["public"]['Enums']["asset_section"])[],"updated_at"?: string
                   }
                   Update: {
-                    "created_at"?: string,"id"?: string,"is_active"?: boolean,"name"?: string,"organization_id"?: string,"updated_at"?: string
+                    "created_at"?: string,"id"?: string,"is_active"?: boolean,"name"?: string,"organization_id"?: string,"sections"?: (Database["public"]['Enums']["asset_section"])[],"updated_at"?: string
                   }
                   Relationships: [
                     {

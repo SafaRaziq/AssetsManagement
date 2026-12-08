@@ -3,6 +3,7 @@ import { BrandDialog, ModelDialog } from "@/components/master-data/brand-dialogs
 import { DeleteButton } from "@/components/master-data/delete-button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { SECTION_LABELS } from "@/lib/assets";
 import { activeLabel, requireMasterDataAccess } from "@/lib/master-data";
 import { createClient } from "@/lib/supabase/server";
 
@@ -15,7 +16,7 @@ export default async function BrandsPage() {
   // "models(...)" loads each brand's models in the same request (a join).
   const { data: brands } = await supabase
     .from("brands")
-    .select("id, name, is_active, models(id, name, is_active)")
+    .select("id, name, is_active, sections, models(id, name, is_active)")
     .eq("organization_id", organization.id)
     .order("name");
 
@@ -26,6 +27,7 @@ export default async function BrandsPage() {
           <h1 className="text-2xl font-semibold">Brands &amp; models</h1>
           <p className="text-muted-foreground">
             Manufacturers and their models. In the asset form you pick a brand, then one of its models.
+            A brand is only offered in the sections ticked for it (e.g. Toyota only for Company vehicles).
           </p>
         </div>
         <BrandDialog />
@@ -42,6 +44,9 @@ export default async function BrandsPage() {
                     {b.name}
                     {!b.is_active && <Badge variant="outline">{activeLabel(false)}</Badge>}
                   </CardTitle>
+                  <div className="flex w-full flex-wrap gap-1 order-last">
+                    {b.sections.map((sec) => <Badge key={sec} variant="secondary">{SECTION_LABELS[sec]}</Badge>)}
+                  </div>
                   <div className="flex items-start gap-1">
                     <BrandDialog brand={b} />
                     <DeleteButton action={deleteBrand.bind(null, b.id)}
