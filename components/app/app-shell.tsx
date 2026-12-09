@@ -23,6 +23,8 @@ type Props = {
   canViewAllAssets: boolean;
   /** Only managers can relocate (the read-only roles don't get that menu item). */
   canManageAssets: boolean;
+  /** Self sign-ups waiting for approval (only counted for Administrators). */
+  pendingAccessRequests: number;
   organization: { id: string; name: string };
   user: { name: string; email: string; roleLabel: string };
   children: React.ReactNode;
@@ -38,7 +40,7 @@ type Props = {
  *   you pick a page or tap outside it.
  */
 export function AppShell({
-  appName, defaultCollapsed, canManageMembers, canManageMasterData, canViewAllAssets, canManageAssets, organization, user, children,
+  appName, defaultCollapsed, canManageMembers, canManageMasterData, canViewAllAssets, canManageAssets, pendingAccessRequests, organization, user, children,
 }: Props) {
   const [collapsed, setCollapsed] = useState(defaultCollapsed);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -91,7 +93,7 @@ export function AppShell({
   const settingsItems = [
     { href: "/settings/profile", icon: UserCog, label: "My profile" },
     { href: "/settings/organization", icon: Building2, label: "Company" },
-    ...(canManageMembers ? [{ href: "/settings/members", icon: Users, label: "Users & members" }] : []),
+    ...(canManageMembers ? [{ href: "/settings/members", icon: Users, label: "Users & members", badge: pendingAccessRequests }] : []),
   ];
 
   return (

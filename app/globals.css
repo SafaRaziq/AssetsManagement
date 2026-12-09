@@ -122,3 +122,111 @@
     @apply bg-background text-foreground;
   }
 }
+
+/* =============================================================================
+ * Fractal glass (landing, login, sign-up and setup pages)
+ * Used by components/brand/fractal-glass.tsx. Everything is made from ONE colour,
+ * --glass (the company's brand colour from Company settings):
+ *   1. .fractal-glass          a pale (or, in dark mode, deep) tint of the colour
+ *   2. __light                 soft blurred "lights" in the colour and two neighbours
+ *                              on the colour wheel (relative colour syntax: oklch(from ...))
+ *   3. __refract               the same lights, shifted and stretched, shown through a
+ *                              striped mask: every glass flute seems to bend the light
+ *   4. __flutes                the ridges of reeded glass: a bright edge and a soft
+ *                              shadow, repeated every --flute pixels
+ *   5. __grain                 a little noise so it looks like real glass, not a gradient
+ * ========================================================================== */
+.fractal-glass {
+  --flute: 56px;
+  --glass-a: var(--glass, #2563eb);
+  --glass-b: var(--glass-a);
+  --glass-c: var(--glass-a);
+  --glass-base: #f5f7fb;
+  position: absolute;
+  inset: 0;
+  z-index: -10;
+  overflow: hidden;
+  pointer-events: none;
+  background: var(--glass-base);
+}
+.dark .fractal-glass { --glass-base: #0b1120; }
+/* Browsers that understand "oklch(from ...)" get the richer three-colour version. */
+@supports (color: oklch(from red l c h)) {
+  .fractal-glass {
+    --glass-b: oklch(from var(--glass-a) calc(l + 0.14) c calc(h + 45));
+    --glass-c: oklch(from var(--glass-a) calc(l - 0.06) calc(c * 0.9) calc(h - 55));
+    --glass-base: oklch(from var(--glass-a) 0.975 0.015 h);
+  }
+  .dark .fractal-glass {
+    --glass-base: oklch(from var(--glass-a) 0.17 0.035 h);
+  }
+}
+
+.fractal-glass__light,
+.fractal-glass__refract {
+  position: absolute;
+  inset: -15%;
+  background:
+    radial-gradient(38% 45% at 78% 22%, var(--glass-a), transparent 70%),
+    radial-gradient(32% 40% at 18% 30%, var(--glass-b), transparent 70%),
+    radial-gradient(40% 42% at 62% 85%, var(--glass-c), transparent 70%),
+    radial-gradient(22% 28% at 35% 70%, var(--glass-b), transparent 70%);
+  filter: blur(40px) saturate(1.2);
+  opacity: 0.75;
+  animation: fractal-drift 26s ease-in-out infinite alternate;
+}
+.dark .fractal-glass__light,
+.dark .fractal-glass__refract { opacity: 0.55; }
+
+.fractal-glass__refract {
+  /* Shifted and stretched copy of the lights ... */
+  transform: translateX(4%) scaleX(1.18);
+  animation-direction: alternate-reverse;
+  /* ... visible only in the middle of each flute, fading out to its edges. */
+  -webkit-mask-image: repeating-linear-gradient(90deg, transparent 0, #000 calc(var(--flute) * 0.5), transparent var(--flute));
+  mask-image: repeating-linear-gradient(90deg, transparent 0, #000 calc(var(--flute) * 0.5), transparent var(--flute));
+}
+
+.fractal-glass__flutes {
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    90deg,
+    rgb(255 255 255 / 0.32) 0,
+    rgb(255 255 255 / 0.06) calc(var(--flute) * 0.18),
+    rgb(255 255 255 / 0) calc(var(--flute) * 0.5),
+    rgb(0 0 0 / 0.07) calc(var(--flute) * 0.88),
+    rgb(255 255 255 / 0.32) var(--flute)
+  );
+}
+.dark .fractal-glass__flutes { opacity: 0.45; }
+
+.fractal-glass__grain {
+  position: absolute;
+  inset: 0;
+  opacity: 0.12;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+@keyframes fractal-drift {
+  from { translate: -3% -2%; }
+  to   { translate: 3% 2%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fractal-glass__light,
+  .fractal-glass__refract { animation: none; }
+}
+
+/* Frosted panel that sits on top of the fractal glass (cards, header, strips). */
+@utility glass-panel {
+  background-color: color-mix(in oklab, var(--background) 70%, transparent);
+  backdrop-filter: blur(18px) saturate(1.4);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  border: 1px solid rgb(255 255 255 / 0.45);
+  box-shadow: 0 10px 40px -12px rgb(0 0 0 / 0.18);
+  .dark & {
+    border-color: rgb(255 255 255 / 0.1);
+    box-shadow: 0 10px 40px -12px rgb(0 0 0 / 0.6);
+  }
+}

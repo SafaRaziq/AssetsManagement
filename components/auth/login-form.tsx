@@ -9,8 +9,11 @@ import { SubmitButton } from "@/components/forms/submit-button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
-/** canSignUp: show the "Sign up" link (only before setup, or when coming from an invitation). */
-export function LoginForm({ next, email, canSignUp }: { next?: string; email?: string; canSignUp: boolean }) {
+/**
+ * companySetUp: before the company exists, "Sign up" creates the Administrator account;
+ * afterwards it creates an account that waits for an Administrator's approval.
+ */
+export function LoginForm({ next, email, companySetUp }: { next?: string; email?: string; companySetUp: boolean }) {
   // useActionState keeps the value returned by the Server Action (errors etc.)
   const [state, formAction] = useActionState(login, undefined);
 
@@ -31,14 +34,12 @@ export function LoginForm({ next, email, canSignUp }: { next?: string; email?: s
       </div>
       <SubmitButton className="w-full" pendingText="Logging in…">Log in</SubmitButton>
       <p className="text-center text-sm text-muted-foreground">
-        {canSignUp ? (
-          <>
-            No account yet?{" "}
-            <Link href={next ? `/signup?next=${encodeURIComponent(next)}` : "/signup"} className="underline">
-              Sign up
-            </Link>
-          </>
-        ) : "No account? Ask your administrator to add you."}
+        No account yet?{" "}
+        <Link href={next ? `/signup?next=${encodeURIComponent(next)}` : "/signup"}
+          className="font-medium text-primary underline-offset-4 hover:underline">
+          Sign up
+        </Link>
+        {companySetUp && <span className="mt-1 block text-xs">An administrator approves new accounts.</span>}
       </p>
     </form>
   );

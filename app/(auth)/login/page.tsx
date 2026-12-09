@@ -10,7 +10,6 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const { next, email } = await searchParams;
   if (await getCurrentUser()) redirect(safeNextPath(next));
   const company = await getCompanyInfo();
-  const fromInvite = typeof next === "string" && next.startsWith("/invite/");
 
   return (
     <Card>
@@ -24,7 +23,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
         <LoginForm
           next={typeof next === "string" ? next : undefined}
           email={typeof email === "string" ? email : undefined}
-          canSignUp={!company.isSetUp || fromInvite}
+          companySetUp={company.isSetUp}
         />
       </CardContent>
     </Card>

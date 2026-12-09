@@ -1,4 +1,5 @@
 import { updateOrganization } from "@/app/(app)/settings/organization/actions";
+import { BrandColorForm } from "@/components/organization/brand-color-form";
 import { OrganizationForm } from "@/components/organization/organization-form";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireOrg } from "@/lib/org";
@@ -11,7 +12,7 @@ export default async function OrganizationSettingsPage() {
   const editable = can(role, "manageOrganization");
 
   return (
-    <div className="grid max-w-2xl gap-6">
+    <div className="grid max-w-3xl gap-6">
       <h1 className="text-2xl font-semibold">Company settings</h1>
       <Card>
         <CardHeader>
@@ -32,6 +33,18 @@ export default async function OrganizationSettingsPage() {
               assetTagPrefix: organization.asset_tag_prefix,
             }}
           />
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Login &amp; landing page colour</CardTitle>
+          <CardDescription>
+            The colour of the fractal glass design that everyone sees before logging in.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <BrandColorForm key={organization.brand_color} defaultColor={organization.brand_color} readOnly={!editable} />
         </CardContent>
       </Card>
     </div>

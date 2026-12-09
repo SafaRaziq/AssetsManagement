@@ -17,8 +17,15 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   const { organization, role } = await requireOrg();
 
   const supabase = await createClient();
-  const { data: profile } = await supabase
-    .from("profiles").select("full_name, email").eq("id", user.id).single();
+  const canManageMembers = can(role, "manageMembers");
+  const [{ data: profile }, { count: pendingAccessRequests }] = await Promise.all([
+    supabase.from("profiles").select("full_name, email").eq("id", user.id).single(),
+    // Number shown next to "Users & members". head: true = count only, no rows.
+    canManageMembers
+      ? supabase.from("access_requests").select("id", { count: "exact", head: true })
+          .eq("organization_id", organization.id).eq("status", "pending")
+      : Promise.resolve({ count: 0 }),
+  ]);
 
   // Remembered sidebar state (set by the hamburger button).
   const cookieStore = await cookies();
@@ -28,7 +35,8 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
     <AppShell
       appName={APP_NAME}
       defaultCollapsed={collapsed}
-      canManageMembers={can(role, "manageMembers")}
+      canManageMembers={canManageMembers}
+      pendingAccessRequests={pendingAccessRequests ?? 0}
       canManageMasterData={can(role, "manageMasterData")}
       canViewAllAssets={can(role, "viewAllAssets")}
       canManageAssets={can(role, "manageAssets")}

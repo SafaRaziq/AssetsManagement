@@ -48,35 +48,12 @@ export async function login(_prev: FormState, formData: FormData): Promise<FormS
   redirect(safeNextPath(values.next));
 }
 
-/**
- * Sign-up is open in only two cases:
- * 1. The company is not set up yet: the first person creates the Administrator account.
- * 2. The person has a valid invitation for exactly this e-mail address.
- * Everyone else is added by an Administrator ("Add user" on Users & members).
- */
-async function signUpAllowed(email: string, next: string): Promise<boolean> {
-  const company = await getCompanyInfo();
-  if (!company.isSetUp) return true;
-  const token = next.match(/^\/invite\/([^/?#]+)$/)?.[1];
-  if (!token) return false;
-  const supabase = await createClient();
-  const { data } = await supabase.rpc("get_invitation", { p_token: token });
-  const invite = data?.[0];
-  return invite?.status === "pending" && invite.email === email.toLowerCase();
-}
-
 export async function signUp(_prev: FormState, formData: FormData): Promise<FormState> {
   const values = formValues(formData);
   const parsed = signUpSchema.safeParse(values);
   if (!parsed.success) return zodErrorState(parsed.error, values);
 
   const next = safeNextPath(values.next);
-  if (!(await signUpAllowed(parsed.data.email, next))) {
-    return {
-      error: "Accounts are created by your administrator. Ask them to add you or to send you an invitation.",
-      values: { fullName: values.fullName, email: values.email },
-    };
-  }
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signUp({
     email: parsed.data.email,
@@ -101,8 +78,26 @@ export async function signUp(_prev: FormState, formData: FormData): Promise<Form
     };
   }
 
+  // Self sign-up (company already set up, no invitation): ask for access right away.
+  // The account sees NO company data until an Administrator approves it; /setup
+  // shows "Waiting for approval" meanwhile. (Invited users accept their invitation
+  // instead; the very first user sets up the company on /setup.)
+  const company = await getCompanyInfo();
+  if (company.isSetUp && !next.startsWith("/invite/")) {
+    await supabase.rpc("request_access");
+    revalidatePath("/", "layout");
+    redirect("/setup");
+  }
+
   revalidatePath("/", "layout");
   redirect(next);
+}
+
+/** "Request access" button on /setup, for accounts that have no request yet. */
+export async function requestAccess(): Promise<void> {
+  const supabase = await createClient();
+  await supabase.rpc("request_access");
+  revalidatePath("/setup");
 }
 
 export async function logout(formData?: FormData) {
