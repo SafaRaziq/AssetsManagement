@@ -67,7 +67,22 @@ export const SECTIONS: { value: AssetSection; slug: string; label: string }[] = 
   { value: "office_equipment", slug: "office-equipment", label: "Office equipment" },
 ];
 
-export const SECTION_LABELS = Object.fromEntries(SECTIONS.map((s) => [s.value, s.label])) as Record<AssetSection, string>;
+/**
+ * Example text (placeholders) for the asset form, per section, so a car never
+ * shows "Dell Latitude". `none` is used before a category is chosen.
+ * To change a hint, edit the text here: the form in
+ * components/assets/asset-form.tsx reads it from this table.
+ */
+export const SECTION_HINTS: Record<AssetSection | "none", { name: string; serial: string; supplier: string }> = {
+  none:             { name: "Choose a category first",          serial: "Serial number",         supplier: "Supplier name" },
+  it:               { name: "e.g. Dell Latitude 5440",          serial: "e.g. 5CD1234XYZ",       supplier: "e.g. ABC Computer Sdn Bhd" },
+  vehicle:          { name: "e.g. Toyota Hilux 2.4 (WXY 1234)", serial: "e.g. chassis no. MR0FB8CD...", supplier: "e.g. UMW Toyota Motor" },
+  machinery:        { name: "e.g. Diesel generator 50 kVA",     serial: "e.g. GEN-2024-00871",   supplier: "e.g. XYZ Engineering Sdn Bhd" },
+  furniture:        { name: "e.g. Office desk 1.5 m (oak)",     serial: "Usually none",          supplier: "e.g. Office Furniture Sdn Bhd" },
+  office_equipment: { name: "e.g. Canon imageRUNNER 2630",      serial: "e.g. XLM12345",         supplier: "e.g. Office Solutions Sdn Bhd" },
+};
+
+export const SECTION_LABELS =Object.fromEntries(SECTIONS.map((s) => [s.value, s.label])) as Record<AssetSection, string>;
 
 /** "vehicles" -> the vehicle section, or undefined for an unknown slug. */
 export function sectionBySlug(slug: string) {

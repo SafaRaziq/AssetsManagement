@@ -9,7 +9,7 @@ import { CheckboxField, SelectField, TextAreaField, TextField, selectClass } fro
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
-import { EDITABLE_STATUSES, STATUS_LABELS, type AssetSection, type AssetStatus } from "@/lib/assets";
+import { EDITABLE_STATUSES, SECTION_HINTS, STATUS_LABELS, type AssetSection, type AssetStatus } from "@/lib/assets";
 import type { Json, Tables } from "@/lib/types";
 
 export type FieldDefinition = Pick<
@@ -63,6 +63,8 @@ export function AssetForm({
   const section = categories.find((c) => c.value === categoryId)?.section;
   const sectionBrands = brands.filter((b) => (section && b.sections.includes(section)) || b.value === asset?.brand_id);
   const brandFits = !brandId || sectionBrands.some((b) => b.value === brandId);
+  // Placeholder examples that fit the chosen category's section (table in lib/assets.ts).
+  const hints = SECTION_HINTS[section ?? "none"];
 
   const saved = (asset?.custom_fields ?? {}) as Record<string, Json>;
   const categoryFields = fields.filter((f) => f.category_id === categoryId);
@@ -85,7 +87,7 @@ export function AssetForm({
         </CardHeader>
         <CardContent className="grid gap-4 sm:grid-cols-2">
           <TextField name="name" label="Name" state={state} required defaultValue={asset?.name}
-            placeholder="e.g. Dell Latitude 5440" className="sm:col-span-2" />
+            placeholder={hints.name} className="sm:col-span-2" />
 
           <div className="grid gap-2">
             <Label htmlFor="f-categoryId">Category</Label>
@@ -146,7 +148,8 @@ export function AssetForm({
             disabled={!brandId}
             options={[{ value: "", label: brandId ? "— None —" : "— Choose a brand first —" },
               ...brandModels.map((m) => ({ value: m.value, label: m.label }))]} />
-          <TextField name="serialNumber" label="Serial number" state={state} defaultValue={asset?.serial_number ?? ""} />
+          <TextField name="serialNumber" label="Serial number" state={state} defaultValue={asset?.serial_number ?? ""}
+            placeholder={hints.serial} />
           <TextField name="oldTag" label="Old / company tag (optional)" state={state} defaultValue={asset?.old_tag ?? ""}
             placeholder="e.g. ISB/FA/CP/2026/004-1" hint="Your own or previous tag. Searchable; may repeat." />
         </CardContent>
@@ -178,7 +181,8 @@ export function AssetForm({
             defaultValue={asset?.purchase_date ?? ""} />
           <TextField name="purchaseCost" label={`Purchase cost (${currency})`} type="number" step="0.01" min="0"
             state={state} defaultValue={asset?.purchase_cost ?? ""} />
-          <TextField name="supplier" label="Supplier" state={state} defaultValue={asset?.supplier ?? ""} />
+          <TextField name="supplier" label="Supplier" state={state} defaultValue={asset?.supplier ?? ""}
+            placeholder={hints.supplier} />
           <TextField name="warrantyExpiry" label="Warranty expiry" type="date" state={state}
             defaultValue={asset?.warranty_expiry ?? ""} />
         </CardContent>
