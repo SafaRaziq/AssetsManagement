@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { AlertCircle, ArrowLeft, ArrowRightLeft, ImageOff, Pencil, Wrench } from "lucide-react";
+import { AlertCircle, ArrowRightLeft, CircleCheck, ImageOff, Pencil, Printer, QrCode, ScanBarcode, Wrench } from "lucide-react";
 import { deleteAsset } from "@/app/(app)/assets/actions";
+import { BackLink } from "@/components/app/back-link";
 import { MovementHistory } from "@/components/assets/movement-history";
 import { MaintenanceTable } from "@/components/maintenance/maintenance-table";
 import { StatusBadge } from "@/components/assets/status-badge";
@@ -10,7 +11,8 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { signedPhotoUrls } from "@/lib/asset-pages";
-import { SECTIONS, formatDate, formatMoney, isExpired } from "@/lib/assets";
+import { SECTIONS } from "@/lib/assets";
+import { formatDate, formatDateTime, formatMoney, isExpired } from "@/lib/format";
 import { buildLocationTree } from "@/lib/locations";
 import { requireOrg } from "@/lib/org";
 import { can } from "@/lib/permissions";
@@ -66,6 +68,8 @@ export default async function AssetDetailPage({ params, searchParams }: PageProp
   const money = (n: number | null) => formatMoney(n, organization.currency);
   const isManager = can(role, "manageAssets");
   const seesAll = can(role, "viewAllAssets");
+  /** Print page for this asset's sticker (QR label or serial number barcode). */
+  const labelHref = (type: "qr" | "serial") => `/print/labels?ids=${asset.id}&type=${type}`;
 
   // Custom field values as "label: value" rows, in the category's field order.
   const values = (asset.custom_fields ?? {}) as Record<string, Json>;
@@ -81,11 +85,22 @@ export default async function AssetDetailPage({ params, searchParams }: PageProp
 
   return (
     <div className="grid max-w-5xl gap-6">
-      <Link href={seesAll && section ? `/assets/section/${section.slug}` : "/assets"}
-        className="flex w-fit items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
-        <ArrowLeft className="size-4" /> {seesAll && section ? section.label : seesAll ? "All assets" : "My assets"}
-      </Link>
+      <BackLink href={seesAll && section ? `/assets/section/${section.slug}` : "/assets"}>{seesAll && section ? section.label : seesAll ? "All assets" : "My assets"}</BackLink>
 
+      {notice === "created" && isManager && (
+        <Alert>
+          <CircleCheck />
+          <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
+            <span>Asset saved as <b className="font-mono">{asset.asset_tag}</b>. Stick a label on it now?</span>
+            <span className="flex gap-2">
+              <Button size="sm" asChild><Link href={labelHref("qr")}><QrCode /> Print QR label</Link></Button>
+              <Button size="sm" variant="outline" asChild>
+                <Link href={labelHref("serial")}><ScanBarcode /> Print serial sticker</Link>
+              </Button>
+            </span>
+          </AlertDescription>
+        </Alert>
+      )}
       {notice === "assign-failed" && (
         <Alert variant="destructive">
           <AlertCircle />
@@ -117,6 +132,9 @@ export default async function AssetDetailPage({ params, searchParams }: PageProp
             <Button variant="outline" asChild>
               <Link href={`/assets/section/${section.slug}/relocate?asset=${asset.id}`}><ArrowRightLeft /> Relocate</Link>
             </Button>
+          )}
+          {isManager && (
+            <Button variant="outline" asChild><Link href={labelHref("qr")}><Printer /> Print label</Link></Button>
           )}
           {isManager && (
             <Button asChild><Link href={`/assets/${asset.id}/edit`}><Pencil /> Edit</Link></Button>
@@ -204,9 +222,9 @@ export default async function AssetDetailPage({ params, searchParams }: PageProp
           )}
 
           <p className="text-xs text-muted-foreground">
-            Created {new Date(asset.created_at).toLocaleString("en-GB")}
+            Created {formatDateTime(asset.created_at)}
             {asset.creator?.full_name && ` by ${asset.creator.full_name}`} · Last changed{" "}
-            {new Date(asset.updated_at).toLocaleString("en-GB")}
+            {formatDateTime(asset.updated_at)}
             {asset.editor?.full_name && ` by ${asset.editor.full_name}`}
           </p>
         </div>

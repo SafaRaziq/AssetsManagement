@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireUser } from "@/lib/auth";
 import { APP_NAME } from "@/lib/config";
+import { formatDate } from "@/lib/format";
 import { getCompanyInfo, getCurrentOrg } from "@/lib/org";
 import { createClient } from "@/lib/supabase/server";
 
@@ -66,7 +67,7 @@ export default async function SetupPage() {
     pending: {
       icon: Hourglass, title: "Waiting for approval",
       text: <>Your account <b>{user.email}</b> was sent to the administrators of {companyName}
-        {request && <> on {new Date(request.created_at).toLocaleDateString()}</>}. Once they approve it and
+        {request && <> on {formatDate(request.created_at)}</>}. Once they approve it and
         choose your role, you get access. Check back later.</>,
     },
     rejected: {

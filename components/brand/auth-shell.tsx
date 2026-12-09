@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { Boxes, ClipboardList, ShieldCheck, Wrench } from "lucide-react";
+import { ClipboardList, ShieldCheck, Wrench } from "lucide-react";
+import { BrandMark } from "@/components/brand/brand-mark";
 import { FractalGlass } from "@/components/brand/fractal-glass";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { brandStyle } from "@/lib/brand-color";
@@ -15,7 +16,7 @@ export function AuthShell({ companyName, color, children }: {
   children: React.ReactNode;
 }) {
   return (
-    <main style={brandStyle(color)} className="relative isolate flex flex-1 items-center justify-center p-6">
+    <main style={brandStyle(color)} className="brand-scope relative isolate flex flex-1 items-center justify-center p-6">
       <FractalGlass fixed />
       <div className="absolute top-4 right-4"><ThemeToggle /></div>
 
@@ -23,9 +24,7 @@ export function AuthShell({ companyName, color, children }: {
         {/* Left: welcome text (hidden on small screens, where the card is enough). */}
         <div className="hidden lg:block">
           <Link href="/" className="inline-flex items-center gap-3 text-2xl font-semibold">
-            <span className="flex size-10 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-lg">
-              <Boxes className="size-5" />
-            </span>
+            <BrandMark large />
             {companyName}
           </Link>
           <h1 className="mt-8 max-w-md text-4xl font-bold tracking-tight text-balance">
@@ -47,9 +46,7 @@ export function AuthShell({ companyName, color, children }: {
         {/* Right: the form. On small screens the company name sits above it. */}
         <div className="mx-auto grid w-full max-w-md gap-6">
           <Link href="/" className="flex items-center justify-center gap-2 text-xl font-semibold lg:hidden">
-            <span className="flex size-8 items-center justify-center rounded-md bg-primary text-primary-foreground">
-              <Boxes className="size-4" />
-            </span>
+            <BrandMark />
             {companyName}
           </Link>
           {/* Cards inside get the frosted look through the [&_...] selector below. */}

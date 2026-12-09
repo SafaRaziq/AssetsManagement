@@ -1,8 +1,12 @@
 # AssetHub
 
-Multi-tenant company asset management system (final-year capstone).
-Any company can sign up, create its own private organization and manage its assets.
-The product name is set in `lib/config.ts`.
+Company asset management system for ONE company (final-year capstone): register every
+asset, assign and relocate it, record maintenance, print QR / serial-number labels and see
+it all on a dashboard. The product name is set in `lib/config.ts`; the company name comes
+from the database (set up once on `/setup`).
+
+**New to the code?** Read [docs/MAINTENANCE.md](docs/MAINTENANCE.md): where everything is
+and step-by-step recipes for the most common changes.
 
 **Stack:** Next.js 16 (App Router, TypeScript) · Tailwind CSS + shadcn/ui · Supabase
 (PostgreSQL, Auth, Storage, Row Level Security) · Zod.
@@ -42,19 +46,21 @@ npm run dev                 # http://localhost:3000
 
 `npm run db:reset` loads demo users from `supabase/seed.sql`. Password for all: `Password123!`
 
-| E-mail | Role | Organization |
-|---|---|---|
-| owner@example.com | Owner | Demo Corporation |
-| **admin@example.com** | **Admin** | Demo Corporation |
-| manager@example.com | Asset Manager | Demo Corporation |
-| staff@example.com | Staff | Demo Corporation |
-| other@example.com | Owner | Northwind Logistics |
+| E-mail | Role |
+|---|---|
+| owner@example.com | Administrator (Owner) |
+| **admin@example.com** | **Administrator** |
+| manager@example.com | ICT Officer |
+| staff@example.com | Staff |
+
+On the **cloud** database, `npm run db:demo` loads demo employees, assets and the logins
+ict.officer@, management@, auditor@, staff@ and staff2@example.com (same password).
 
 1. Start the app (`npm run dev`) and open http://localhost:3000.
 2. Click **Log in** (top right of the landing page).
 3. Enter `admin@example.com` / `Password123!` (or `owner@example.com` for full control).
 4. You land on the dashboard. Admin tools are under **Settings → Users & members** and
-   **Settings → Organization**.
+   **Settings → Company**.
 
 > These demo accounts exist only where the seed file was loaded (your local database).
 > They are not created on Supabase cloud by `npm run db:push`. Never use them in production.
@@ -66,27 +72,30 @@ npm run admin:create -- <email> <password> "Your Company Name"
 ```
 
 This creates the user with the e-mail already confirmed (no confirmation e-mail needed) and
-an organization where that user is the **Owner** (the highest admin role). If the user
-already exists, its password is reset. It needs `SUPABASE_SECRET_KEY` in `.env.local`.
+sets up the company with that user as **Owner** (the highest admin role). This only works
+while the company is not set up yet; afterwards add people under Users & members. If the
+user already exists, its password is reset. It needs `SUPABASE_SECRET_KEY` in `.env.local`.
 The password is typed only in your terminal, never stored in the repository.
 
 ### Option C: sign up in the app (cloud or local)
 
-There is no single "super admin" for the whole system: every company manages itself.
+1. Open the app and click **Set up your company** (only shown on a brand-new installation).
+2. Create your account, confirm your e-mail if Supabase asks you to, and set up the company.
+   You automatically become its **Owner** (highest role).
+3. After that, colleagues join in one of three ways:
+   - **Add a user** (Settings → Users & members): you create their login and first password.
+   - **Invite by link**: they open the link, sign up or log in, and get the role you chose.
+   - **Sign up themselves** on the login page: they see "Waiting for approval" until an
+     Administrator approves them under **Users & members → Access requests** and picks a role.
 
-1. Open the app and click **Get started** to sign up with your own e-mail and password.
-2. Confirm your e-mail if Supabase asks you to.
-3. Create your organization. You automatically become its **Owner** (highest role).
-4. To add another admin: **Settings → Users & members → Add a user** (you set their first
-   password) or **Invite by link**, enter their e-mail and choose
-   the role **Admin**. They open the invite link, sign up or log in, and join as Admin.
-
-| Role | Can do |
+| Role (shown as) | Can do |
 |---|---|
-| Owner | Full control, including deleting the organization and managing owners |
-| Admin | Manage settings, members (invite Admins, Asset Managers, Staff) and all assets |
-| Asset Manager | Manage master data, assets, assignments and maintenance |
-| Staff | View assets assigned to them and submit requests |
+| Administrator (Owner) | Everything, including managing other Owners |
+| Administrator | Company settings, users and access requests, all assets and master data |
+| ICT Officer | Master data, assets, relocation, maintenance, label printing |
+| Staff | See their own staff record and the assets assigned to them |
+| Management / Viewer | Read-only: dashboard, all assets, reports |
+| Auditor | Read-only, plus relocation history |
 
 ## Managing users and your own account
 
@@ -94,10 +103,11 @@ There is no single "super admin" for the whole system: every company manages its
   your name and password. Changing the password asks for the current one first.
 - **Owner / Admin:** *Settings → Users & members*
   - **Add a user:** creates their login straight away with a first password you choose.
-  - **Edit:** change name, job title or set a new password. Name and password can only be
-    changed for users who belong to no other organization (their account is shared by all
-    their organizations); role, job title, suspend and remove always work.
-  - **Remove:** takes the user out of your organization (they lose access immediately).
+  - **Edit:** change name, job title, role or set a new password; suspend or remove.
+  - **Remove:** takes the user out of the company (they lose access immediately).
+  - **Access requests:** approve (with a role) or reject people who signed up themselves.
+- **Owner / Admin:** *Settings → Company*: company name, currency, asset tag prefix and the
+  **colour** of the login / landing page design (also used for buttons inside the app).
 - **Look & feel:** the sun/moon button (top right) switches light/dark mode; the ☰ button
   (top left) minimizes or expands the sidebar (on phones it opens the menu).
 
@@ -116,6 +126,7 @@ There is no single "super admin" for the whole system: every company manages its
 
 ## Documentation
 
+- `docs/MAINTENANCE.md` — **start here**: project map, how a page works, recipes for changes
 - `docs/DATABASE_DESIGN.md` — tables, roles, RLS policies
 - `docs/ERD.md` / `docs/ERD.png` — entity relationship diagram
 - `docs/phases/` — what each phase built and how the data flows

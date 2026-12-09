@@ -44,7 +44,9 @@ export default async function OrganizationSettingsPage() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <BrandColorForm key={organization.brand_color} defaultColor={organization.brand_color} readOnly={!editable} />
+          {/* No key here: after saving, the page reloads with the new colour, and a changing key
+              would rebuild the form and hide the "Colour saved" message. */}
+          <BrandColorForm defaultColor={organization.brand_color} readOnly={!editable} />
         </CardContent>
       </Card>
     </div>

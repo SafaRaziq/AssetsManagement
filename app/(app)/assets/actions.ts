@@ -173,6 +173,8 @@ export async function saveAsset(_prev: FormState, formData: FormData): Promise<F
 
   // --- 7. done ---------------------------------------------------------------
   revalidatePath("/assets", "layout");
+  // A brand-new asset that saved without problems: the page offers to print its label.
+  if (!d.id && !notice) notice = "?notice=created";
   redirect(`/assets/${assetId}${notice}`);
 }
 

@@ -6,12 +6,13 @@
  * with brandStyle(color) from lib/brand-color.ts. That parent also needs
  * "relative isolate", so this layer (z-index -10) sits behind its content.
  *
- * fixed: stay in place while the page scrolls (landing page) instead of
- * covering only the parent box.
+ * fixed: stay in place while the page scrolls instead of covering only the parent box.
+ * quiet: faint and still, for behind the pages INSIDE the app.
  */
-export function FractalGlass({ fixed = false }: { fixed?: boolean }) {
+export function FractalGlass({ fixed = false, quiet = false }: { fixed?: boolean; quiet?: boolean }) {
   return (
-    <div aria-hidden className="fractal-glass" style={fixed ? { position: "fixed" } : undefined}>
+    <div aria-hidden className={quiet ? "fractal-glass fractal-glass--quiet" : "fractal-glass"}
+      style={fixed ? { position: "fixed" } : undefined}>
       <div className="fractal-glass__light" />
       <div className="fractal-glass__refract" />
       <div className="fractal-glass__flutes" />

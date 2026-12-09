@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Boxes } from "lucide-react";
+import { BrandMark } from "@/components/brand/brand-mark";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { Button } from "@/components/ui/button";
 
@@ -13,9 +13,7 @@ export function LandingHeader({ companyName, isSetUp }: { companyName: string; i
     <header className="sticky top-4 z-40 px-4">
       <div className="glass-panel mx-auto flex h-14 max-w-6xl items-center justify-between rounded-2xl px-4">
         <Link href="/" className="flex items-center gap-2 text-lg font-semibold">
-          <span className="flex size-8 items-center justify-center rounded-md bg-primary text-primary-foreground">
-            <Boxes className="size-4" />
-          </span>
+          <BrandMark />
           {companyName}
         </Link>
         <div className="flex items-center gap-2">

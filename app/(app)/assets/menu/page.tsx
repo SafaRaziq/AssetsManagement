@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { ArrowRight, Armchair, Car, Factory, Laptop, Package, Printer, type LucideIcon } from "lucide-react";
+import { ArrowRight, Package } from "lucide-react";
 import { TiltCard } from "@/components/assets/tilt-card";
 import { SECTIONS, type AssetSection } from "@/lib/assets";
 import { requireOrg } from "@/lib/org";
@@ -18,32 +18,10 @@ export const metadata = { title: "Asset menu" };
  * small client component components/assets/tilt-card.tsx.
  */
 
-/** Look of each card: icon, short description and colours (full class names, so Tailwind finds them). */
-const LOOK: Record<AssetSection | "all", { icon: LucideIcon; text: string; tint: string; tile: string }> = {
-  all: {
-    icon: Package, text: "Everything the company owns, in one list.",
-    tint: "from-blue-500/15", tile: "bg-blue-600 text-white dark:bg-blue-500",
-  },
-  it: {
-    icon: Laptop, text: "Laptops, desktops, monitors, network devices.",
-    tint: "from-sky-500/15", tile: "bg-sky-600 text-white dark:bg-sky-500",
-  },
-  vehicle: {
-    icon: Car, text: "Cars, vans and lorries, with plate and road tax.",
-    tint: "from-orange-500/15", tile: "bg-orange-600 text-white dark:bg-orange-500",
-  },
-  machinery: {
-    icon: Factory, text: "Generators, compressors and site equipment.",
-    tint: "from-amber-500/15", tile: "bg-amber-600 text-white dark:bg-amber-500",
-  },
-  furniture: {
-    icon: Armchair, text: "Desks, chairs, cabinets and meeting room sets.",
-    tint: "from-emerald-500/15", tile: "bg-emerald-600 text-white dark:bg-emerald-500",
-  },
-  office_equipment: {
-    icon: Printer, text: "Printers, copiers, projectors and phones.",
-    tint: "from-violet-500/15", tile: "bg-violet-600 text-white dark:bg-violet-500",
-  },
+/** Look of the "All assets" card; the section cards take theirs from SECTIONS (lib/assets.ts). */
+const ALL_ASSETS = {
+  icon: Package, description: "Everything the company owns, in one list.",
+  tint: "from-blue-500/15", tile: "bg-blue-600 text-white dark:bg-blue-500",
 };
 
 export default async function AssetMenuPage() {
@@ -67,8 +45,8 @@ export default async function AssetMenuPage() {
   };
 
   const cards = [
-    { key: "all" as const, href: "/assets", label: "All assets", ...countOf() },
-    ...SECTIONS.map((s) => ({ key: s.value, href: `/assets/section/${s.slug}`, label: s.label, ...countOf(s.value) })),
+    { key: "all", href: "/assets", label: "All assets", ...ALL_ASSETS, ...countOf() },
+    ...SECTIONS.map((s) => ({ ...s, key: s.value, href: `/assets/section/${s.slug}`, ...countOf(s.value) })),
   ];
 
   return (
@@ -80,20 +58,19 @@ export default async function AssetMenuPage() {
 
       <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
         {cards.map((card) => {
-          const look = LOOK[card.key];
-          const Icon = look.icon;
+          const Icon = card.icon;
           return (
             <TiltCard key={card.key} href={card.href} label={`Open ${card.label}`}
-              className={cn("bg-linear-to-br to-transparent", look.tint)}>
+              className={cn("bg-linear-to-br to-transparent", card.tint)}>
               <div className="flex min-h-48 flex-col gap-4">
                 {/* translateZ lifts these layers above the card: that is the 3D depth. */}
                 <span className={cn("flex size-12 items-center justify-center rounded-xl shadow-md",
-                  "[transform:translateZ(40px)]", look.tile)}>
+                  "[transform:translateZ(40px)]", card.tile)}>
                   <Icon className="size-6" />
                 </span>
                 <div className="[transform:translateZ(25px)]">
                   <h2 className="text-lg font-semibold">{card.label}</h2>
-                  <p className="text-sm text-muted-foreground">{look.text}</p>
+                  <p className="text-sm text-muted-foreground">{card.description}</p>
                 </div>
                 <div className="mt-auto flex items-end justify-between [transform:translateZ(30px)]">
                   <div>

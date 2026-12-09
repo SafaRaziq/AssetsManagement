@@ -1,3 +1,4 @@
+import { Armchair, Car, Factory, Laptop, Printer, type LucideIcon } from "lucide-react";
 import type { Enums } from "@/lib/types";
 
 /**
@@ -35,61 +36,83 @@ export const PHOTO_MAX_BYTES = 5 * 1024 * 1024;
 /** Number of assets per page in the list. */
 export const PAGE_SIZE = 20;
 
-/** 4200 + "MYR" -> "MYR 4,200.00" */
-export function formatMoney(amount: number | null, currency: string): string {
-  if (amount === null) return "—";
-  return new Intl.NumberFormat("en-MY", { style: "currency", currency }).format(amount);
-}
-
-/** "2027-03-01" -> "1 Mar 2027" (dates are stored without a time zone). */
-export function formatDate(date: string | null): string {
-  if (!date) return "—";
-  return new Date(`${date}T00:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
-}
-
-/** True when a warranty date is in the past. */
-export function isExpired(date: string | null): boolean {
-  return Boolean(date) && new Date(`${date}T23:59:59`) < new Date();
-}
-
 /* ------------------------------------------------------------------ */
 /* Sections: every category belongs to one (see the migration          */
 /* 20261207110000_sections_brands_employees.sql). The menu shows one   */
 /* list per section, at /assets/section/<slug>.                        */
+/*                                                                     */
+/* SECTIONS is the ONE place that describes a section: its name, URL,  */
+/* icon, colours, description and the example texts of the asset      */
+/* form. The sidebar, Asset menu, Brands page, landing page and asset  */
+/* form all read from it. (Adding a section also needs a migration     */
+/* that adds the value to the asset_section enum.)                     */
 /* ------------------------------------------------------------------ */
 export type AssetSection = Enums<"asset_section">;
 
-export const SECTIONS: { value: AssetSection; slug: string; label: string }[] = [
-  { value: "it", slug: "it", label: "IT assets" },
-  { value: "vehicle", slug: "vehicles", label: "Company vehicles" },
-  { value: "machinery", slug: "machinery", label: "Machinery" },
-  { value: "furniture", slug: "furniture", label: "Furniture" },
-  { value: "office_equipment", slug: "office-equipment", label: "Office equipment" },
-];
+/** Example texts (placeholders) for the asset form's Name, Serial number and Supplier. */
+type FormHints = { name: string; serial: string; supplier: string };
 
-/**
- * Example text (placeholders) for the asset form, per section, so a car never
- * shows "Dell Latitude". `none` is used before a category is chosen.
- * To change a hint, edit the text here: the form in
- * components/assets/asset-form.tsx reads it from this table.
- */
-export const SECTION_HINTS: Record<AssetSection | "none", { name: string; serial: string; supplier: string }> = {
-  none:             { name: "Choose a category first",          serial: "Serial number",         supplier: "Supplier name" },
-  it:               { name: "e.g. Dell Latitude 5440",          serial: "e.g. 5CD1234XYZ",       supplier: "e.g. ABC Computer Sdn Bhd" },
-  vehicle:          { name: "e.g. Toyota Hilux 2.4 (WXY 1234)", serial: "e.g. chassis no. MR0FB8CD...", supplier: "e.g. UMW Toyota Motor" },
-  machinery:        { name: "e.g. Diesel generator 50 kVA",     serial: "e.g. GEN-2024-00871",   supplier: "e.g. XYZ Engineering Sdn Bhd" },
-  furniture:        { name: "e.g. Office desk 1.5 m (oak)",     serial: "Usually none",          supplier: "e.g. Office Furniture Sdn Bhd" },
-  office_equipment: { name: "e.g. Canon imageRUNNER 2630",      serial: "e.g. XLM12345",         supplier: "e.g. Office Solutions Sdn Bhd" },
+export type SectionInfo = {
+  value: AssetSection;
+  /** Part of the URL: /assets/section/<slug> */
+  slug: string;
+  label: string;
+  icon: LucideIcon;
+  description: string;
+  /** Coloured icon square. Full Tailwind class names, so Tailwind finds them. */
+  tile: string;
+  /** Soft colour wash for the Asset menu card. */
+  tint: string;
+  hints: FormHints;
 };
 
-export const SECTION_LABELS =Object.fromEntries(SECTIONS.map((s) => [s.value, s.label])) as Record<AssetSection, string>;
+export const SECTIONS: SectionInfo[] = [
+  {
+    value: "it", slug: "it", label: "IT assets", icon: Laptop,
+    description: "Laptops, desktops, monitors, network devices.",
+    tile: "bg-sky-600 text-white dark:bg-sky-500", tint: "from-sky-500/15",
+    hints: { name: "e.g. Dell Latitude 5440", serial: "e.g. 5CD1234XYZ", supplier: "e.g. ABC Computer Sdn Bhd" },
+  },
+  {
+    value: "vehicle", slug: "vehicles", label: "Company vehicles", icon: Car,
+    description: "Cars, vans and lorries, with plate and road tax.",
+    tile: "bg-orange-600 text-white dark:bg-orange-500", tint: "from-orange-500/15",
+    hints: { name: "e.g. Toyota Hilux 2.4 (WXY 1234)", serial: "e.g. chassis no. MR0FB8CD...", supplier: "e.g. UMW Toyota Motor" },
+  },
+  {
+    value: "machinery", slug: "machinery", label: "Machinery", icon: Factory,
+    description: "Generators, compressors and site equipment.",
+    tile: "bg-amber-600 text-white dark:bg-amber-500", tint: "from-amber-500/15",
+    hints: { name: "e.g. Diesel generator 50 kVA", serial: "e.g. GEN-2024-00871", supplier: "e.g. XYZ Engineering Sdn Bhd" },
+  },
+  {
+    value: "furniture", slug: "furniture", label: "Furniture", icon: Armchair,
+    description: "Desks, chairs, cabinets and meeting room sets.",
+    tile: "bg-emerald-600 text-white dark:bg-emerald-500", tint: "from-emerald-500/15",
+    hints: { name: "e.g. Office desk 1.5 m (oak)", serial: "Usually none", supplier: "e.g. Office Furniture Sdn Bhd" },
+  },
+  {
+    value: "office_equipment", slug: "office-equipment", label: "Office equipment", icon: Printer,
+    description: "Printers, copiers, projectors and phones.",
+    tile: "bg-violet-600 text-white dark:bg-violet-500", tint: "from-violet-500/15",
+    hints: { name: "e.g. Canon imageRUNNER 2630", serial: "e.g. XLM12345", supplier: "e.g. Office Solutions Sdn Bhd" },
+  },
+];
+
+/** Asset form hints before a category (and so a section) is chosen. */
+export const NO_SECTION_HINTS: FormHints = {
+  name: "Choose a category first", serial: "Serial number", supplier: "Supplier name",
+};
+
+export const SECTION_LABELS = Object.fromEntries(SECTIONS.map((s) => [s.value, s.label])) as Record<AssetSection, string>;
+
+/** "vehicle" -> everything about the vehicle section. */
+export function sectionInfo(value: AssetSection): SectionInfo {
+  return SECTIONS.find((s) => s.value === value)!;
+}
 
 /** "vehicles" -> the vehicle section, or undefined for an unknown slug. */
 export function sectionBySlug(slug: string) {
   return SECTIONS.find((s) => s.slug === slug);
 }
 
-/** The vehicle section -> "vehicles" (for links). */
-export function sectionSlug(value: AssetSection): string {
-  return SECTIONS.find((s) => s.value === value)!.slug;
-}

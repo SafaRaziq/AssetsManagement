@@ -1,6 +1,5 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
+import { BackLink } from "@/components/app/back-link";
 import { AssetForm } from "@/components/assets/asset-form";
 import { loadAssetFormOptions, requireAssetManager, signedPhotoUrls } from "@/lib/asset-pages";
 import { createClient } from "@/lib/supabase/server";
@@ -31,9 +30,7 @@ export default async function EditAssetPage({ params }: PageProps<"/assets/[id]/
 
   return (
     <div className="grid max-w-4xl gap-6">
-      <Link href={`/assets/${asset.id}`} className="flex w-fit items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
-        <ArrowLeft className="size-4" /> Back to asset
-      </Link>
+      <BackLink href={`/assets/${asset.id}`}>Back to asset</BackLink>
       <div>
         <h1 className="text-2xl font-semibold">Edit {asset.name}</h1>
         <p className="font-mono text-sm text-muted-foreground">{asset.asset_tag}</p>

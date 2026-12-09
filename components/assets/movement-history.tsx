@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { formatDate } from "@/lib/assets";
+import { formatDate } from "@/lib/format";
 
 /** One row of asset_movements, with names already joined in. */
 export type Movement = {

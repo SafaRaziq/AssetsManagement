@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
-  Armchair, ArrowLeftRight, ArrowRight, Car, ChartColumn, ClipboardList, Factory, Laptop, Printer, QrCode, Wrench,
+  ArrowLeftRight, ArrowRight, Car, ChartColumn, ClipboardList, Laptop, Printer, QrCode, Wrench,
 } from "lucide-react";
 import { FractalGlass } from "@/components/brand/fractal-glass";
 import { Button } from "@/components/ui/button";
 import { LandingFooter } from "@/components/landing/landing-footer";
 import { LandingHeader } from "@/components/landing/landing-header";
+import { SECTIONS } from "@/lib/assets";
 import { getCurrentUser } from "@/lib/auth";
 import { brandStyle } from "@/lib/brand-color";
 import { APP_NAME } from "@/lib/config";
@@ -21,15 +22,6 @@ import { getCompanyInfo } from "@/lib/org";
  * Administrator picks in Company settings (see lib/brand-color.ts).
  * All texts are in the arrays below, so they are easy to edit.
  */
-
-// The five menu sections of the asset register (same as SECTIONS in lib/assets.ts).
-const assetTypes = [
-  { icon: Laptop, label: "IT assets" },
-  { icon: Car, label: "Company vehicles" },
-  { icon: Factory, label: "Machinery" },
-  { icon: Armchair, label: "Furniture" },
-  { icon: Printer, label: "Office equipment" },
-];
 
 const features = [
   {
@@ -68,7 +60,7 @@ export default async function Home() {
 
   return (
     // brandStyle sets the colour CSS variables; "isolate" keeps the glass layer behind the content.
-    <div style={brandStyle(company.brandColor)} className="relative isolate flex flex-1 flex-col">
+    <div style={brandStyle(company.brandColor)} className="brand-scope relative isolate flex flex-1 flex-col">
       <FractalGlass fixed />
       <LandingHeader companyName={companyName} isSetUp={company.isSetUp} />
 
@@ -131,9 +123,10 @@ export default async function Home() {
         {/* ---------- Asset sections strip ---------- */}
         <section className="px-6">
           <ul className="glass-panel mx-auto flex max-w-5xl flex-wrap justify-center gap-x-10 gap-y-4 rounded-2xl px-6 py-6">
-            {assetTypes.map((t) => (
-              <li key={t.label} className="flex items-center gap-2 text-sm font-medium">
-                <t.icon className="size-5 text-primary" /> {t.label}
+            {/* The asset sections, from SECTIONS in lib/assets.ts. */}
+            {SECTIONS.map((s) => (
+              <li key={s.value} className="flex items-center gap-2 text-sm font-medium">
+                <s.icon className="size-5 text-primary" /> {s.label}
               </li>
             ))}
           </ul>

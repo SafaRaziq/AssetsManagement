@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
+import { BackLink } from "@/components/app/back-link";
 import { AssetForm } from "@/components/assets/asset-form";
 import { Button } from "@/components/ui/button";
 import { loadAssetFormOptions, requireAssetManager } from "@/lib/asset-pages";
@@ -17,9 +17,7 @@ export default async function NewAssetPage({ searchParams }: PageProps<"/assets/
 
   return (
     <div className="grid max-w-4xl gap-6">
-      <Link href={back} className="flex w-fit items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
-        <ArrowLeft className="size-4" /> {section ? section.label : "All assets"}
-      </Link>
+      <BackLink href={back}>{section ? section.label : "All assets"}</BackLink>
       <div>
         <h1 className="text-2xl font-semibold">New asset</h1>
         <p className="text-muted-foreground">

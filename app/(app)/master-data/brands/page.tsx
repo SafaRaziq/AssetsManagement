@@ -1,24 +1,15 @@
-import { Armchair, Car, Factory, Laptop, Printer, Tags, type LucideIcon } from "lucide-react";
+import { Tags } from "lucide-react";
 import { deleteBrand, deleteModel } from "@/app/(app)/master-data/actions";
 import { BrandDialog, ModelDialog } from "@/components/master-data/brand-dialogs";
 import { DeleteButton } from "@/components/master-data/delete-button";
 import { FlipCard } from "@/components/master-data/flip-card";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
-import { SECTIONS, SECTION_LABELS, type AssetSection } from "@/lib/assets";
+import { SECTIONS, SECTION_LABELS } from "@/lib/assets";
 import { activeLabel, requireMasterDataAccess } from "@/lib/master-data";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata = { title: "Brands & models" };
-
-/** Icon and colour of each section heading (same colours as the Asset menu cards). */
-const LOOK: Record<AssetSection, { icon: LucideIcon; tile: string }> = {
-  it: { icon: Laptop, tile: "bg-sky-600 text-white dark:bg-sky-500" },
-  vehicle: { icon: Car, tile: "bg-orange-600 text-white dark:bg-orange-500" },
-  machinery: { icon: Factory, tile: "bg-amber-600 text-white dark:bg-amber-500" },
-  furniture: { icon: Armchair, tile: "bg-emerald-600 text-white dark:bg-emerald-500" },
-  office_equipment: { icon: Printer, tile: "bg-violet-600 text-white dark:bg-violet-500" },
-};
 
 /**
  * Brands, grouped by asset section (IT assets, Company vehicles, ...).
@@ -112,11 +103,11 @@ export default async function BrandsPage() {
       </div>
 
       {groups.map((g) => {
-        const Icon = LOOK[g.value].icon;
+        const Icon = g.icon;
         return (
           <section key={g.value} className="grid gap-4">
             <h2 className="flex items-center gap-3 text-lg font-semibold">
-              <span className={`flex size-9 items-center justify-center rounded-lg ${LOOK[g.value].tile}`}>
+              <span className={`flex size-9 items-center justify-center rounded-lg ${g.tile}`}>
                 <Icon className="size-5" />
               </span>
               {g.label}

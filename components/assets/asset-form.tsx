@@ -9,7 +9,7 @@ import { CheckboxField, SelectField, TextAreaField, TextField, selectClass } fro
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
-import { EDITABLE_STATUSES, SECTION_HINTS, STATUS_LABELS, type AssetSection, type AssetStatus } from "@/lib/assets";
+import { EDITABLE_STATUSES, NO_SECTION_HINTS, STATUS_LABELS, sectionInfo, type AssetSection, type AssetStatus } from "@/lib/assets";
 import type { Json, Tables } from "@/lib/types";
 
 export type FieldDefinition = Pick<
@@ -63,8 +63,8 @@ export function AssetForm({
   const section = categories.find((c) => c.value === categoryId)?.section;
   const sectionBrands = brands.filter((b) => (section && b.sections.includes(section)) || b.value === asset?.brand_id);
   const brandFits = !brandId || sectionBrands.some((b) => b.value === brandId);
-  // Placeholder examples that fit the chosen category's section (table in lib/assets.ts).
-  const hints = SECTION_HINTS[section ?? "none"];
+  // Placeholder examples that fit the chosen category's section (SECTIONS in lib/assets.ts).
+  const hints = section ? sectionInfo(section).hints : NO_SECTION_HINTS;
 
   const saved = (asset?.custom_fields ?? {}) as Record<string, Json>;
   const categoryFields = fields.filter((f) => f.category_id === categoryId);

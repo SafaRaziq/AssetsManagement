@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { DepartmentColumns, StatusDoughnut, ValueByYearLine } from "@/components/dashboard/charts";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { ASSET_STATUSES, STATUS_LABELS, formatMoney, isExpired } from "@/lib/assets";
+import { ASSET_STATUSES, STATUS_LABELS } from "@/lib/assets";
+import { formatMoney, formatNumber, isExpired } from "@/lib/format";
 import { requireOrg } from "@/lib/org";
 import { ROLE_DESCRIPTIONS, ROLE_LABELS, can } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
@@ -79,10 +80,10 @@ export default async function DashboardPage() {
       {seesAll ? (
         <>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <StatTile label="Total assets" value={active.length.toLocaleString("en-MY")} note="Not counting disposed" />
+            <StatTile label="Total assets" value={formatNumber(active.length)} note="Not counting disposed" />
             <StatTile label="Total purchase value" value={money(totalValue)} note="Not counting disposed" />
-            <StatTile label="In use" value={inUse.toLocaleString("en-MY")} note="Assigned to an employee" />
-            <StatTile label="Warranty expired" value={warrantyExpired.toLocaleString("en-MY")} note="Still in the company" />
+            <StatTile label="In use" value={formatNumber(inUse)} note="Assigned to an employee" />
+            <StatTile label="Warranty expired" value={formatNumber(warrantyExpired)} note="Still in the company" />
           </div>
 
           <div className="grid gap-6 lg:grid-cols-2">
@@ -121,7 +122,7 @@ export default async function DashboardPage() {
         </>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <StatTile label="Assets assigned to you" value={active.length.toLocaleString("en-MY")}
+          <StatTile label="Assets assigned to you" value={formatNumber(active.length)}
             note={<Link href="/assets" className="underline">See my assets</Link>} />
         </div>
       )}

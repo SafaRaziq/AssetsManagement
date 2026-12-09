@@ -3,13 +3,17 @@
 import Link from "next/link";
 import { useState } from "react";
 import {
-  ArrowRightLeft, Armchair, Boxes, Building2, Car, ChevronRight, Cog, Contact, Factory, LayoutDashboard, LayoutGrid, Laptop, MapPin, Menu,
-  Network, Package, Printer, Tags, UserCog, Users, Wrench, X,
+  ArrowRightLeft, Building2, ChevronRight, Cog, Contact, LayoutDashboard, LayoutGrid, MapPin, Menu,
+  Network, Package, Tags, UserCog, Users, Wrench, X,
 } from "lucide-react";
 import { NavLink } from "@/components/app/nav-link";
+import { BrandMark } from "@/components/brand/brand-mark";
+import { FractalGlass } from "@/components/brand/fractal-glass";
 import { UserMenu } from "@/components/app/user-menu";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { Button } from "@/components/ui/button";
+import { SECTIONS } from "@/lib/assets";
+import { brandStyle } from "@/lib/brand-color";
 import { SIDEBAR_COOKIE } from "@/lib/config";
 import { cn } from "@/lib/utils";
 
@@ -26,6 +30,8 @@ type Props = {
   /** Self sign-ups waiting for approval (only counted for Administrators). */
   pendingAccessRequests: number;
   organization: { id: string; name: string };
+  /** Company colour from Company settings: buttons, links and the faint glass background. */
+  brandColor: string;
   user: { name: string; email: string; roleLabel: string };
   children: React.ReactNode;
 };
@@ -40,7 +46,7 @@ type Props = {
  *   you pick a page or tap outside it.
  */
 export function AppShell({
-  appName, defaultCollapsed, canManageMembers, canManageMasterData, canViewAllAssets, canManageAssets, pendingAccessRequests, organization, user, children,
+  appName, defaultCollapsed, canManageMembers, canManageMasterData, canViewAllAssets, canManageAssets, pendingAccessRequests, organization, brandColor, user, children,
 }: Props) {
   const [collapsed, setCollapsed] = useState(defaultCollapsed);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -64,20 +70,22 @@ export function AppShell({
     // Staff only see their own assets.
     ...(canViewAllAssets ? [] : [{ href: "/assets", icon: Package, label: "My assets" }]),
   ];
-  // One list per section (see SECTIONS in lib/assets.ts); "Relocate" sits under IT.
+  // One link per section, built from SECTIONS (lib/assets.ts). "Relocate" sits under IT.
   const assetItems = canViewAllAssets
     ? [
         { href: "/assets/menu", icon: LayoutGrid, label: "Asset menu" },
         { href: "/assets", icon: Package, label: "All assets", exact: true },
-        // Folders below IT assets keep it highlighted; Relocate has its own item.
-        { href: "/assets/section/it", icon: Laptop, label: "IT assets", except: ["/assets/section/it/relocate"] },
-        ...(canManageAssets
-          ? [{ href: "/assets/section/it/relocate", icon: ArrowRightLeft, label: "Relocate", indent: true }]
-          : []),
-        { href: "/assets/section/vehicles", icon: Car, label: "Company vehicles" },
-        { href: "/assets/section/machinery", icon: Factory, label: "Machinery" },
-        { href: "/assets/section/furniture", icon: Armchair, label: "Furniture" },
-        { href: "/assets/section/office-equipment", icon: Printer, label: "Office equipment" },
+        ...SECTIONS.flatMap((section) => {
+          const href = `/assets/section/${section.slug}`;
+          const link = { href, icon: section.icon, label: section.label };
+          if (section.value !== "it") return [link];
+          // Folders below IT assets keep it highlighted; Relocate has its own item.
+          const relocate = `${href}/relocate`;
+          return [
+            { ...link, except: [relocate] },
+            ...(canManageAssets ? [{ href: relocate, icon: ArrowRightLeft, label: "Relocate", indent: true }] : []),
+          ];
+        }),
         { href: "/maintenance", icon: Wrench, label: "Maintenance" },
       ]
     : [];
@@ -97,7 +105,10 @@ export function AppShell({
   ];
 
   return (
-    <div className="flex min-h-screen flex-1">
+    // brand-scope + brandStyle: the company colour for everything inside (app/globals.css).
+    <div style={brandStyle(brandColor)} className="brand-scope relative isolate flex min-h-screen flex-1">
+      {/* The same glass as the login page, but quiet: faint and still. */}
+      <FractalGlass fixed quiet />
       {/* Dark backdrop behind the mobile drawer; tapping it closes the drawer. */}
       {mobileOpen && (
         <div className="fixed inset-0 z-40 bg-black/40 md:hidden" onClick={() => setMobileOpen(false)} aria-hidden />
@@ -105,7 +116,8 @@ export function AppShell({
 
       <aside
         className={cn(
-          "flex shrink-0 flex-col gap-4 overflow-y-auto border-r bg-sidebar p-3 transition-[width,transform] duration-200",
+          // Frosted glass: see-through background + blur (the drawer on phones is more solid).
+          "flex shrink-0 flex-col gap-4 overflow-y-auto border-r bg-sidebar/95 p-3 backdrop-blur-xl transition-[width,transform] duration-200 md:bg-sidebar/60 print:hidden",
           // Mobile: fixed drawer that slides in from the left.
           "fixed inset-y-0 left-0 z-50 w-64",
           mobileOpen ? "translate-x-0" : "-translate-x-full",
@@ -120,9 +132,7 @@ export function AppShell({
             title={appName}
             className={cn("flex items-center gap-2 px-2 text-lg font-semibold", showCollapsed && "justify-center px-0 md:w-full")}
           >
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground">
-              <Boxes className="size-4" />
-            </span>
+            <BrandMark />
             <span className={cn(showCollapsed && "md:sr-only")}>{appName}</span>
           </Link>
           <Button variant="ghost" size="icon" className="md:hidden" aria-label="Close menu" onClick={() => setMobileOpen(false)}>
@@ -151,7 +161,7 @@ export function AppShell({
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b bg-background/80 px-3 backdrop-blur md:px-4">
+        <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b bg-background/60 px-3 backdrop-blur-xl md:px-4 print:hidden">
           <Button
             variant="ghost"
             size="icon"

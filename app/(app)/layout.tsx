@@ -41,6 +41,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
       canViewAllAssets={can(role, "viewAllAssets")}
       canManageAssets={can(role, "manageAssets")}
       organization={organization}
+      brandColor={organization.brand_color}
       user={{
         name: profile?.full_name ?? "",
         email: profile?.email ?? user.email ?? "",

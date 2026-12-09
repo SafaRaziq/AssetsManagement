@@ -1,6 +1,5 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
+import { BackLink } from "@/components/app/back-link";
 import { MaintenanceForm } from "@/components/maintenance/maintenance-form";
 import { requireAssetManager } from "@/lib/asset-pages";
 import { createClient } from "@/lib/supabase/server";
@@ -30,10 +29,7 @@ export default async function EditMaintenancePage({ params, searchParams }: Page
 
   return (
     <div className="grid max-w-3xl gap-6">
-      <Link href={back ? "/maintenance" : `/assets/${record.asset_id}`}
-        className="flex w-fit items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
-        <ArrowLeft className="size-4" /> {back ? "Maintenance" : "Back to asset"}
-      </Link>
+      <BackLink href={back ? "/maintenance" : `/assets/${record.asset_id}`}>{back ? "Maintenance" : "Back to asset"}</BackLink>
       <div>
         <h1 className="text-2xl font-semibold">Edit maintenance record</h1>
         <p className="text-muted-foreground">{record.title}</p>

@@ -5,7 +5,7 @@ import { DeleteButton } from "@/components/master-data/delete-button";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { formatDate, formatMoney } from "@/lib/assets";
+import { formatDate, formatMoney } from "@/lib/format";
 import {
   MAINTENANCE_STATUS_COLORS, MAINTENANCE_STATUS_LABELS, MAINTENANCE_TYPE_LABELS,
   type MaintenanceStatus, type MaintenanceType,

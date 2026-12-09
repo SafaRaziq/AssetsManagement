@@ -1,6 +1,7 @@
 import Link from "next/link";
-import { ArrowRightLeft, ChevronLeft, ChevronRight, Folder, ImageOff, Plus, Search } from "lucide-react";
+import { ArrowRightLeft, ChevronLeft, ChevronRight, Folder, ImageOff, Plus, Printer, Search } from "lucide-react";
 import { StatusBadge } from "@/components/assets/status-badge";
+import { SelectAllCheckbox } from "@/components/labels/select-all-checkbox";
 import { selectClass } from "@/components/master-data/fields";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -12,6 +13,7 @@ import { buildLocationTree } from "@/lib/locations";
 import { requireOrg } from "@/lib/org";
 import { can } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
+import { isUuid } from "@/lib/utils";
 
 /**
  * The asset list, shared by "All assets" (/assets) and the List view of each
@@ -32,6 +34,9 @@ type Props = {
   /** Show only one section (IT, vehicles, ...); undefined = all assets. */
   section?: (typeof SECTIONS)[number];
 };
+
+/** id of the "print labels" form; the tick boxes in the rows point to it. */
+const LABEL_FORM = "print-labels";
 
 export async function AssetList({ params, section }: Props) {
   const { organization, role } = await requireOrg();
@@ -169,12 +174,24 @@ export async function AssetList({ params, section }: Props) {
         </div>
       </form>
 
+      {/* Label printing (managers): the row tick boxes belong to this form through
+          form="print-labels", so the form can sit here, outside the table. Submitting it
+          opens /print/labels?ids=...&ids=... */}
+      {isManager && assets && assets.length > 0 && (
+        <form id={LABEL_FORM} action="/print/labels" className="-mb-3 flex flex-wrap items-center justify-end gap-2">
+          <span className="text-sm text-muted-foreground">Tick assets, then</span>
+          <Button type="submit" size="sm" variant="outline" name="type" value="qr"><Printer /> Print QR labels</Button>
+          <Button type="submit" size="sm" variant="outline" name="type" value="serial"><Printer /> Print serial stickers</Button>
+        </form>
+      )}
+
       <Card>
         <CardContent>
           {assets?.length ? (
             <Table>
               <TableHeader>
                 <TableRow>
+                  {isManager && <TableHead className="w-8"><SelectAllCheckbox formId={LABEL_FORM} /></TableHead>}
                   <TableHead className="w-14"><span className="sr-only">Photo</span></TableHead>
                   <TableHead>Asset</TableHead>
                   <TableHead>Category</TableHead>
@@ -189,6 +206,12 @@ export async function AssetList({ params, section }: Props) {
                   const photo = a.photo_path ? photos.get(a.photo_path) : undefined;
                   return (
                     <TableRow key={a.id}>
+                      {isManager && (
+                        <TableCell>
+                          <input type="checkbox" form={LABEL_FORM} name="ids" value={a.id}
+                            aria-label={`Tick ${a.asset_tag}`} className="size-4 accent-primary" />
+                        </TableCell>
+                      )}
                       <TableCell>
                         {photo ? (
                           // eslint-disable-next-line @next/next/no-img-element -- signed URL that expires
@@ -247,10 +270,6 @@ export async function AssetList({ params, section }: Props) {
       )}
     </div>
   );
-}
-
-function isUuid(value: string) {
-  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
 }
 
 /** "Previous"/"Next" link, shown disabled when there is no such page. */

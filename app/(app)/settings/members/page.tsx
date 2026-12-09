@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { requireUser } from "@/lib/auth";
+import { formatDate } from "@/lib/format";
 import { requireOrg } from "@/lib/org";
 import { assignableRoles, can, ROLE_LABELS } from "@/lib/permissions";
 import { siteUrl } from "@/lib/site";
@@ -75,7 +76,7 @@ export default async function MembersPage() {
                       <div className="font-medium">{r.full_name || "—"}</div>
                       <div className="text-sm text-muted-foreground">{r.email}</div>
                     </TableCell>
-                    <TableCell>{new Date(r.created_at).toLocaleDateString()}</TableCell>
+                    <TableCell>{formatDate(r.created_at)}</TableCell>
                     <TableCell className="text-right">
                       <AccessRequestActions requestId={r.id} name={r.full_name || r.email} roles={roleOptions} />
                     </TableCell>
@@ -132,7 +133,7 @@ export default async function MembersPage() {
                       <TableCell>
                         {expired
                           ? <Badge variant="destructive">Expired</Badge>
-                          : new Date(inv.expires_at).toLocaleDateString()}
+                          : formatDate(inv.expires_at)}
                       </TableCell>
                       <TableCell className="text-right">
                         <InvitationActions invitationId={inv.id} link={siteUrl(`/invite/${inv.token}`)} />
@@ -180,7 +181,7 @@ export default async function MembersPage() {
                         {m.status === "active" ? "Active" : "Suspended"}
                       </Badge>
                     </TableCell>
-                    <TableCell>{new Date(m.created_at).toLocaleDateString()}</TableCell>
+                    <TableCell>{formatDate(m.created_at)}</TableCell>
                     <TableCell className="text-right">
                       <MemberActions
                         memberId={m.id}

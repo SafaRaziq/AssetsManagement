@@ -1,0 +1,204 @@
+# Maintaining AssetHub
+
+A map of the code and step-by-step recipes for the changes you are most likely to make.
+Read the first three sections once; use the rest when you need it.
+
+---
+
+## 1. The whole system in one picture
+
+```
+Browser ──► proxy.ts (keeps the login session fresh)
+        ──► app/.../page.tsx           Server Component: runs on the server
+               │  requireOrg()          who is logged in + their role (lib/org.ts)
+               │  supabase.from(...)    database query
+               ▼
+            Supabase (PostgreSQL)       Row Level Security decides which rows come back
+               ▲
+        ──► app/.../actions.ts          Server Action: a form was submitted
+               1. check the role         can(role, "...")      (lib/permissions.ts)
+               2. validate the input     Zod schema            (lib/validations/)
+               3. write to the database  insert / update / rpc (RLS checks again)
+               4. revalidatePath + redirect, or return an error to the form
+```
+
+**Security lives in the database.** The checks in the app (hiding buttons, `can()`) are for a
+friendly UI. The real rules are the RLS policies in `supabase/migrations/`, tested by
+`supabase/tests/database/`. If you change who may do something, change the policy AND the test.
+
+---
+
+## 2. Project map
+
+| Folder / file | What is in it |
+|---|---|
+| `app/page.tsx` | Public landing page |
+| `app/(auth)/` | Login and sign-up pages + their Server Actions (`actions.ts`) |
+| `app/setup/` | First-time company setup, and "Waiting for approval" for new accounts |
+| `app/invite/[token]/` | Accept an invitation link |
+| `app/(app)/` | Everything after login. `layout.tsx` = sidebar + top bar for all of them |
+| `app/(app)/assets/` | Asset register: list, detail `[id]`, new, edit, sections, Asset menu |
+| `app/(app)/maintenance/` | Repairs and scheduled services |
+| `app/(app)/master-data/` | Departments, locations, categories, brands & models, employees |
+| `app/(app)/settings/` | My profile, Company settings, Users & members |
+| `app/print/labels/` | Print page for QR labels and serial-number stickers (no sidebar) |
+| `components/ui/` | shadcn/ui building blocks (Button, Card, Table ...). Rarely edited |
+| `components/<area>/` | Pieces of one area, e.g. `components/assets/asset-form.tsx` |
+| `components/brand/` | Logo (`BrandMark`), fractal glass background, login page frame |
+| `lib/` | Shared code without UI. See the table below |
+| `supabase/migrations/` | Every database change, in date order. Never edit an old one |
+| `supabase/tests/database/` | pgTAP tests (security rules) |
+| `scripts/` | Command-line helpers (create admin, demo data, run tests, types) |
+| `docs/` | This guide, database design, ERD, one write-up per phase |
+
+### The `lib/` files
+
+| File | What it is for |
+|---|---|
+| `lib/config.ts` | App name, locale and time zone |
+| `lib/assets.ts` | Asset statuses, **SECTIONS** (name, icon, colour, form hints of each section) |
+| `lib/format.ts` | How money, numbers and dates are shown |
+| `lib/permissions.ts` | Role names as users see them, and which role may do what in the UI |
+| `lib/brand-color.ts` | Company colour, readable variants for light / dark mode |
+| `lib/labels.ts` | QR code / barcode drawing, label sizes and types |
+| `lib/org.ts` | `getCompanyInfo()`, `getCurrentOrg()`, `requireOrg()` |
+| `lib/auth.ts` | `getCurrentUser()`, `requireUser()` |
+| `lib/asset-pages.ts` | Server helpers for the asset pages (`requireAssetManager()`, form options) |
+| `lib/validations/` | Zod schemas: what a valid form looks like |
+| `lib/supabase/` | Database clients. `admin.ts` bypasses security: only for login accounts |
+| `lib/supabase/database.types.ts` | Generated. Never edit by hand (see recipe 5.1) |
+
+---
+
+## 3. Where do I change ...?
+
+| I want to change ... | Change it in |
+|---|---|
+| The product name (AssetHub) | `APP_NAME` in `lib/config.ts` |
+| The company name, currency, tag prefix, colour | In the app: Settings → Company |
+| Date format or time zone | `LOCALE` / `TIME_ZONE` in `lib/config.ts`, formats in `lib/format.ts` |
+| A section's name, icon, colour or form example texts | `SECTIONS` in `lib/assets.ts` |
+| A role's display name or description | `ROLE_LABELS` / `ROLE_DESCRIPTIONS` in `lib/permissions.ts` |
+| Which buttons a role sees | `PERMISSIONS` in `lib/permissions.ts` (and RLS, see 5.4) |
+| A sidebar link | `components/app/app-shell.tsx` (`navItems`, `assetItems`, ...) |
+| The logo | `components/brand/brand-mark.tsx` |
+| Label sizes, QR contents | `LABEL_SIZES`, `QR_CONTENTS`, `qrText()` in `lib/labels.ts` |
+| The look of a printed label | `components/labels/asset-label.tsx` |
+| The glass design | "Fractal glass" block at the end of `app/globals.css` |
+| Light / dark theme colours | `:root` and `.dark` at the top of `app/globals.css` |
+| Assets per page in lists | `PAGE_SIZE` in `lib/assets.ts` |
+| Landing page texts | the arrays at the top of `app/page.tsx` |
+
+---
+
+## 4. How one page works: the asset detail page
+
+Follow `/assets/<id>` through the code; every other page works the same way.
+
+1. **URL → file.** `/assets/123` opens `app/(app)/assets/[id]/page.tsx`. `[id]` is a
+   placeholder: `params.id` is `"123"`.
+2. **Frame.** `app/(app)/layout.tsx` wraps it: it checks the login (`requireUser`), the company
+   membership (`requireOrg`) and draws the sidebar (`components/app/app-shell.tsx`).
+3. **Data.** The page asks Supabase for the asset. RLS only returns it if this user may see it
+   (Staff: only assets assigned to them). No row → `notFound()` → 404 page.
+4. **Buttons.** `can(role, "manageAssets")` decides whether Edit / Relocate / Print label show.
+5. **Actions.** "Edit" opens `app/(app)/assets/[id]/edit/page.tsx`, which shows
+   `components/assets/asset-form.tsx`. Saving calls `saveAsset` in `app/(app)/assets/actions.ts`:
+   validate with `assetSchema` (`lib/validations/asset.ts`) → `update` → `redirect` back.
+
+---
+
+## 5. Recipes
+
+### 5.1 Add a field to assets (example: `invoice_number`)
+
+1. **Migration**: `npx supabase migration new asset_invoice_number`, then in the new file:
+   ```sql
+   alter table public.assets add column invoice_number text
+     check (invoice_number is null or char_length(invoice_number) <= 50);
+   -- Users may only write the columns they are granted (see the Phase 3 migration):
+   grant insert (invoice_number), update (invoice_number) on public.assets to authenticated;
+   ```
+2. **Apply + types**: `npx supabase db push --db-url "$SUPABASE_DB_URL" --yes`, then
+   `npm run db:types:linked` (TypeScript now knows the new column).
+3. **Validation**: add `invoiceNumber: optionalText(50),` to `assetSchema` in
+   `lib/validations/asset.ts`.
+4. **Save**: add `invoice_number: d.invoiceNumber,` to `row` in `saveAsset`
+   (`app/(app)/assets/actions.ts`).
+5. **Form**: add `"invoice_number"` to the `asset` type and a `<TextField name="invoiceNumber" ...>`
+   in `components/assets/asset-form.tsx`; add the column to the `select(...)` in
+   `app/(app)/assets/[id]/edit/page.tsx`.
+6. **Show it**: add `["Invoice number", asset.invoice_number]` to the `Facts` rows in
+   `app/(app)/assets/[id]/page.tsx`.
+7. `npm run lint`, `npm run build`, try it, commit.
+
+Only needed for ONE category (e.g. engine size for vehicles)? Don't change the database: add a
+**custom field** in Master data → Categories instead.
+
+### 5.2 Add a page inside the app
+
+1. Create `app/(app)/<name>/page.tsx` (copy a small page such as
+   `app/(app)/master-data/departments/page.tsx`).
+2. First line of the component: `const { organization, role } = await requireOrg();` and, if only
+   some roles may open it, `if (!can(role, "...")) notFound();`.
+3. Add a link in `components/app/app-shell.tsx`.
+
+### 5.3 Add an asset section (e.g. "Medical equipment")
+
+1. Migration: `alter type public.asset_section add value 'medical';` then push and regenerate
+   types (5.1 step 2).
+2. Add one entry to `SECTIONS` in `lib/assets.ts` (value `medical`, slug, label, icon, colours,
+   hints). The sidebar, Asset menu, Brands page, landing page and asset form pick it up.
+3. In Master data → Categories, create categories in the new section; tick the section on the
+   brands that belong to it.
+
+### 5.4 Change who may do something
+
+1. UI: `PERMISSIONS` in `lib/permissions.ts`.
+2. Database: write a NEW migration that drops and re-creates the RLS policy (or changes the
+   RPC function). Never edit an old migration that already ran.
+3. Test: add a check to the matching file in `supabase/tests/database/`, run
+   `npm run db:test:remote`.
+
+### 5.5 Add a label size
+
+Add a line to `LABEL_SIZES` in `lib/labels.ts`, e.g.
+`xsmall: { label: "Tiny · 40 × 20 mm", width: 40, height: 20 },`. The print page offers it and
+the label design scales itself (`--u` in `components/labels/asset-label.tsx`).
+
+---
+
+## 6. Rules that keep the system safe
+
+- Every database change is a migration in `supabase/migrations/`; never change tables in the
+  Supabase dashboard.
+- New tables: `organization_id`, `revoke all ... from anon, authenticated`, grant only what is
+  needed (column-level for UPDATE), enable RLS, add policies, add pgTAP tests.
+- Work that touches several tables at once (approve access, relocate, ...) is ONE database
+  function (RPC), so it succeeds or fails as a whole.
+- `lib/supabase/admin.ts` (secret key) bypasses all security. Only for login accounts, and
+  only after checking the role in code. Never import it in a Client Component.
+- Secrets only in `.env.local`. Never put a secret in a `NEXT_PUBLIC_` variable.
+
+---
+
+## 7. Before every commit
+
+```bash
+npm run lint
+npm run build
+npm run db:test:remote     # only if you changed the database
+```
+
+---
+
+## 8. Known traps (and the fix)
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| A `<select>` jumps back to its first option after a failed save | React resets forms after an action | Give the select `key={value}` (see `components/master-data/fields.tsx`) |
+| An update "works" but nothing changes | RLS silently skips rows you may not change | `.select("id")` after `.update()` and treat 0 rows as "no permission" |
+| TypeScript doesn't know a new column | Types are generated | `npm run db:types:linked` |
+| A CHECK constraint lets bad data through | NULL counts as "passed" | Write checks that can't be NULL (`col is null or ...`) |
+| A policy reads the wrong column | Unqualified name in a sub-query | Always write `table.column` inside policies |
+| Dates one day off on Vercel | Server runs in UTC | Use `formatDate` / `formatDateTime` from `lib/format.ts` |

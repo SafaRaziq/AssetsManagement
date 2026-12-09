@@ -230,3 +230,39 @@
     box-shadow: 0 10px 40px -12px rgb(0 0 0 / 0.6);
   }
 }
+
+/* =============================================================================
+ * Brand colour scope. An element with class "brand-scope" and the variables from
+ * brandStyle() (lib/brand-color.ts) uses the company colour as the main colour
+ * for everything inside it: buttons, links, focus rings, the active menu item.
+ * The --brand-on-* colours were already made readable for light and dark mode.
+ * ========================================================================== */
+.brand-scope {
+  --primary: var(--brand-on-light);
+  --primary-foreground: var(--brand-on-light-text);
+  --ring: var(--brand-on-light);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-ring: var(--ring);
+  /* Soft tints of the colour for hover / active backgrounds. */
+  --accent: color-mix(in oklab, var(--primary) 9%, var(--background));
+  --accent-foreground: var(--primary);
+  --sidebar-accent: color-mix(in oklab, var(--primary) 13%, var(--background));
+  --sidebar-accent-foreground: var(--primary);
+}
+.dark .brand-scope {
+  --primary: var(--brand-on-dark);
+  --primary-foreground: var(--brand-on-dark-text);
+  --ring: var(--brand-on-dark);
+}
+
+/* Quiet glass: the version used INSIDE the app, behind the pages. Same layers,
+   but faint and still, so it never competes with tables and forms. */
+.fractal-glass.fractal-glass--quiet { --glass-base: var(--background); }
+.fractal-glass--quiet .fractal-glass__light,
+.fractal-glass--quiet .fractal-glass__refract { opacity: 0.16; animation: none; }
+.fractal-glass--quiet .fractal-glass__flutes { opacity: 0.35; }
+.fractal-glass--quiet .fractal-glass__grain { display: none; }
+.dark .fractal-glass--quiet .fractal-glass__light,
+.dark .fractal-glass--quiet .fractal-glass__refract { opacity: 0.12; }
+.dark .fractal-glass--quiet .fractal-glass__flutes { opacity: 0.15; }

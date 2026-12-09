@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
+import { BackLink } from "@/components/app/back-link";
 import { MovementHistory } from "@/components/assets/movement-history";
 import { RelocateForm } from "@/components/assets/relocate-form";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -57,10 +57,7 @@ export default async function RelocatePage({ params, searchParams }: PageProps<"
 
   return (
     <div className="grid max-w-6xl gap-6">
-      <Link href={`/assets/section/${section.slug}`}
-        className="flex w-fit items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
-        <ArrowLeft className="size-4" /> {section.label}
-      </Link>
+      <BackLink href={`/assets/section/${section.slug}`}>{section.label}</BackLink>
       <div>
         <h1 className="text-2xl font-semibold">Relocate · {section.label}</h1>
         <p className="text-muted-foreground">

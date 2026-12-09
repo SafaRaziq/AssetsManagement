@@ -24,6 +24,27 @@ function isConnectionError(error: { status?: number; message: string }) {
   return error.status === 0 || error.message.toLowerCase().includes("fetch failed");
 }
 
+/**
+ * Supabase's sign-up errors in plain words. Unknown errors keep Supabase's own text.
+ * Codes: https://supabase.com/docs/guides/auth/debugging/error-codes
+ */
+const SIGN_UP_ERRORS: Record<string, string> = {
+  // Supabase's built-in e-mail service only sends a few e-mails per hour. The real fix
+  // is your own e-mail service (Supabase dashboard → Authentication → Emails → SMTP).
+  over_email_send_rate_limit:
+    "Too many sign-ups right now, so we can't send the confirmation e-mail. Please try again in an hour, or ask an administrator to add you.",
+  over_request_rate_limit: "Too many attempts. Please wait a few minutes and try again.",
+  user_already_exists: "An account with this e-mail already exists. Log in instead.",
+  email_exists: "An account with this e-mail already exists. Log in instead.",
+  weak_password: "This password is too easy to guess. Use at least 8 characters with letters and numbers.",
+  email_address_invalid: "This e-mail address can't be used. Check it for typos.",
+  signup_disabled: "Sign-up is switched off. Ask an administrator to add you.",
+};
+
+function signUpErrorText(code: string | undefined, fallback: string): string {
+  return (code && SIGN_UP_ERRORS[code]) || fallback;
+}
+
 const CONNECTION_ERROR =
   "Cannot reach the authentication server. Check the Supabase settings in .env.local.";
 
@@ -67,7 +88,7 @@ export async function signUp(_prev: FormState, formData: FormData): Promise<Form
   });
 
   if (error) {
-    const message = isConnectionError(error) ? CONNECTION_ERROR : error.message;
+    const message = isConnectionError(error) ? CONNECTION_ERROR : signUpErrorText(error.code, error.message);
     return { error: message, values: { fullName: values.fullName, email: values.email } };
   }
 

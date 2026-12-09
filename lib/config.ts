@@ -8,3 +8,7 @@ export const APP_DESCRIPTION =
 
 /** Cookie that remembers whether the sidebar is minimized (see components/app/app-shell.tsx). */
 export const SIDEBAR_COOKIE = "sidebar_collapsed";
+
+/** Number format (money, counts) and time zone for dates and times (see lib/format.ts). */
+export const LOCALE = "en-MY";
+export const TIME_ZONE = "Asia/Kuala_Lumpur";

@@ -72,7 +72,7 @@ export function BrandColorForm({ defaultColor, readOnly }: { defaultColor: strin
 
       {/* Live preview: a small login page. */}
       <div style={brandStyle(color)}
-        className="relative isolate flex min-h-56 items-center justify-center overflow-hidden rounded-xl border p-6">
+        className="brand-scope relative isolate flex min-h-56 items-center justify-center overflow-hidden rounded-xl border p-6">
         <FractalGlass />
         <div className="glass-panel grid w-full max-w-56 gap-2 rounded-xl p-4">
           <p className="text-sm font-semibold">Log in</p>

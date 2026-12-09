@@ -1,7 +1,6 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
 import { deleteCustomField } from "@/app/(app)/master-data/actions";
+import { BackLink } from "@/components/app/back-link";
 import { CategoryDialog } from "@/components/master-data/category-dialog";
 import { CustomFieldDialog } from "@/components/master-data/custom-field-dialog";
 import { DeleteButton } from "@/components/master-data/delete-button";
@@ -40,9 +39,7 @@ export default async function CategoryDetailPage({ params }: PageProps<"/master-
 
   return (
     <div className="grid max-w-5xl gap-6">
-      <Link href="/master-data/categories" className="flex w-fit items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
-        <ArrowLeft className="size-4" /> All categories
-      </Link>
+      <BackLink href="/master-data/categories">All categories</BackLink>
 
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>

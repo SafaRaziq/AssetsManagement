@@ -1,11 +1,12 @@
 import Link from "next/link";
-import { Boxes } from "lucide-react";
 import { logout } from "@/app/(auth)/actions";
+import { AuthShell } from "@/components/brand/auth-shell";
 import { AcceptInviteForm } from "@/components/members/accept-invite-form";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { getCurrentUser } from "@/lib/auth";
 import { APP_NAME } from "@/lib/config";
+import { getCompanyInfo } from "@/lib/org";
 import { ROLE_LABELS } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
 
@@ -49,10 +50,10 @@ export default async function InvitePage({ params }: PageProps<"/invite/[token]"
     body = <AcceptInviteForm token={token} />;
   }
 
+  const company = await getCompanyInfo();
   return (
-    <main className="flex flex-1 flex-col items-center justify-center gap-6 bg-muted/40 p-6">
-      <div className="flex items-center gap-2 text-xl font-semibold"><Boxes className="size-6" /> {APP_NAME}</div>
-      <Card className="w-full max-w-md">
+    <AuthShell companyName={company.name ?? APP_NAME} color={company.brandColor}>
+      <Card>
         <CardHeader>
           <CardTitle>{invite ? `Join ${invite.organization_name}` : "Invitation"}</CardTitle>
           {invite && invite.status === "pending" && (
@@ -64,6 +65,6 @@ export default async function InvitePage({ params }: PageProps<"/invite/[token]"
         </CardHeader>
         <CardContent>{body}</CardContent>
       </Card>
-    </main>
+    </AuthShell>
   );
 }

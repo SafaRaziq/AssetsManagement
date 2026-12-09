@@ -25,7 +25,8 @@ name comes from the database (set up once on /setup), never hard-coded.
 
 ## Folder layout
 - `app/` routes (App Router) · `components/` (and `components/ui` for shadcn)
-- `lib/config.ts` app name/constants · `lib/utils.ts` (`cn`)
+- `lib/config.ts` app name/constants · `lib/utils.ts` (`cn`, `isUuid`) · `lib/format.ts` dates/money
+- `docs/MAINTENANCE.md`: project map + recipes for common changes (keep it up to date)
 - `lib/supabase/client.ts` (Client Components) · `lib/supabase/server.ts` (Server
   Components/Actions) · `lib/supabase/proxy.ts` (session refresh, used by `/proxy.ts`)
 - `lib/validations/` Zod schemas · `supabase/migrations/` SQL · `supabase/seed.sql`
@@ -167,4 +168,12 @@ Any asset type (IT, vehicles, furniture, office equipment, machinery…).
   "Fractal glass" + `glass-panel` utility in `app/globals.css`, colour from `organizations.brand_color`
   (Company settings picker, `lib/brand-color.ts`). Self sign-up with approval (`access_requests`,
   sidebar badge on Users & members). 22 more pgTAP tests (222 total). Not browser-tested end to end yet.
+- In-app design + labels + clean-up (2026-12-09): app frame uses the company colour (`brand-scope` class +
+  `brandStyle()`; text colours auto-darkened/lightened for contrast) and a quiet FractalGlass. Phase 7 done early:
+  QR / serial-number labels (`lib/labels.ts` with bwip-js, `/print/labels`, Print label button, "print now?"
+  after create, tick boxes + bulk print in the asset list; Owner/Admin/ICT Officer only). Maintainability:
+  `SECTIONS` in lib/assets.ts is the single source for section name/icon/colour/hints; `lib/format.ts` for dates
+  (company time zone, `TIME_ZONE`/`LOCALE` in lib/config.ts); `BackLink`, `BrandMark`, `isUuid` in lib/utils;
+  docs/MAINTENANCE.md (map + recipes). Browser-tested as 6 users: 86 checks.
+- Supabase's built-in e-mail is rate-limited (sign-up failed in testing): production needs custom SMTP.
 - Next: Phase 6 (disposal workflow). Rename to "AiMS" postponed by the student (ask later).

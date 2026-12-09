@@ -4,7 +4,7 @@ import { AlertTriangle, Plus } from "lucide-react";
 import { MaintenanceTable } from "@/components/maintenance/maintenance-table";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { formatDate, formatMoney } from "@/lib/assets";
+import { formatDate, formatMoney } from "@/lib/format";
 import {
   DUE_SOON_DAYS, MAINTENANCE_TYPES, MAINTENANCE_TYPE_LABELS, OPEN_STATUSES, addDays, todayIso,
   type MaintenanceType,

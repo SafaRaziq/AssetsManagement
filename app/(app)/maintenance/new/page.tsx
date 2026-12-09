@@ -1,5 +1,4 @@
-import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
+import { BackLink } from "@/components/app/back-link";
 import { MaintenanceForm } from "@/components/maintenance/maintenance-form";
 import { requireAssetManager } from "@/lib/asset-pages";
 import { createClient } from "@/lib/supabase/server";
@@ -32,10 +31,7 @@ export default async function NewMaintenancePage({ searchParams }: PageProps<"/m
 
   return (
     <div className="grid max-w-3xl gap-6">
-      <Link href={fixedAsset && !back ? `/assets/${fixedAsset.value}` : "/maintenance"}
-        className="flex w-fit items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
-        <ArrowLeft className="size-4" /> {fixedAsset && !back ? "Back to asset" : "Maintenance"}
-      </Link>
+      <BackLink href={fixedAsset && !back ? `/assets/${fixedAsset.value}` : "/maintenance"}>{fixedAsset && !back ? "Back to asset" : "Maintenance"}</BackLink>
       <div>
         <h1 className="text-2xl font-semibold">New maintenance record</h1>
         <p className="text-muted-foreground">Record a repair or plan a service. You can update it later as the work goes on.</p>
