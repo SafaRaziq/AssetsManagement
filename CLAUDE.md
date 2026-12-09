@@ -34,8 +34,10 @@ name comes from the database (set up once on /setup), never hard-coded.
 ## Single company & security rules (most important)
 - The company = the ONE row in `organizations` (unique index `organizations_only_one`). The first
   user signs up, sets up the company on `/setup` and becomes Administrator (Owner). After that,
-  sign-up is closed: Administrators add users (Add user / invitation links); `/signup` only works
-  from a valid invitation. `get_company_info()` gives logged-out pages the name + "set up?".
+  Administrators add users (Add user / invitation links), OR people sign up themselves on `/signup`:
+  that creates an `access_requests` row (pending) and NO membership; `/setup` shows "Waiting for
+  approval" until an Admin approves it with a role on Users & members (`decide_access_request`).
+  `get_company_info()` gives logged-out pages the name, "set up?" and `brand_color`.
 - `lib/org.ts`: `getCompanyInfo()`, `getCurrentOrg()`, `requireOrg()` (non-members → `/setup`,
   which shows "No access yet"). No org switcher / current-org cookie any more.
 - `organization_id`, composite FKs and RLS stay everywhere as a second line of defence. pgTAP
@@ -136,8 +138,8 @@ Any asset type (IT, vehicles, furniture, office equipment, machinery…).
   pgTAP tests (71 total, run on cloud); browser-tested.
 - Single company (2026-12-08): done — one org enforced in DB, /setup, closed sign-up, company
   portal landing page. Cloud: kept "My Company" (Infrasel deleted, its owner became Admin).
-  NOT built from the old 2026-12-07 plan: role requests, self sign-up with approval, activity
-  log, logo/branding upload. Ask before adding them.
+  NOT built from the old 2026-12-07 plan: role requests, activity log, logo upload. Ask before
+  adding them. (Self sign-up with approval and a brand colour were added 2026-12-09.)
 - Phase 3: done — asset register (list/search/filter/pages, create/edit/detail/delete, custom
   fields, photo upload to private bucket `asset-files`); 34 more pgTAP tests (105 total, cloud);
   28 browser checks. **Waiting for the student to test and say "continue".**
@@ -161,4 +163,8 @@ Any asset type (IT, vehicles, furniture, office equipment, machinery…).
   (`app/(app)/assets/section/[section]/folder/...`, `components/assets/section-folders.tsx`); old table at
   `/assets/section/<slug>/list`. `brands.sections` (asset_section[]) — asset form offers only brands of the
   category's section, also checked in `saveAsset`. 6 more pgTAP tests (200 total); 22 browser checks.
+- Fractal glass + self sign-up (2026-12-09): `components/brand/` (FractalGlass, AuthShell), CSS block
+  "Fractal glass" + `glass-panel` utility in `app/globals.css`, colour from `organizations.brand_color`
+  (Company settings picker, `lib/brand-color.ts`). Self sign-up with approval (`access_requests`,
+  sidebar badge on Users & members). 22 more pgTAP tests (222 total). Not browser-tested end to end yet.
 - Next: Phase 6 (disposal workflow). Rename to "AiMS" postponed by the student (ask later).

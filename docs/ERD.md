@@ -15,6 +15,8 @@ erDiagram
     PROFILES ||--o{ ORGANIZATION_MEMBERS : "belongs to"
     ORGANIZATIONS ||--o{ INVITATIONS : "sends"
     PROFILES ||--o{ INVITATIONS : "invited by"
+    ORGANIZATIONS ||--o{ ACCESS_REQUESTS : "receives"
+    PROFILES ||--o| ACCESS_REQUESTS : "asks for access"
 
     ORGANIZATIONS ||--o{ DEPARTMENTS : "defines"
     ORGANIZATIONS ||--o{ LOCATIONS : "defines"
@@ -60,8 +62,20 @@ erDiagram
         text asset_tag_prefix
         int next_asset_number
         char currency
+        text brand_color
         uuid created_by FK
         timestamptz created_at
+    }
+    ACCESS_REQUESTS {
+        uuid id PK
+        uuid organization_id FK
+        uuid user_id FK
+        text full_name
+        text email
+        access_request_status status
+        org_role approved_role
+        uuid decided_by FK
+        timestamptz decided_at
     }
     ORGANIZATION_MEMBERS {
         uuid id PK
@@ -223,6 +237,7 @@ erDiagram
 | auth.users | profiles | 1 : 1 | every login has one profile |
 | organizations | organization_members | 1 : N | a company has many members |
 | profiles | organization_members | 1 : N | a person can join many companies |
+| organizations / profiles | access_requests | 1 : N / 1 : 0..1 | self sign-ups waiting for an Administrator |
 | organizations | departments / locations / asset_categories | 1 : N | tenant master data |
 | locations | locations | 0..1 : N | building → floor → room |
 | asset_categories | custom_field_definitions | 1 : N | extra fields per category |

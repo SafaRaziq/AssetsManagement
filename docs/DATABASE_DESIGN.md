@@ -74,6 +74,7 @@ Created automatically by a trigger on `auth.users` insert (sign-up). Not tenant-
 | asset_tag_prefix | text | default `'AST'` → tags like `AST-00001` |
 | next_asset_number | integer | default 1, counter for asset tags |
 | currency | char(3) | default `'MYR'` (changeable at onboarding) |
+| brand_color | text | default `'#2563eb'`, `#rrggbb`; colour of the fractal glass design on the landing / login pages (added 2026-12-09) |
 | created_by | uuid | FK → profiles |
 | created_at, updated_at | timestamptz | |
 
@@ -108,6 +109,25 @@ least one active `owner`.
 | created_at | timestamptz | |
 
 Partial **UK** `(organization_id, email) where status = 'pending'`.
+
+### 3.4b `access_requests` — self sign-up waiting for approval *(added 2026-12-09)*
+Anyone may sign up on `/signup`. The new account has **no** membership (sees no company data)
+until an Owner/Admin approves its request and chooses the role.
+
+| Column | Type | Notes |
+|---|---|---|
+| id | uuid | **PK** |
+| organization_id | uuid | FK → organizations (cascade) |
+| user_id | uuid | FK → profiles (cascade) |
+| full_name, email | text | copied from the account when asking (Admins cannot read non-members' profiles) |
+| status | access_request_status | `pending` / `approved` / `rejected` |
+| approved_role | org_role | role chosen on approval, NULL otherwise |
+| decided_by | uuid | FK → profiles, nullable |
+| decided_at | timestamptz | nullable |
+| created_at | timestamptz | |
+
+**UK** `(organization_id, user_id)`: one request per person. A rejected request stays rejected;
+an approved one whose member was removed later can ask again.
 
 ### 3.5 `departments`
 | Column | Type | Notes |
@@ -338,6 +358,9 @@ buggy server action) can change data without being logged. Index
 | `has_org_role(org, roles[])` | helper | true if current user has one of the roles |
 | `create_organization(name, …)` | RPC | creates org + Owner membership atomically |
 | `accept_invitation(token)` | RPC | validates token/email/expiry, creates membership |
+| `get_company_info()` | RPC (also anon) | company name, "set up?" and brand colour for logged-out pages |
+| `request_access()` | RPC | a non-member asks for access (creates/keeps their `access_requests` row) |
+| `decide_access_request(request, approve, role)` | RPC | Owner/Admin approves (creates membership with the role; only an Owner may give `owner`) or rejects |
 | `check_out_asset(asset, user, …)` | RPC | inserts assignment, sets asset `in_use` + `assigned_to` |
 | `check_in_asset(asset, …)` | RPC | closes assignment, sets asset `available`, clears `assigned_to` |
 | `sync_asset_maintenance_status()` | trigger on maintenance_records | asset ↔ `under_maintenance` while a job is in progress |
@@ -391,6 +414,7 @@ organization check, so users cannot write rows into an organization they are not
 | organizations | `member(id)` | — (RPC `create_organization`) | `role(id, ADM)` | `role(id, owner)` |
 | organization_members | `member(org)` | — (RPCs only) | `role(org, ADM)`; Admin cannot touch Owner rows | `role(org, ADM)` OR `user_id = me` (leave); last-owner trigger |
 | invitations | `role(org, ADM)` | `role(org, ADM)` and (`role <> 'owner'` OR `role(org, owner)`) | `role(org, ADM)` (revoke) | `role(org, ADM)` |
+| access_requests | `user_id = me` OR `role(org, ADM)` | — (RPC `request_access`) | — (RPC `decide_access_request`) | — |
 | departments, locations, asset_categories, custom_field_definitions | `member(org)` | `role(org, MGR)` | `role(org, MGR)` | `role(org, MGR)` |
 | assets | `role(org, MGR)` OR (`member(org)` AND `assigned_to = me`) | `role(org, MGR)` | `role(org, MGR)` | `role(org, ADM)` |
 | asset_documents | `role(org, MGR)` OR asset is assigned to me | `role(org, MGR)` | `role(org, MGR)` | `role(org, MGR)` |
