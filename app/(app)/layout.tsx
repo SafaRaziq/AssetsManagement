@@ -39,7 +39,6 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
       pendingAccessRequests={pendingAccessRequests ?? 0}
       canManageMasterData={can(role, "manageMasterData")}
       canViewAllAssets={can(role, "viewAllAssets")}
-      canManageAssets={can(role, "manageAssets")}
       organization={organization}
       brandColor={organization.brand_color}
       user={{

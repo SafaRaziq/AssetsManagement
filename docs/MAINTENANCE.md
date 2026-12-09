@@ -80,7 +80,8 @@ friendly UI. The real rules are the RLS policies in `supabase/migrations/`, test
 | A section's name, icon, colour or form example texts | `SECTIONS` in `lib/assets.ts` |
 | A role's display name or description | `ROLE_LABELS` / `ROLE_DESCRIPTIONS` in `lib/permissions.ts` |
 | Which buttons a role sees | `PERMISSIONS` in `lib/permissions.ts` (and RLS, see 5.4) |
-| A sidebar link | `components/app/app-shell.tsx` (`navItems`, `assetItems`, ...) |
+| A sidebar link | `components/app/app-shell.tsx` (`navItems`, `assetItems`, ...). Relocate is deliberately NOT in the sidebar (Relocate buttons on section/list/detail pages) |
+| Profile menu (top right: My profile, Settings, Log out + "Log out?" pop-up) | `components/app/user-menu.tsx` |
 | The logo | `components/brand/brand-mark.tsx` |
 | Label sizes, QR contents | `LABEL_SIZES`, `QR_CONTENTS`, `qrText()` in `lib/labels.ts` |
 | The look of a printed label | `components/labels/asset-label.tsx` |

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import {
-  ArrowRightLeft, Building2, ChevronRight, Cog, Contact, LayoutDashboard, LayoutGrid, MapPin, Menu,
+  Building2, ChevronRight, Cog, Contact, LayoutDashboard, LayoutGrid, MapPin, Menu,
   Network, Package, Tags, UserCog, Users, Wrench, X,
 } from "lucide-react";
 import { NavLink } from "@/components/app/nav-link";
@@ -25,8 +25,6 @@ type Props = {
   canManageMasterData: boolean;
   /** Managers, viewers and auditors see every asset; staff only their own ("My assets"). */
   canViewAllAssets: boolean;
-  /** Only managers can relocate (the read-only roles don't get that menu item). */
-  canManageAssets: boolean;
   /** Self sign-ups waiting for approval (only counted for Administrators). */
   pendingAccessRequests: number;
   organization: { id: string; name: string };
@@ -46,7 +44,7 @@ type Props = {
  *   you pick a page or tap outside it.
  */
 export function AppShell({
-  appName, defaultCollapsed, canManageMembers, canManageMasterData, canViewAllAssets, canManageAssets, pendingAccessRequests, organization, brandColor, user, children,
+  appName, defaultCollapsed, canManageMembers, canManageMasterData, canViewAllAssets, pendingAccessRequests, organization, brandColor, user, children,
 }: Props) {
   const [collapsed, setCollapsed] = useState(defaultCollapsed);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -67,25 +65,18 @@ export function AppShell({
 
   const navItems = [
     { href: "/dashboard", icon: LayoutDashboard, label: "Dashboard" },
-    // Staff only see their own assets.
-    ...(canViewAllAssets ? [] : [{ href: "/assets", icon: Package, label: "My assets" }]),
+    // Everyone else sees "All assets" right under Dashboard; staff only see their own assets.
+    canViewAllAssets
+      ? { href: "/assets", icon: Package, label: "All assets", exact: true }
+      : { href: "/assets", icon: Package, label: "My assets" },
   ];
-  // One link per section, built from SECTIONS (lib/assets.ts). "Relocate" sits under IT.
+  // One link per section, built from SECTIONS (lib/assets.ts).
+  // Relocate is NOT in the sidebar (to keep it short): it is opened from the
+  // Relocate buttons on a section page, the asset list and the asset detail page.
   const assetItems = canViewAllAssets
     ? [
         { href: "/assets/menu", icon: LayoutGrid, label: "Asset menu" },
-        { href: "/assets", icon: Package, label: "All assets", exact: true },
-        ...SECTIONS.flatMap((section) => {
-          const href = `/assets/section/${section.slug}`;
-          const link = { href, icon: section.icon, label: section.label };
-          if (section.value !== "it") return [link];
-          // Folders below IT assets keep it highlighted; Relocate has its own item.
-          const relocate = `${href}/relocate`;
-          return [
-            { ...link, except: [relocate] },
-            ...(canManageAssets ? [{ href: relocate, icon: ArrowRightLeft, label: "Relocate", indent: true }] : []),
-          ];
-        }),
+        ...SECTIONS.map((section) => ({ href: `/assets/section/${section.slug}`, icon: section.icon, label: section.label })),
         { href: "/maintenance", icon: Wrench, label: "Maintenance" },
       ]
     : [];
