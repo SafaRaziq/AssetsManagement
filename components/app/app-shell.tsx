@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import {
-  ArrowRightLeft, Armchair, Boxes, Building2, Car, Cog, Contact, Factory, LayoutDashboard, LayoutGrid, Laptop, MapPin, Menu,
+  ArrowRightLeft, Armchair, Boxes, Building2, Car, ChevronRight, Cog, Contact, Factory, LayoutDashboard, LayoutGrid, Laptop, MapPin, Menu,
   Network, Package, Printer, Tags, UserCog, Users, Wrench, X,
 } from "lucide-react";
 import { NavLink } from "@/components/app/nav-link";
@@ -133,19 +133,18 @@ export function AppShell({
         <nav className="grid gap-1" onClick={() => setMobileOpen(false)}>
           {navItems.map((item) => <NavLink key={item.href} {...item} collapsed={showCollapsed} />)}
           {assetItems.length > 0 && (
-            <>
-              <SectionTitle collapsed={showCollapsed}>Assets</SectionTitle>
+            <NavSection title="Assets" sidebarCollapsed={showCollapsed}>
               {assetItems.map((item) => <NavLink key={item.href} {...item} collapsed={showCollapsed} />)}
-            </>
+            </NavSection>
           )}
           {masterDataItems.length > 0 && (
-            <>
-              <SectionTitle collapsed={showCollapsed}>Master data</SectionTitle>
+            <NavSection title="Master data" sidebarCollapsed={showCollapsed}>
               {masterDataItems.map((item) => <NavLink key={item.href} {...item} collapsed={showCollapsed} />)}
-            </>
+            </NavSection>
           )}
-          <SectionTitle collapsed={showCollapsed}>Settings</SectionTitle>
-          {settingsItems.map((item) => <NavLink key={item.href} {...item} collapsed={showCollapsed} />)}
+          <NavSection title="Settings" sidebarCollapsed={showCollapsed}>
+            {settingsItems.map((item) => <NavLink key={item.href} {...item} collapsed={showCollapsed} />)}
+          </NavSection>
         </nav>
       </aside>
 
@@ -172,9 +171,42 @@ export function AppShell({
   );
 }
 
-/** Heading above a group of links; a thin line when the sidebar is minimized. */
-function SectionTitle({ collapsed, children }: { collapsed: boolean; children: React.ReactNode }) {
-  return collapsed
-    ? <hr className="my-2" />
-    : <p className="mt-4 px-3 text-xs font-semibold text-muted-foreground uppercase">{children}</p>;
+/**
+ * A group of links with a clickable heading (e.g. "ASSETS ›").
+ * Clicking the heading hides or shows the links below it; the chevron turns
+ * to point down (open) or right (closed). Every group starts open.
+ *
+ * When the whole sidebar is minimized to icons there is no room for the heading,
+ * so we show a thin line instead and always show the icons.
+ */
+function NavSection({
+  title, sidebarCollapsed, children,
+}: { title: string; sidebarCollapsed: boolean; children: React.ReactNode }) {
+  const [open, setOpen] = useState(true);
+
+  if (sidebarCollapsed) {
+    return (
+      <>
+        <hr className="my-2" />
+        {children}
+      </>
+    );
+  }
+
+  return (
+    <>
+      <button
+        type="button"
+        // stopPropagation: the <nav> closes the mobile drawer on any click,
+        // but opening/closing a group should keep the drawer open.
+        onClick={(event) => { event.stopPropagation(); setOpen((value) => !value); }}
+        aria-expanded={open}
+        className="mt-4 flex items-center justify-between rounded-md px-3 py-1 text-xs font-semibold text-muted-foreground uppercase hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+      >
+        {title}
+        <ChevronRight className={cn("size-4 transition-transform duration-200", open && "rotate-90")} />
+      </button>
+      {open && children}
+    </>
+  );
 }
