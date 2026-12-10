@@ -266,3 +266,12 @@
 .dark .fractal-glass--quiet .fractal-glass__light,
 .dark .fractal-glass--quiet .fractal-glass__refract { opacity: 0.12; }
 .dark .fractal-glass--quiet .fractal-glass__flutes { opacity: 0.15; }
+
+/* -----------------------------------------------------------------------------
+   Printing (reports, labels): no decoration on paper, tables show every column.
+   ----------------------------------------------------------------------------- */
+@media print {
+  .fractal-glass { display: none; }
+  /* Table wrappers scroll on screen; on paper everything must be visible. */
+  [data-slot="table-container"] { overflow: visible; }
+}

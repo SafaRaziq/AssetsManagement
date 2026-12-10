@@ -2,7 +2,7 @@
 
 Company asset management system for ONE company (final-year capstone): register every
 asset, assign and relocate it, record maintenance, dispose of it with an approval step, print
-QR / serial-number labels and see it all on a dashboard. The product name is set in `lib/config.ts`; the company name comes
+QR / serial-number labels, and see it all on a dashboard and in reports (Excel / CSV / PDF). The product name is set in `lib/config.ts`; the company name comes
 from the database (set up once on `/setup`).
 
 **New to the code?** Read [docs/MAINTENANCE.md](docs/MAINTENANCE.md): where everything is

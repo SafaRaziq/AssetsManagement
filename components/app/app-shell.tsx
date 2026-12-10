@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import {
-  Building2, ChevronRight, Cog, Contact, LayoutDashboard, LayoutGrid, MapPin, Menu,
+  Building2, ChevronRight, FileBarChart, Cog, Contact, LayoutDashboard, LayoutGrid, MapPin, Menu,
   Network, Package, Recycle, Tags, UserCog, Users, Wrench, X,
 } from "lucide-react";
 import { NavLink } from "@/components/app/nav-link";
@@ -71,6 +71,8 @@ export function AppShell({
     canViewAllAssets
       ? { href: "/assets", icon: Package, label: "All assets", exact: true }
       : { href: "/assets", icon: Package, label: "My assets" },
+    // Reports with Excel / CSV export (not for Staff).
+    ...(canViewAllAssets ? [{ href: "/reports", icon: FileBarChart, label: "Reports" }] : []),
   ];
   // One link per section, built from SECTIONS (lib/assets.ts).
   // Relocate is NOT in the sidebar (to keep it short): it is opened from the

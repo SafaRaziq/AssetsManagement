@@ -206,7 +206,8 @@ export function DepartmentColumns({ labels, values }: { labels: string[]; values
       animation: false,
       layout: { padding: { top: 20 } }, // room for the numbers above the columns
       scales: {
-        x: { grid: { display: false }, ticks: { color: INK[m].text, autoSkip: false, maxRotation: 0 } },
+        // Tilt the names (up to 45°) only when there is not enough room for them side by side.
+        x: { grid: { display: false }, ticks: { color: INK[m].text, autoSkip: false, maxRotation: 45 } },
         y: {
           beginAtZero: true,
           grid: { color: INK[m].grid },

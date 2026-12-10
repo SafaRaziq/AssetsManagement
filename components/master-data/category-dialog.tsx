@@ -42,8 +42,8 @@ export function CategoryDialog({ category }: { category?: Category }) {
             <TextField name="code" label="Code (optional)" state={state} defaultValue={category?.code ?? ""}
               placeholder="e.g. LAP" maxLength={20} />
             <TextField name="usefulLifeMonths" label="Useful life in months (optional)" state={state}
-              type="number" min={1} max={1200} defaultValue={category?.useful_life_months?.toString() ?? ""}
-              hint="Used later for reports, e.g. 48 = 4 years." />
+              type="number" min={6} max={1200} defaultValue={category?.useful_life_months?.toString() ?? ""}
+              hint="In MONTHS, for the book value in Reports: 48 = 4 years, 60 = 5 years, 120 = 10 years." />
           </div>
           <TextAreaField name="description" label="Description (optional)" state={state}
             defaultValue={category?.description ?? ""} rows={2} />

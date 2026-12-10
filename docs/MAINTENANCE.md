@@ -66,6 +66,9 @@ friendly UI. The real rules are the RLS policies in `supabase/migrations/`, test
 | `lib/asset-pages.ts` | Server helpers for the asset pages (`requireAssetManager()`, form options) |
 | `lib/asset-picker.ts` | Loads assets for the searchable asset picker (`fetchPickerAssets()`) |
 | `lib/disposal.ts` | Disposal methods and statuses: labels, hints, badge colours |
+| `lib/reports.ts` | The list of reports (`REPORTS`), their filters, the table shape |
+| `lib/report-data.ts` | Builds each report's table from the database (server only); `bookValue()` |
+| `lib/report-export.ts` | Turns a report table into a CSV or Excel (.xlsx) file |
 | `lib/maintenance.ts` | Maintenance types and statuses, `todayIso()`, `addDays()` |
 | `lib/validations/` | Zod schemas: what a valid form looks like |
 | `lib/supabase/` | Database clients. `admin.ts` bypasses security: only for login accounts |
@@ -89,6 +92,9 @@ friendly UI. The real rules are the RLS policies in `supabase/migrations/`, test
 | How many suggestions the asset picker shows | `MAX_SUGGESTIONS` in `components/assets/asset-picker.tsx` |
 | Disposal method names / explanations | `DISPOSAL_METHOD_LABELS` / `DISPOSAL_METHOD_HINTS` in `lib/disposal.ts` |
 | The disposal workflow rules (who approves, what happens) | the functions in `supabase/migrations/20261210090000_phase6_disposal.sql` |
+| A report's columns, totals or headline numbers | its function in `lib/report-data.ts` (e.g. `registerReport`) |
+| A report's title, description or filters | `REPORTS` in `lib/reports.ts` |
+| How book value is calculated | `bookValue()` in `lib/report-data.ts` (straight-line over the category's useful life) |
 | Demo data (30 employees, 137 assets) | `scripts/load-demo-data.mjs` (part 1) and `scripts/demo-company.mjs` (part 2) |
 | The logo | `components/brand/brand-mark.tsx` |
 | Label sizes, QR contents | `LABEL_SIZES`, `QR_CONTENTS`, `qrText()` in `lib/labels.ts` |
@@ -175,6 +181,16 @@ Add a line to `LABEL_SIZES` in `lib/labels.ts`, e.g.
 `xsmall: { label: "Tiny · 40 × 20 mm", width: 40, height: 20 },`. The print page offers it and
 the label design scales itself (`--u` in `components/labels/asset-label.tsx`).
 
+### 5.6 Add a report (example: "Assets bought per supplier")
+
+1. **List it**: add an entry to `REPORTS` in `lib/reports.ts` (slug `by-supplier`, title,
+   description, an icon from lucide-react, and which filters it offers).
+2. **Build it**: in `lib/report-data.ts` add a function `supplierReport(filters, ctx)` that returns
+   `{ columns, rows, totals, summary }` (copy `groupedReport` or `registerReport` as a start), and a
+   `case "by-supplier":` line in `buildReport()`.
+3. That's all: the card on /reports, the page /reports/by-supplier, the filters, the Excel and CSV
+   export and the print view all come from these two places.
+
 ---
 
 ## 6. Rules that keep the system safe
@@ -202,6 +218,13 @@ npm run db:test:remote     # only if you changed the database
 ---
 
 ## 8. Known traps (and the fix)
+
+- **Supabase returns at most 1,000 rows per request.** Reports load everything with `fetchAll()`
+  (lib/report-data.ts), which asks page by page. Use it for any new list that can grow past 1,000.
+- **Exported text that starts with = + - @** would run as a formula in Excel. `safeText()` in
+  `lib/report-export.ts` puts a `'` in front. Keep every export going through that file.
+- **Useful life is in MONTHS.** 1 means one month (the asset is worth 0 after a month). The
+  category form refuses less than 6.
 
 | Symptom | Cause | Fix |
 |---|---|---|

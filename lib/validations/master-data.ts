@@ -59,7 +59,9 @@ export const categorySchema = z.object({
     .string()
     .trim()
     .transform((v) => (v === "" ? null : Number(v)))
-    .pipe(z.number().int("Whole months only").min(1, "At least 1").max(1200, "At most 1200").nullable()),
+        // Fewer than 6 months is almost always a typo for YEARS (and such items are an expense, not an asset).
+    .pipe(z.number().int("Whole months only").min(6, "At least 6 months (did you mean years? 4 years = 48)")
+      .max(1200, "At most 1200").nullable()),
   isActive: checkbox,
 });
 

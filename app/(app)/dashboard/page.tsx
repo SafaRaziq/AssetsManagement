@@ -1,11 +1,14 @@
 import Link from "next/link";
+import { CalendarClock } from "lucide-react";
 import { DepartmentColumns, StatusDoughnut, ValueByYearLine } from "@/components/dashboard/charts";
 import { StatTile } from "@/components/app/stat-tile";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ASSET_STATUSES, STATUS_LABELS } from "@/lib/assets";
-import { formatMoney, formatNumber, isExpired } from "@/lib/format";
+import { formatDate, formatMoney, formatNumber, isExpired } from "@/lib/format";
 import { requireOrg } from "@/lib/org";
 import { ROLE_DESCRIPTIONS, ROLE_LABELS, can } from "@/lib/permissions";
+import { buildReport } from "@/lib/report-data";
+import { parseFilters } from "@/lib/reports";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata = { title: "Dashboard" };
@@ -24,6 +27,18 @@ export default async function DashboardPage() {
   const { organization, role } = await requireOrg();
   const seesAll = can(role, "viewAllAssets");
   const supabase = await createClient();
+
+  // Expiry alerts (warranty, road tax…) for the next 30 days: the same data as
+  // the "Warranty & expiry alerts" report (lib/report-data.ts).
+  const expiry = seesAll
+    ? await buildReport("expiry", parseFilters({ days: "30" }),
+        { supabase, organizationId: organization.id, currency: organization.currency })
+    : null;
+  // Coming up first (soonest first), then what already expired (most recent first).
+  const expiryList = expiry
+    ? [...expiry.rows.filter((r) => (r[2] as number) >= 0), ...expiry.rows.filter((r) => (r[2] as number) < 0).reverse()]
+    : [];
+  const expiredCount = expiryList.filter((r) => (r[2] as number) < 0).length;
 
   const { data } = await supabase
     .from("assets")
@@ -107,6 +122,45 @@ export default async function DashboardPage() {
               </CardContent>
             </Card>
           </div>
+
+          {expiry && (
+            <Card>
+              <CardHeader className="flex flex-row items-start justify-between gap-3">
+                <div className="grid gap-1.5">
+                  <CardTitle className="flex items-center gap-2">
+                    <CalendarClock className="size-4 text-amber-600 dark:text-amber-400" /> Expired or expiring within 30 days
+                  </CardTitle>
+                  <CardDescription>
+                    Warranties and other expiry dates such as road tax: {expiryList.length - expiredCount} coming up,{" "}
+                    {expiredCount} already expired
+                  </CardDescription>
+                </div>
+                <Link href="/reports/expiry" className="shrink-0 text-sm text-primary hover:underline">Full report</Link>
+              </CardHeader>
+              <CardContent>
+                {expiryList.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">Nothing expires in the next 30 days.</p>
+                ) : (
+                  <ul className="grid gap-2 text-sm">
+                    {/* Row columns: alert, date, days left, what, tag, asset, … (see expiryReport). */}
+                    {expiryList.slice(0, 6).map(([, date, left, what, tag, name]) => (
+                      <li key={`${tag}-${what}`} className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                        <span className="font-mono text-xs text-muted-foreground">{tag}</span>
+                        <span>{name}</span>
+                        <span className="text-muted-foreground">{what}</span>
+                        <span className={(left as number) < 0 ? "font-medium text-destructive" : "text-amber-700 dark:text-amber-400"}>
+                          {(left as number) < 0 ? `expired ${formatDate(date as string)}` : `${formatDate(date as string)} (${left} days)`}
+                        </span>
+                      </li>
+                    ))}
+                    {expiryList.length > 6 && (
+                      <li className="text-muted-foreground">and {expiryList.length - 6} more…</li>
+                    )}
+                  </ul>
+                )}
+              </CardContent>
+            </Card>
+          )}
 
           <Card>
             <CardHeader>

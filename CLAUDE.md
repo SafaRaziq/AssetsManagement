@@ -185,4 +185,10 @@ Any asset type (IT, vehicles, furniture, office equipment, machinery…).
 - Demo company (2026-12-10): ONE site, HQ Shah Alam (rooms Level 3/5, IT Store, Server Room, Reception, Meeting Room);
   30 employees, 137 assets. Part 2 of the demo data is `scripts/demo-company.mjs` (skips if EMP-030 exists).
   EMP-013 "Megat Naufal" and assets AST-00016/19/20 on the cloud were added by the student: keep them.
-- Next: Phase 8 rest (reports, CSV/Excel export), Phase 9 (bulk import), Phase 10 (audit log). Rename to "AiMS" postponed.
+- Phase 8 (2026-12-10): done — /reports (8 reports: register, by category/department/location, per employee, expiry
+  alerts incl. custom date fields with "expiry" in the key, maintenance costs, disposals), filters in the URL, Excel
+  (write-excel-file/universal) + CSV (BOM, formula-injection guard) via route handler /reports/[slug]/export, print =
+  A4 landscape. Book value = straight-line over category useful_life_months (form now min 6). Dashboard expiry card.
+  `fetchAll()` pages past the 1,000-row limit. 35 browser checks. **Waiting for "continue".**
+  The cloud "Laptop" category has useful_life_months = 1 (entered by the student, probably meant years): ask before changing.
+- Next: Phase 9 (bulk import from Excel/CSV), Phase 10 (audit log). Rename to "AiMS" postponed.
