@@ -117,7 +117,7 @@ export type FolderAsset = {
 /** The assets of one brand folder, grouped by model: one card with a table per model. */
 export function ModelGroups({ assets, locationPath }: {
   assets: FolderAsset[];
-  /** location id -> "HQ › Level 5" */
+  /** location id -> "HQ › Open office" */
   locationPath: Map<string, string>;
 }) {
   // Group by model name; assets without a model go last under "No model".

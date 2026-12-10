@@ -121,6 +121,15 @@
   body {
     @apply bg-background text-foreground;
   }
+  /*
+   * Keep wide content (tables) INSIDE the page width. By default a grid or flex
+   * child is never narrower than its content, so one wide table made the whole
+   * page wider than the window: the page scrolled sideways and the header moved
+   * with it. With min-width 0 the table scrolls inside its own box instead.
+   */
+  main :where(.grid, .flex) > * {
+    min-width: 0;
+  }
 }
 
 /* =============================================================================

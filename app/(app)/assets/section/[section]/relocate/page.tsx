@@ -43,7 +43,7 @@ export default async function RelocatePage({ params, searchParams }: PageProps<"
   const tree = buildLocationTree(locations ?? []);
   const pathOf = new Map(tree.map((l) => [l.id, l.path]));
 
-  // Where each asset is now: "Aiman at HQ Shah Alam › Level 5".
+  // Where each asset is now: "Aiman at HQ Shah Alam › Open office".
   const assetOptions = assets.map((a) => ({
     ...a,
     current: `${a.holder ?? "Nobody (in store)"} at ${a.locationId ? pathOf.get(a.locationId) ?? "—" : "no location"}`,

@@ -71,7 +71,7 @@ const site = byName(must(await db.from("locations").insert([
   { organization_id: orgId, name: "HQ Shah Alam", address: "No. 8, Jalan Kilang 15/2, Seksyen 15, 40200 Shah Alam, Selangor" },
 ]).select("id, name"), "site"));
 const room = byName(must(await db.from("locations").insert(
-  ["Level 3", "Level 5", "IT Store", "Server Room", "Reception", "Meeting Room"].map((name) => (
+  ["Open office", "IT Store", "Server Room", "Reception", "Meeting Room"].map((name) => (
     { organization_id: orgId, parent_id: site["HQ Shah Alam"], name })),
 ).select("id, name"), "rooms"));
 const loc = { ...site, ...room };
@@ -166,18 +166,18 @@ for (const l of logins) {
 }
 
 const people = [
-  ["EMP-001", "Aiman Hakimi bin Roslan", "IT Executive", "Information Technology", "Level 5"],
-  ["EMP-002", "Nurul Huda binti Kamal", "Finance Manager", "Finance", "Level 3"],
-  ["EMP-003", "Lim Wei Jie", "Internal Auditor", "Finance", "Level 3"],
-  ["EMP-004", "Muhammad Danial bin Azmi", "Site Engineer", "Engineering", "Level 5"],
-  ["EMP-005", "Tan Mei Ling", "Accounts Executive", "Finance", "Level 3"],
-  ["EMP-006", "Priya a/p Suresh", "HR Executive", "Human Resources", "Level 3"],
-  ["EMP-007", "Siti Hajar binti Osman", "Admin Assistant", "Administration", "Level 3"],
-  ["EMP-008", "Arjun a/l Ramesh", "Project Manager", "Engineering", "Level 5"],
-  ["EMP-009", "Farah Nadia binti Zulkifli", "Procurement Executive", "Administration", "Level 3"],
+  ["EMP-001", "Aiman Hakimi bin Roslan", "IT Executive", "Information Technology", "Open office"],
+  ["EMP-002", "Nurul Huda binti Kamal", "Finance Manager", "Finance", "Open office"],
+  ["EMP-003", "Lim Wei Jie", "Internal Auditor", "Finance", "Open office"],
+  ["EMP-004", "Muhammad Danial bin Azmi", "Site Engineer", "Engineering", "Open office"],
+  ["EMP-005", "Tan Mei Ling", "Accounts Executive", "Finance", "Open office"],
+  ["EMP-006", "Priya a/p Suresh", "HR Executive", "Human Resources", "Open office"],
+  ["EMP-007", "Siti Hajar binti Osman", "Admin Assistant", "Administration", "Open office"],
+  ["EMP-008", "Arjun a/l Ramesh", "Project Manager", "Engineering", "Open office"],
+  ["EMP-009", "Farah Nadia binti Zulkifli", "Procurement Executive", "Administration", "Open office"],
   ["EMP-010", "Hafiz Iskandar bin Yusof", "Driver", "Operations", "HQ Shah Alam"],
-  ["EMP-011", "Chong Kah Wai", "Technician", "Operations", "Level 5"],
-  ["EMP-012", "Nur Syafiqah binti Hamdan", "Operations Manager", "Operations", "Level 5"],
+  ["EMP-011", "Chong Kah Wai", "Technician", "Operations", "Open office"],
+  ["EMP-012", "Nur Syafiqah binti Hamdan", "Operations Manager", "Operations", "Open office"],
 ];
 const emp = byName(must(await db.from("employees").insert(people.map(([staffNo, name, job, d, l], i) => ({
   organization_id: orgId,
@@ -199,21 +199,21 @@ const it = (cpu, ram, storage, os, patch, uniflow) => ({
 });
 // [name, category, brand, model, old tag, serial, status, holder, department, location, purchase date, cost, supplier, warranty, custom fields, notes]
 const assets = [
-  ["Laptop Dell Latitude 3440", "Laptop", "Dell", "Latitude 3440", "MC/FA/CP/2025/001-1", "7HXK2Z3", "in_use", "Aiman Hakimi bin Roslan", "Information Technology", "Level 5", "2025-02-10", 4299, "Tech Dynamic Sdn Bhd", "2028-02-09", it("Intel Core i5-1335U", 16, "512GB SSD", "Windows 11 Pro", "2026-11-20", true), null],
-  ["Laptop HP ProBook 440 G10", "Laptop", "HP", "ProBook 440 G10", "MC/FA/CP/2025/001-2", "5CG3241K7Q", "in_use", "Tan Mei Ling", "Finance", "Level 3", "2025-03-05", 3899, "Compu Solutions Sdn Bhd", "2028-03-04", it("Intel Core i5-1335U", 16, "512GB SSD", "Windows 11 Pro", "2026-11-20", true), null],
-  ["Laptop Lenovo ThinkPad E14 Gen 5", "Laptop", "Lenovo", "ThinkPad E14 Gen 5", "MC/FA/CP/2025/001-3", "PF4R8T2M", "in_use", "Muhammad Danial bin Azmi", "Engineering", "Level 5", "2025-04-14", 3650, "Tech Dynamic Sdn Bhd", "2028-04-13", it("AMD Ryzen 5 7530U", 16, "512GB SSD", "Windows 11 Pro", "2026-10-15", false), "Used on site; rugged sleeve issued."],
-  ["Laptop Dell Latitude 5440", "Laptop", "Dell", "Latitude 5440", "MC/FA/CP/2025/001-4", "9JQW4Y3", "in_use", "Arjun a/l Ramesh", "Engineering", "Level 5", "2025-06-02", 5199, "Tech Dynamic Sdn Bhd", "2028-06-01", it("Intel Core i7-1365U", 32, "1TB SSD", "Windows 11 Pro", "2026-11-20", true), null],
-  ["Laptop HP EliteBook 840 G10", "Laptop", "HP", "EliteBook 840 G10", "MC/FA/CP/2025/001-5", "5CG3302HXL", "in_use", "Nur Syafiqah binti Hamdan", "Operations", "Level 5", "2025-07-21", 6050, "Compu Solutions Sdn Bhd", "2028-07-20", it("Intel Core i7-1355U", 16, "1TB SSD", "Windows 11 Pro", "2026-11-05", true), null],
+  ["Laptop Dell Latitude 3440", "Laptop", "Dell", "Latitude 3440", "MC/FA/CP/2025/001-1", "7HXK2Z3", "in_use", "Aiman Hakimi bin Roslan", "Information Technology", "Open office", "2025-02-10", 4299, "Tech Dynamic Sdn Bhd", "2028-02-09", it("Intel Core i5-1335U", 16, "512GB SSD", "Windows 11 Pro", "2026-11-20", true), null],
+  ["Laptop HP ProBook 440 G10", "Laptop", "HP", "ProBook 440 G10", "MC/FA/CP/2025/001-2", "5CG3241K7Q", "in_use", "Tan Mei Ling", "Finance", "Open office", "2025-03-05", 3899, "Compu Solutions Sdn Bhd", "2028-03-04", it("Intel Core i5-1335U", 16, "512GB SSD", "Windows 11 Pro", "2026-11-20", true), null],
+  ["Laptop Lenovo ThinkPad E14 Gen 5", "Laptop", "Lenovo", "ThinkPad E14 Gen 5", "MC/FA/CP/2025/001-3", "PF4R8T2M", "in_use", "Muhammad Danial bin Azmi", "Engineering", "Open office", "2025-04-14", 3650, "Tech Dynamic Sdn Bhd", "2028-04-13", it("AMD Ryzen 5 7530U", 16, "512GB SSD", "Windows 11 Pro", "2026-10-15", false), "Used on site; rugged sleeve issued."],
+  ["Laptop Dell Latitude 5440", "Laptop", "Dell", "Latitude 5440", "MC/FA/CP/2025/001-4", "9JQW4Y3", "in_use", "Arjun a/l Ramesh", "Engineering", "Open office", "2025-06-02", 5199, "Tech Dynamic Sdn Bhd", "2028-06-01", it("Intel Core i7-1365U", 32, "1TB SSD", "Windows 11 Pro", "2026-11-20", true), null],
+  ["Laptop HP EliteBook 840 G10", "Laptop", "HP", "EliteBook 840 G10", "MC/FA/CP/2025/001-5", "5CG3302HXL", "in_use", "Nur Syafiqah binti Hamdan", "Operations", "Open office", "2025-07-21", 6050, "Compu Solutions Sdn Bhd", "2028-07-20", it("Intel Core i7-1355U", 16, "1TB SSD", "Windows 11 Pro", "2026-11-05", true), null],
   ["Laptop Lenovo ThinkPad T14 Gen 4", "Laptop", "Lenovo", "ThinkPad T14 Gen 4", "MC/FA/CP/2025/001-6", "PF5A1Z9K", "available", null, "Information Technology", "IT Store", "2025-09-15", 5480, "Tech Dynamic Sdn Bhd", "2028-09-14", it("Intel Core i5-1345U", 16, "512GB SSD", "Windows 11 Pro", "2026-11-20", false), "Spare laptop for new joiners."],
   ["Laptop Dell Latitude 3420", "Laptop", "Dell", "Latitude 3420", "MC/FA/CP/2022/004-1", "3BTN8M2", "under_maintenance", null, "Human Resources", "IT Store", "2022-01-10", 3200, "Tech Dynamic Sdn Bhd", "2025-01-09", it("Intel Core i5-1135G7", 8, "256GB SSD", "Windows 10 Pro", "2026-08-12", false), "Keyboard replacement, sent to vendor."],
-  ["Desktop Dell OptiPlex 7010", "Desktop", "Dell", "OptiPlex 7010", "MC/FA/CP/2024/002-1", "CQ7MZ53", "in_use", "Farah Nadia binti Zulkifli", "Administration", "Level 3", "2024-11-11", 3100, "Tech Dynamic Sdn Bhd", "2027-11-10", it("Intel Core i5-13500", 16, "512GB SSD", "Windows 11 Pro", "2026-11-20", true), null],
+  ["Desktop Dell OptiPlex 7010", "Desktop", "Dell", "OptiPlex 7010", "MC/FA/CP/2024/002-1", "CQ7MZ53", "in_use", "Farah Nadia binti Zulkifli", "Administration", "Open office", "2024-11-11", 3100, "Tech Dynamic Sdn Bhd", "2027-11-10", it("Intel Core i5-13500", 16, "512GB SSD", "Windows 11 Pro", "2026-11-20", true), null],
   ["Laptop HP ProBook 440 G8", "Laptop", "HP", "ProBook 440 G8", "MC/FA/CP/2020/003-2", "5CD1087TRW", "disposed", null, "Finance", "IT Store", "2020-08-01", 3300, "Compu Solutions Sdn Bhd", "2023-07-31", it("Intel Core i5-1135G7", 8, "256GB SSD", "Windows 10 Pro", "2025-12-10", false), "Battery swollen; written off in June 2026."],
   ["Toyota Hilux 2.4 pickup", "Company car", "Toyota", "Hilux 2.4", "MC/FA/MV/2024/001", "MR0KB8CD100512345", "in_use", "Hafiz Iskandar bin Yusof", "Operations", "HQ Shah Alam", "2024-05-20", 128000, "UMW Toyota Motor", "2029-05-19", { plate_no: "WXY 2461", road_tax_expiry: "2027-05-19", mileage_km: 48210 }, null],
   ["Proton X50", "Company car", "Proton", "X50", "MC/FA/MV/2025/002", "PL1SA4GD5RB045678", "in_use", "Nurul Huda binti Kamal", "Finance", "HQ Shah Alam", "2025-01-08", 113300, "Proton Edar", "2030-01-07", { plate_no: "VMB 7314", road_tax_expiry: "2027-01-07", mileage_km: 21560 }, null],
   ["Generator Denyo 25 kVA", "Generator", "Denyo", "DCA-25ESK", "MC/FA/PM/2023/001", "4502117", "available", null, "Operations", "HQ Shah Alam", "2023-09-12", 42500, "Power Gen Machinery Sdn Bhd", "2025-09-11", { capacity_kva: 25 }, "Standby generator for HQ."],
-  ["Ergonomic mesh chair", "Office furniture", null, null, "MC/FA/FF/2025/014", null, "in_use", "Siti Hajar binti Osman", "Administration", "Level 3", "2025-02-20", 890, "Office Furniture Hub", "2027-02-19", {}, null],
-  ["Canon imageRUNNER colour copier", "Printer & projector", "Canon", "imageRUNNER ADVANCE DX C3926", "MC/FA/OE/2024/003", "2PN04517", "in_use", "Farah Nadia binti Zulkifli", "Administration", "Level 3", "2024-07-01", 18900, "Canon Marketing Malaysia", "2027-06-30", { uniflow_setup: true }, "Shared printer for Level 3; Farah is the contact person."],
-  ["Epson EB-X51 projector", "Printer & projector", "Epson", "EB-X51", "MC/FA/OE/2025/007", "X5LF2300478", "available", null, "Administration", "Level 5", "2025-05-12", 2299, "Office Furniture Hub", "2027-05-11", { uniflow_setup: false }, "Kept in the Level 5 meeting room."],
+  ["Ergonomic mesh chair", "Office furniture", null, null, "MC/FA/FF/2025/014", null, "in_use", "Siti Hajar binti Osman", "Administration", "Open office", "2025-02-20", 890, "Office Furniture Hub", "2027-02-19", {}, null],
+  ["Canon imageRUNNER colour copier", "Printer & projector", "Canon", "imageRUNNER ADVANCE DX C3926", "MC/FA/OE/2024/003", "2PN04517", "in_use", "Farah Nadia binti Zulkifli", "Administration", "Open office", "2024-07-01", 18900, "Canon Marketing Malaysia", "2027-06-30", { uniflow_setup: true }, "Shared printer for the open office; Farah is the contact person."],
+  ["Epson EB-X51 projector", "Printer & projector", "Epson", "EB-X51", "MC/FA/OE/2025/007", "X5LF2300478", "available", null, "Administration", "Open office", "2025-05-12", 2299, "Office Furniture Hub", "2027-05-11", { uniflow_setup: false }, "Kept in the meeting room."],
 ];
 
 const rows = assets.map(([name, c, b, m, oldTag, serial, status, holder, d, l, bought, cost, supplier, warranty, custom, notes]) => ({

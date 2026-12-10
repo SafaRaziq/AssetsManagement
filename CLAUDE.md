@@ -182,7 +182,7 @@ Any asset type (IT, vehicles, furniture, office equipment, machinery…).
   (Admin: pending, ICT Officer: approved). 40 more pgTAP tests (262 total); 42 browser checks. **Waiting for "continue".**
 - Asset picker (2026-12-10): `components/assets/asset-picker.tsx` (category + type-to-search suggestions), data from
   `lib/asset-picker.ts`; used by Maintenance, Relocate and Disposal forms. Replace any long asset <select> with it.
-- Demo company (2026-12-10): ONE site, HQ Shah Alam (rooms Level 3/5, IT Store, Server Room, Reception, Meeting Room);
+- Demo company (2026-12-10): ONE site, HQ Shah Alam (ONE floor: rooms Open office, IT Store, Server Room, Reception, Meeting Room);
   30 employees, 137 assets. Part 2 of the demo data is `scripts/demo-company.mjs` (skips if EMP-030 exists).
   EMP-013 "Megat Naufal" and assets AST-00016/19/20 on the cloud were added by the student: keep them.
 - Phase 8 (2026-12-10): done — /reports (8 reports: register, by category/department/location, per employee, expiry

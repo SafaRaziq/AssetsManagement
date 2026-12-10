@@ -30,24 +30,24 @@ const addYears = (date, years) => `${Number(date.slice(0, 4)) + years}${date.sli
  * [staff no, name, job title, department code, room]
  */
 const NEW_PEOPLE = [
-  ["EMP-013", "Hakim Firdaus bin Azman", "IT Executive", "IT", "Level 5"],
+  ["EMP-013", "Hakim Firdaus bin Azman", "IT Executive", "IT", "Open office"],
   ["EMP-014", "Wong Jia Hui", "Network Engineer", "IT", "Server Room"],
   ["EMP-015", "Mohd Faizal bin Rahman", "IT Support Technician", "IT", "IT Store"],
-  ["EMP-016", "Kavitha a/p Muniandy", "Senior Accountant", "FIN", "Level 3"],
-  ["EMP-017", "Nor Azlina binti Ismail", "HR Manager", "HR", "Level 3"],
-  ["EMP-018", "Ahmad Zulhilmi bin Hassan", "HR Assistant", "HR", "Level 3"],
-  ["EMP-019", "Ong Boon Keat", "Senior Engineer", "ENG", "Level 5"],
-  ["EMP-020", "Nurul Izzati binti Rosli", "Design Engineer", "ENG", "Level 5"],
-  ["EMP-021", "Ravi a/l Krishnan", "Quantity Surveyor", "ENG", "Level 5"],
-  ["EMP-022", "Syazwan bin Kamarudin", "Draughtsman", "ENG", "Level 5"],
-  ["EMP-023", "Rosnah binti Abdullah", "Managing Director", "ADM", "Level 5"],
+  ["EMP-016", "Kavitha a/p Muniandy", "Senior Accountant", "FIN", "Open office"],
+  ["EMP-017", "Nor Azlina binti Ismail", "HR Manager", "HR", "Open office"],
+  ["EMP-018", "Ahmad Zulhilmi bin Hassan", "HR Assistant", "HR", "Open office"],
+  ["EMP-019", "Ong Boon Keat", "Senior Engineer", "ENG", "Open office"],
+  ["EMP-020", "Nurul Izzati binti Rosli", "Design Engineer", "ENG", "Open office"],
+  ["EMP-021", "Ravi a/l Krishnan", "Quantity Surveyor", "ENG", "Open office"],
+  ["EMP-022", "Syazwan bin Kamarudin", "Draughtsman", "ENG", "Open office"],
+  ["EMP-023", "Rosnah binti Abdullah", "Managing Director", "ADM", "Open office"],
   ["EMP-024", "Lee Hui Min", "Receptionist", "ADM", "Reception"],
-  ["EMP-025", "Mohd Amirul bin Saad", "Logistics Executive", "OPS", "Level 5"],
+  ["EMP-025", "Mohd Amirul bin Saad", "Logistics Executive", "OPS", "Open office"],
   ["EMP-026", "Teo Chee Keong", "Storekeeper", "OPS", "IT Store"],
-  ["EMP-027", "Aina Sofea binti Mazlan", "Operations Executive", "OPS", "Level 5"],
-  ["EMP-028", "Daniel Lim Kok Leong", "Corporate Communications Manager", "CC", "Level 3"],
-  ["EMP-029", "Nabila binti Hashim", "Marketing Executive", "CC", "Level 3"],
-  ["EMP-030", "Jason Tan Wei Ming", "Graphic Designer", "CC", "Level 3"],
+  ["EMP-027", "Aina Sofea binti Mazlan", "Operations Executive", "OPS", "Open office"],
+  ["EMP-028", "Daniel Lim Kok Leong", "Corporate Communications Manager", "CC", "Open office"],
+  ["EMP-029", "Nabila binti Hashim", "Marketing Executive", "CC", "Open office"],
+  ["EMP-030", "Jason Tan Wei Ming", "Graphic Designer", "CC", "Open office"],
 ];
 
 /** Who gets which computer: [staff no, category, brand, model, cpu, ram GB, storage]. */
@@ -136,7 +136,7 @@ export async function growCompany(db, orgId, must) {
   const hq = must(await db.from("locations").select("id").eq("organization_id", orgId)
     .eq("name", "HQ Shah Alam").is("parent_id", null).single(), "HQ Shah Alam").id;
   let rooms = must(await db.from("locations").select("id, name").eq("organization_id", orgId).eq("parent_id", hq), "rooms");
-  const missingRooms = ["Level 3", "Level 5", "IT Store", "Server Room", "Reception", "Meeting Room"]
+  const missingRooms = ["Open office", "IT Store", "Server Room", "Reception", "Meeting Room"]
     .filter((n) => !rooms.some((r) => r.name === n));
   if (missingRooms.length) {
     rooms = rooms.concat(must(await db.from("locations")
@@ -224,12 +224,12 @@ export async function growCompany(db, orgId, must) {
     net("10.10.1.1", { firmware: "FortiOS 7.4.5" }), "Licence (UTP bundle) renewed every March."]);
   add(["Backup internet router", "Router & firewall", "MikroTik", "RB5009UG+S+IN", "MC/FA/NW/2024/005", serial("HE"), null, "IT", "Server Room", "2024-03-11", 1150, "Tech Dynamic Sdn Bhd", 1,
     net("10.10.1.2", { firmware: "RouterOS 7.16" }), "Second internet line (failover)."]);
-  ["Server Room", "Level 3"].forEach((r, i) =>
-    add([`Core switch ${i + 1} (${r})`, "Network switch", "Cisco", "Catalyst 1000-24P", `MC/FA/NW/2024/${pad(6 + i)}`, serial("FOC"), null, "IT", r, "2024-03-11", 3600, "Tech Dynamic Sdn Bhd", 3,
+  ["Server Room", "Open office"].forEach((r, i) =>
+    add([`Core switch ${i + 1}`, "Network switch", "Cisco", "Catalyst 1000-24P", `MC/FA/NW/2024/${pad(6 + i)}`, serial("FOC"), null, "IT", r, "2024-03-11", 3600, "Tech Dynamic Sdn Bhd", 3,
       net(`10.10.1.${3 + i}`, { ports: 24 }), null]));
-  add(["PoE switch Level 5", "Network switch", "Ubiquiti", "UniFi Switch 24 PoE", "MC/FA/NW/2024/008", serial("F4E2"), null, "IT", "Level 5", "2024-03-11", 1900, "Compu Solutions Sdn Bhd", 2,
-    net("10.10.1.5", { ports: 24 }), "Powers the Level 5 Wi-Fi access points."]);
-  [["Level 3", "A"], ["Level 3", "B"], ["Level 5", "A"], ["Level 5", "B"], ["Reception", ""], ["Meeting Room", ""]].forEach(([r, x], i) =>
+  add(["PoE switch (Wi-Fi)", "Network switch", "Ubiquiti", "UniFi Switch 24 PoE", "MC/FA/NW/2024/008", serial("F4E2"), null, "IT", "Open office", "2024-03-11", 1900, "Compu Solutions Sdn Bhd", 2,
+    net("10.10.1.5", { ports: 24 }), "Powers the office Wi-Fi access points."]);
+  [["Open office", "A"], ["Open office", "B"], ["Open office", "C"], ["Open office", "D"], ["Reception", ""], ["Meeting Room", ""]].forEach(([r, x], i) =>
     add([`Wi-Fi access point ${r}${x ? ` ${x}` : ""}`, "Wi-Fi access point", "Ubiquiti", "UniFi U6 Pro", `MC/FA/NW/2024/${pad(9 + i)}`, serial("E063"), null, "IT", r, "2024-03-11", 790, "Compu Solutions Sdn Bhd", 2,
       net(`10.10.20.${11 + i}`, { ssid: r === "Reception" || r === "Meeting Room" ? "Office-Guest / Office-Staff" : "Office-Staff" }), null]));
 
@@ -248,22 +248,22 @@ export async function growCompany(db, orgId, must) {
       "2024-03-04", manager ? 1290 : 890, "Office Furniture Hub", 5, {}, null]);
   }
   add(["Meeting table 8-seater", "Meeting table", null, null, "MC/FA/FF/2024/201", null, null, "ADM", "Meeting Room", "2024-03-04", 3200, "Office Furniture Hub", 2, {}, "With built-in power and HDMI box."]);
-  add(["Discussion table 4-seater", "Meeting table", null, null, "MC/FA/FF/2024/202", null, null, "ENG", "Level 5", "2024-03-04", 1100, "Office Furniture Hub", 2, {}, null]);
-  [["FIN", "Level 3"], ["FIN", "Level 3"], ["HR", "Level 3"], ["HR", "Level 3"], ["ADM", "Level 3"], ["ENG", "Level 5"]].forEach(([d, r], i) =>
+  add(["Discussion table 4-seater", "Meeting table", null, null, "MC/FA/FF/2024/202", null, null, "ENG", "Open office", "2024-03-04", 1100, "Office Furniture Hub", 2, {}, null]);
+  [["FIN", "Open office"], ["FIN", "Open office"], ["HR", "Open office"], ["HR", "Open office"], ["ADM", "Open office"], ["ENG", "Open office"]].forEach(([d, r], i) =>
     add(["Steel filing cabinet 4-drawer", "Filing cabinet", null, null, `MC/FA/FF/2024/${pad(211 + i)}`, null, null, d, r, "2024-03-04", 780, "Office Furniture Hub", 2, {},
       d === "HR" ? "Lockable: personnel files." : null]));
   add(["Old steel filing cabinet 3-drawer", "Filing cabinet", null, null, "MC/FA/FF/2016/031", null, null, "ADM", "IT Store", "2016-05-20", 520, "Office Furniture Hub", 1, {}, "Rusty, drawers jam. Kept in the store."]);
-  [["IT Store", "Steel boltless rack 5-tier"], ["IT Store", "Steel boltless rack 5-tier"], ["Level 3", "Bookshelf 2-door"], ["Level 5", "Bookshelf 2-door"]].forEach(([r, n], i) =>
-    add([n, "Storage shelf", null, null, `MC/FA/FF/2024/${pad(221 + i)}`, null, null, r === "IT Store" ? "IT" : r === "Level 3" ? "ADM" : "ENG", r, "2024-03-04", n.startsWith("Steel") ? 350 : 560, "Office Furniture Hub", 1, {}, null]));
+  [["IT Store", "Steel boltless rack 5-tier"], ["IT Store", "Steel boltless rack 5-tier"], ["Open office", "Bookshelf 2-door"], ["Open office", "Bookshelf 2-door"]].forEach(([r, n], i) =>
+    add([n, "Storage shelf", null, null, `MC/FA/FF/2024/${pad(221 + i)}`, null, null, r === "IT Store" ? "IT" : r === "Open office" ? "ADM" : "ENG", r, "2024-03-04", n.startsWith("Steel") ? 350 : 560, "Office Furniture Hub", 1, {}, null]));
   add(["Waiting area sofa 3-seater", "Sofa", null, null, "MC/FA/FF/2024/231", null, null, "ADM", "Reception", "2024-03-04", 1900, "Office Furniture Hub", 2, {}, null]);
   add(["Waiting area sofa 2-seater", "Sofa", null, null, "MC/FA/FF/2024/232", null, null, "ADM", "Reception", "2024-03-04", 1400, "Office Furniture Hub", 2, {}, null]);
-  // Rooms with two units call them A and B.
+  // Rooms with several units call them A, B, C…
   const acCount = {};
-  [["Level 3", "Daikin", "FTKF50C (2.0 HP)", 2, 3350], ["Level 3", "Daikin", "FTKF50C (2.0 HP)", 2, 3350], ["Level 5", "Daikin", "FTKF50C (2.0 HP)", 2, 3350],
-   ["Level 5", "Daikin", "FTKF50C (2.0 HP)", 2, 3350], ["Reception", "Panasonic", "CS-PU12XKH (1.5 HP)", 1.5, 2300], ["Server Room", "Daikin", "FTKF35C (1.5 HP)", 1.5, 2650],
+  [["Open office", "Daikin", "FTKF50C (2.0 HP)", 2, 3350], ["Open office", "Daikin", "FTKF50C (2.0 HP)", 2, 3350], ["Open office", "Daikin", "FTKF50C (2.0 HP)", 2, 3350],
+   ["Open office", "Daikin", "FTKF50C (2.0 HP)", 2, 3350], ["Reception", "Panasonic", "CS-PU12XKH (1.5 HP)", 1.5, 2300], ["Server Room", "Daikin", "FTKF35C (1.5 HP)", 1.5, 2650],
    ["Server Room", "Daikin", "FTKF35C (1.5 HP)", 1.5, 2650], ["Meeting Room", "Daikin", "FCF100C cassette (4.0 HP)", 4, 7800]].forEach(([r, b, m, hp, cost], i) => {
     acCount[r] = (acCount[r] ?? 0) + 1;
-    const letter = ["Level 3", "Level 5", "Server Room"].includes(r) ? ` ${"AB"[acCount[r] - 1]}` : "";
+    const letter = ["Open office", "Server Room"].includes(r) ? ` ${"ABCD"[acCount[r] - 1]}` : "";
     add([`Air conditioner ${r}${letter}`, "Air conditioner", b, m, `MC/FA/FF/2024/${pad(241 + i)}`, serial(b === "Daikin" ? "E" : "P"),
       null, "ADM", r, "2024-02-26", cost, "Cool Breeze Aircond Services", 5, { horsepower: hp, refrigerant: "R32" },
       r === "Server Room" ? "Runs 24/7, two units take turns." : null]);

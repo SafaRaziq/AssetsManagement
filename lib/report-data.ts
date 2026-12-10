@@ -56,7 +56,7 @@ export function bookValue(cost: number | null, purchaseDate: string | null, life
 
 const sum = (values: (number | null)[]) => values.reduce<number>((total, v) => total + (v ?? 0), 0);
 
-/** All assets with what the reports need, plus the location paths ("HQ Shah Alam › Level 5"). */
+/** All assets with what the reports need, plus the location paths ("HQ Shah Alam › Open office"). */
 async function loadAssets({ supabase, organizationId }: Context) {
   const [assets, { data: locations }] = await Promise.all([
     fetchAll((from, to) => supabase.from("assets")

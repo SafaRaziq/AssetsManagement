@@ -11,7 +11,7 @@ import type { PickerAsset } from "@/lib/asset-picker";
 
 type Option = { value: string; label: string };
 export type RelocatableAsset = PickerAsset & {
-  /** "Ahmad Izzat at HQ Shah Alam › Level 5" */
+  /** "Ahmad Izzat at HQ Shah Alam › Open office" */
   current: string;
 };
 
