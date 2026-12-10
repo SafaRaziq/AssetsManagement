@@ -35,9 +35,8 @@ name comes from the database (set up once on /setup), never hard-coded.
 ## Single company & security rules (most important)
 - The company = the ONE row in `organizations` (unique index `organizations_only_one`). The first
   user signs up, sets up the company on `/setup` and becomes Administrator (Owner). After that,
-  Administrators add users (Add user / invitation links), OR people sign up themselves on `/signup`:
-  that creates an `access_requests` row (pending) and NO membership; `/setup` shows "Waiting for
-  approval" until an Admin approves it with a role on Users & members (`decide_access_request`).
+  ONLY Administrators add users (Add user / invitation links). Self sign-up was REMOVED 2026-12-11
+  (student's decision): `/signup` works only before setup or with a valid pending invitation for that e-mail.
   `get_company_info()` gives logged-out pages the name, "set up?" and `brand_color`.
 - `lib/org.ts`: `getCompanyInfo()`, `getCurrentOrg()`, `requireOrg()` (non-members → `/setup`,
   which shows "No access yet"). No org switcher / current-org cookie any more.
@@ -193,4 +192,7 @@ Any asset type (IT, vehicles, furniture, office equipment, machinery…).
   The cloud "Laptop" category has useful_life_months = 1 (entered by the student, probably meant years): ask before changing.
 - Sidebar + report filter (2026-12-10): sidebar groups start CLOSED (only the group of the current page opens);
   reports register/by-category/by-department/by-location have "New in year (bought)" = filter on purchase_date (`bought`).
+- Clean-up (2026-12-11): sidebar = Dashboard/All assets/Reports + groups Assets, Master data, Administration;
+  My profile + Company settings only in the profile menu. Single-site companies show room names without the site
+  ("Open office", `lib/locations.ts`). Users & members: Add user / Invite in pop-ups (`components/app/button-dialog.tsx`).
 - Next: Phase 9 (bulk import from Excel/CSV), Phase 10 (audit log). Rename to "AiMS" postponed.

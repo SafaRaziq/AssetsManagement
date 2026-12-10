@@ -21,13 +21,9 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   // Disposal requests waiting for THIS user: Administrators approve pending
   // ones, ICT Officers complete approved ones. Others see no number.
   const disposalStatus = can(role, "approveDisposals") ? "pending" : can(role, "manageAssets") ? "approved" : null;
-  const [{ data: profile }, { count: pendingAccessRequests }, { count: disposalsWaiting }] = await Promise.all([
+  const [{ data: profile }, { count: disposalsWaiting }] = await Promise.all([
     supabase.from("profiles").select("full_name, email").eq("id", user.id).single(),
-    // Number shown next to "Users & members". head: true = count only, no rows.
-    canManageMembers
-      ? supabase.from("access_requests").select("id", { count: "exact", head: true })
-          .eq("organization_id", organization.id).eq("status", "pending")
-      : Promise.resolve({ count: 0 }),
+    // Number shown next to "Disposals". head: true = count only, no rows.
     disposalStatus
       ? supabase.from("disposal_requests").select("id", { count: "exact", head: true })
           .eq("organization_id", organization.id).eq("status", disposalStatus)
@@ -43,7 +39,6 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
       appName={APP_NAME}
       defaultCollapsed={collapsed}
       canManageMembers={canManageMembers}
-      pendingAccessRequests={pendingAccessRequests ?? 0}
       disposalsWaiting={disposalsWaiting ?? 0}
       canManageMasterData={can(role, "manageMasterData")}
       canViewAllAssets={can(role, "viewAllAssets")}

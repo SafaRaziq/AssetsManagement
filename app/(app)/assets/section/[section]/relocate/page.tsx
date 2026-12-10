@@ -30,14 +30,14 @@ export default async function RelocatePage({ params, searchParams }: PageProps<"
     supabase.from("employees").select("id, full_name, job_title")
       .eq("organization_id", organization.id).eq("is_active", true).order("full_name"),
     supabase.from("locations").select("id, parent_id, name, address, is_active").eq("organization_id", organization.id),
-    // Latest 50 relocations of assets in this section.
+    // Latest 10 relocations of assets in this section (each asset page has its full history).
     supabase.from("asset_movements")
       .select("id, moved_at, reason, from_location_id, to_location_id, from_employee:employees!asset_movements_organization_id_from_employee_id_fkey(full_name), to_employee:employees!asset_movements_organization_id_to_employee_id_fkey(full_name), mover:profiles(full_name), asset:assets!inner(id, asset_tag, name, category:asset_categories!inner(section))")
       .eq("organization_id", organization.id)
       .eq("asset.category.section", section.value)
       .order("moved_at", { ascending: false })
       .order("created_at", { ascending: false })
-      .limit(50),
+      .limit(10),
   ]);
 
   const tree = buildLocationTree(locations ?? []);
@@ -88,7 +88,7 @@ export default async function RelocatePage({ params, searchParams }: PageProps<"
       <Card>
         <CardHeader>
           <CardTitle>Recent relocations</CardTitle>
-          <CardDescription>The latest 50 moves in {section.label}.</CardDescription>
+          <CardDescription>The latest 10 moves in {section.label}. Open an asset to see all of its history.</CardDescription>
         </CardHeader>
         <CardContent>
           <MovementHistory movements={movements ?? []} locationPath={pathOf} showAsset />

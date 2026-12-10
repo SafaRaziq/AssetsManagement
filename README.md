@@ -84,16 +84,14 @@ The password is typed only in your terminal, never stored in the repository.
 1. Open the app and click **Set up your company** (only shown on a brand-new installation).
 2. Create your account, confirm your e-mail if Supabase asks you to, and set up the company.
    You automatically become its **Owner** (highest role).
-3. After that, colleagues join in one of three ways:
-   - **Add a user** (Settings → Users & members): you create their login and first password.
-   - **Invite by link**: they open the link, sign up or log in, and get the role you chose.
-   - **Sign up themselves** on the login page: they see "Waiting for approval" until an
-     Administrator approves them under **Users & members → Access requests** and picks a role.
+3. After that, ONLY an Administrator brings colleagues in (there is no public sign-up):
+   - **Add user** (Administration → Users & members): you create their login and first password.
+   - **Invite by link**: they open the link, create their own password, and get the role you chose.
 
 | Role (shown as) | Can do |
 |---|---|
 | Administrator (Owner) | Everything, including managing other Owners |
-| Administrator | Company settings, users and access requests, all assets and master data, approve disposals |
+| Administrator | Company settings, users, all assets and master data, approve disposals |
 | ICT Officer | Master data, assets, relocation, maintenance, request / complete disposals, label printing |
 | Staff | See their own staff record and the assets assigned to them |
 | Management / Viewer | Read-only: dashboard, all assets, disposals, reports |
@@ -101,14 +99,13 @@ The password is typed only in your terminal, never stored in the repository.
 
 ## Managing users and your own account
 
-- **Every user:** *Settings → My profile* (or the menu under your name, top right) to change
+- **Every user:** *My profile* in the menu under your name (top right) to change
   your name and password. Changing the password asks for the current one first.
-- **Owner / Admin:** *Settings → Users & members*
+- **Owner / Admin:** *Administration → Users & members* (sidebar)
   - **Add a user:** creates their login straight away with a first password you choose.
   - **Edit:** change name, job title, role or set a new password; suspend or remove.
   - **Remove:** takes the user out of the company (they lose access immediately).
-  - **Access requests:** approve (with a role) or reject people who signed up themselves.
-- **Owner / Admin:** *Settings → Company*: company name, currency, asset tag prefix and the
+- **Owner / Admin:** *Company settings* in the menu under your name: company name, currency, asset tag prefix and the
   **colour** of the login / landing page design (also used for buttons inside the app).
 - **Look & feel:** the sun/moon button (top right) switches light/dark mode; the ☰ button
   (top left) minimizes or expands the sidebar (on phones it opens the menu).

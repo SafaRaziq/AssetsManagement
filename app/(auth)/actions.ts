@@ -76,6 +76,23 @@ export async function signUp(_prev: FormState, formData: FormData): Promise<Form
 
   const next = safeNextPath(values.next);
   const supabase = await createClient();
+
+  // Only an Administrator brings people in. Once the company exists, an account
+  // can only be created from a valid invitation link for THIS e-mail address.
+  // (Before that, the very first user signs up and sets up the company.)
+  const company = await getCompanyInfo();
+  if (company.isSetUp) {
+    const token = next.startsWith("/invite/") ? next.slice("/invite/".length) : "";
+    const { data: invites } = token ? await supabase.rpc("get_invitation", { p_token: token }) : { data: null };
+    const invite = invites?.[0];
+    if (!invite || invite.status !== "pending" || invite.email !== parsed.data.email.toLowerCase()) {
+      return {
+        error: "Accounts are created by your administrator. Ask them to add you or to send you an invitation link.",
+        values: { fullName: values.fullName, email: values.email },
+      };
+    }
+  }
+
   const { data, error } = await supabase.auth.signUp({
     email: parsed.data.email,
     password: parsed.data.password,
@@ -99,26 +116,8 @@ export async function signUp(_prev: FormState, formData: FormData): Promise<Form
     };
   }
 
-  // Self sign-up (company already set up, no invitation): ask for access right away.
-  // The account sees NO company data until an Administrator approves it; /setup
-  // shows "Waiting for approval" meanwhile. (Invited users accept their invitation
-  // instead; the very first user sets up the company on /setup.)
-  const company = await getCompanyInfo();
-  if (company.isSetUp && !next.startsWith("/invite/")) {
-    await supabase.rpc("request_access");
-    revalidatePath("/", "layout");
-    redirect("/setup");
-  }
-
   revalidatePath("/", "layout");
   redirect(next);
-}
-
-/** "Request access" button on /setup, for accounts that have no request yet. */
-export async function requestAccess(): Promise<void> {
-  const supabase = await createClient();
-  await supabase.rpc("request_access");
-  revalidatePath("/setup");
 }
 
 export async function logout(formData?: FormData) {

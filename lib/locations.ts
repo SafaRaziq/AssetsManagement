@@ -14,7 +14,7 @@ export type LocationRow = {
 
 export type LocationNode = LocationRow & {
   depth: number; // 0 = top level
-  path: string; // "Head Office › Floor 2 › Server Room"
+  path: string; // "Head Office › Floor 2 › Server Room" (without "Head Office" if it is the only site)
   childCount: number;
 };
 
@@ -27,13 +27,17 @@ export function buildLocationTree(rows: LocationRow[]): LocationNode[] {
     byParent.set(row.parent_id, list);
   }
 
+  // A company with ONE site (e.g. only "HQ Shah Alam") doesn't need the site name in
+  // every path: its rooms are just "Open office", "Server Room"… (shorter and less crowded).
+  const onlyOneSite = (byParent.get(null)?.length ?? 0) === 1;
+
   const result: LocationNode[] = [];
   function visit(parentId: string | null, depth: number, parentPath: string) {
     const children = (byParent.get(parentId) ?? []).sort((a, b) => a.name.localeCompare(b.name));
     for (const child of children) {
       const path = parentPath ? `${parentPath} › ${child.name}` : child.name;
       result.push({ ...child, depth, path, childCount: byParent.get(child.id)?.length ?? 0 });
-      visit(child.id, depth + 1, path);
+      visit(child.id, depth + 1, depth === 0 && onlyOneSite ? "" : path);
     }
   }
   visit(null, 0, "");

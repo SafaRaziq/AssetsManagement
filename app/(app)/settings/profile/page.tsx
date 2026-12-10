@@ -33,7 +33,7 @@ export default async function ProfilePage() {
       <Card>
         <CardHeader>
           <CardTitle>Account details</CardTitle>
-          <CardDescription>This name is shown to other members of your organizations.</CardDescription>
+          <CardDescription>This name is shown to your colleagues in the system.</CardDescription>
         </CardHeader>
         <CardContent>
           <ProfileForm fullName={profile?.full_name ?? ""} email={profile?.email ?? user.email ?? ""} />

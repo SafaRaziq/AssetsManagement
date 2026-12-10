@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
  * "sticky top-4" keeps it visible while scrolling; glass-panel (app/globals.css)
  * blurs the fractal glass behind it.
  */
-export function LandingHeader({ companyName, isSetUp }: { companyName: string; isSetUp: boolean }) {
+export function LandingHeader({ companyName }: { companyName: string }) {
   return (
     <header className="sticky top-4 z-40 px-4">
       <div className="glass-panel mx-auto flex h-14 max-w-6xl items-center justify-between rounded-2xl px-4">
@@ -18,11 +18,6 @@ export function LandingHeader({ companyName, isSetUp }: { companyName: string; i
         </Link>
         <div className="flex items-center gap-2">
           <ThemeToggle />
-          {isSetUp && (
-            <Button variant="ghost" asChild className="hidden sm:inline-flex">
-              <Link href="/signup">Sign up</Link>
-            </Button>
-          )}
           <Button asChild>
             <Link href="/login">Log in</Link>
           </Button>

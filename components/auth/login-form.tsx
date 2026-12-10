@@ -10,8 +10,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 /**
- * companySetUp: before the company exists, "Sign up" creates the Administrator account;
- * afterwards it creates an account that waits for an Administrator's approval.
+ * companySetUp: before the company exists, "Sign up" creates the Administrator account.
+ * Afterwards there is no sign-up: an Administrator adds people (or sends an
+ * invitation link, which brings them to /signup with next=/invite/...).
  */
 export function LoginForm({ next, email, companySetUp }: { next?: string; email?: string; companySetUp: boolean }) {
   // useActionState keeps the value returned by the Server Action (errors etc.)
@@ -33,14 +34,17 @@ export function LoginForm({ next, email, companySetUp }: { next?: string; email?
         <FieldError state={state} name="password" />
       </div>
       <SubmitButton className="w-full" pendingText="Logging in…">Log in</SubmitButton>
-      <p className="text-center text-sm text-muted-foreground">
-        No account yet?{" "}
-        <Link href={next ? `/signup?next=${encodeURIComponent(next)}` : "/signup"}
-          className="font-medium text-primary underline-offset-4 hover:underline">
-          Sign up
-        </Link>
-        {companySetUp && <span className="mt-1 block text-xs">An administrator approves new accounts.</span>}
-      </p>
+      {companySetUp && !next?.startsWith("/invite/") ? (
+        <p className="text-center text-sm text-muted-foreground">No account yet? Ask your administrator to add you.</p>
+      ) : (
+        <p className="text-center text-sm text-muted-foreground">
+          No account yet?{" "}
+          <Link href={next ? `/signup?next=${encodeURIComponent(next)}` : "/signup"}
+            className="font-medium text-primary underline-offset-4 hover:underline">
+            {companySetUp ? "Create your account" : "Sign up"}
+          </Link>
+        </p>
+      )}
     </form>
   );
 }

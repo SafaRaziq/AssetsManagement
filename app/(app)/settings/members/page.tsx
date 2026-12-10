@@ -1,10 +1,12 @@
 import { notFound } from "next/navigation";
-import { AccessRequestActions } from "@/components/members/access-request-actions";
+import { Send, UserPlus } from "lucide-react";
+import { ButtonDialog } from "@/components/app/button-dialog";
 import { AddUserForm } from "@/components/members/add-user-form";
 import { InvitationActions } from "@/components/members/invitation-actions";
 import { InviteForm } from "@/components/members/invite-form";
 import { MemberActions } from "@/components/members/member-actions";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { requireUser } from "@/lib/auth";
@@ -22,7 +24,7 @@ export default async function MembersPage() {
   if (!can(role, "manageMembers")) notFound();
 
   const supabase = await createClient();
-  const [{ data: members }, { data: invitations }, { data: requests }] = await Promise.all([
+  const [{ data: members }, { data: invitations }] = await Promise.all([
     supabase
       .from("organization_members")
       .select("id, user_id, role, status, job_title, created_at, profile:profiles!organization_members_user_id_fkey(full_name, email)")
@@ -34,13 +36,6 @@ export default async function MembersPage() {
       .eq("organization_id", organization.id)
       .eq("status", "pending")
       .order("created_at", { ascending: false }),
-    // People who signed up on /signup by themselves and wait for approval.
-    supabase
-      .from("access_requests")
-      .select("id, full_name, email, created_at")
-      .eq("organization_id", organization.id)
-      .eq("status", "pending")
-      .order("created_at"),
   ]);
 
   const roleOptions = assignableRoles(role);
@@ -48,67 +43,30 @@ export default async function MembersPage() {
 
   return (
     <div className="grid max-w-5xl gap-6">
-      <h1 className="text-2xl font-semibold">Users & members</h1>
-
-      {requests && requests.length > 0 && (
-        <Card className="border-primary/40">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              Access requests <Badge>{requests.length}</Badge>
-            </CardTitle>
-            <CardDescription>
-              These people signed up by themselves. They see nothing until you approve them and choose a role.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Name</TableHead>
-                  <TableHead>Requested</TableHead>
-                  <TableHead className="text-right">Role & decision</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {requests.map((r) => (
-                  <TableRow key={r.id}>
-                    <TableCell>
-                      <div className="font-medium">{r.full_name || "—"}</div>
-                      <div className="text-sm text-muted-foreground">{r.email}</div>
-                    </TableCell>
-                    <TableCell>{formatDate(r.created_at)}</TableCell>
-                    <TableCell className="text-right">
-                      <AccessRequestActions requestId={r.id} name={r.full_name || r.email} roles={roleOptions} />
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
-      )}
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Add a user</CardTitle>
-          <CardDescription>
-            Create a login account for a colleague right now and give them a first password.
-            They can change it later in &quot;My profile&quot;.
-          </CardDescription>
-        </CardHeader>
-        <CardContent><AddUserForm roles={roleOptions} /></CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Or invite by link</CardTitle>
-          <CardDescription>
-            They must sign up (or log in) with this exact e-mail address and open the invitation link.
-            Links expire after 7 days.
-          </CardDescription>
-        </CardHeader>
-        <CardContent><InviteForm roles={roleOptions} /></CardContent>
-      </Card>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-semibold">Users & members</h1>
+          <p className="text-muted-foreground">Only administrators can give people access to the system.</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {/* The two ways to bring someone in, each in a pop-up (keeps this page short). */}
+          <ButtonDialog
+            trigger={<Button><UserPlus /> Add user</Button>}
+            title="Add a user"
+            description={<>Create a login account for a colleague right now and give them a first password.
+              They can change it later in &quot;My profile&quot;.</>}
+          >
+            <AddUserForm roles={roleOptions} />
+          </ButtonDialog>
+          <ButtonDialog
+            trigger={<Button variant="outline"><Send /> Invite by link</Button>}
+            title="Invite by link"
+            description="They create their own password with this exact e-mail address by opening the link. Links expire after 7 days."
+          >
+            <InviteForm roles={roleOptions} />
+          </ButtonDialog>
+        </div>
+      </div>
 
       {invitations && invitations.length > 0 && (
         <Card>

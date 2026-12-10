@@ -21,7 +21,7 @@ export function initials(name: string, email: string) {
 
 /**
  * The profile button in the top-right corner of every logged-in page.
- * Menu: My profile, Settings (company settings), Log out.
+ * Menu: My profile, Company settings, Log out. (They are not in the sidebar.)
  * "Log out" first asks "Are you sure?" in a pop-up, so nobody logs out by accident.
  */
 export function UserMenu({ name, email, roleLabel }: { name: string; email: string; roleLabel: string }) {
@@ -50,7 +50,7 @@ export function UserMenu({ name, email, roleLabel }: { name: string; email: stri
             <Link href="/settings/profile"><UserCog /> My profile</Link>
           </DropdownMenuItem>
           <DropdownMenuItem asChild>
-            <Link href="/settings/organization"><Settings /> Settings</Link>
+            <Link href="/settings/organization"><Settings /> Company settings</Link>
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           {/* Opens the pop-up below instead of logging out straight away. */}

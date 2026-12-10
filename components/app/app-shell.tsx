@@ -4,8 +4,8 @@ import Link from "next/link";
 import { useState } from "react";
 import { usePathname } from "next/navigation";
 import {
-  Building2, ChevronRight, FileBarChart, Cog, Contact, LayoutDashboard, LayoutGrid, MapPin, Menu,
-  Network, Package, Recycle, Tags, UserCog, Users, Wrench, X,
+  ChevronRight, FileBarChart, Cog, Contact, LayoutDashboard, LayoutGrid, MapPin, Menu,
+  Network, Package, Recycle, Tags, Users, Wrench, X,
 } from "lucide-react";
 import { NavLink } from "@/components/app/nav-link";
 import { BrandMark } from "@/components/brand/brand-mark";
@@ -26,8 +26,6 @@ type Props = {
   canManageMasterData: boolean;
   /** Managers, viewers and auditors see every asset; staff only their own ("My assets"). */
   canViewAllAssets: boolean;
-  /** Self sign-ups waiting for approval (only counted for Administrators). */
-  pendingAccessRequests: number;
   /** Disposal requests waiting for this user (to approve, or to complete). */
   disposalsWaiting: number;
   organization: { id: string; name: string };
@@ -47,7 +45,7 @@ type Props = {
  *   you pick a page or tap outside it.
  */
 export function AppShell({
-  appName, defaultCollapsed, canManageMembers, canManageMasterData, canViewAllAssets, pendingAccessRequests, disposalsWaiting, organization, brandColor, user, children,
+  appName, defaultCollapsed, canManageMembers, canManageMasterData, canViewAllAssets, disposalsWaiting, organization, brandColor, user, children,
 }: Props) {
   const [collapsed, setCollapsed] = useState(defaultCollapsed);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -95,11 +93,10 @@ export function AppShell({
         { href: "/master-data/employees", icon: Contact, label: "Employees" },
       ]
     : [];
-  const settingsItems = [
-    { href: "/settings/profile", icon: UserCog, label: "My profile" },
-    { href: "/settings/organization", icon: Building2, label: "Company" },
-    ...(canManageMembers ? [{ href: "/settings/members", icon: Users, label: "Users & members", badge: pendingAccessRequests }] : []),
-  ];
+  // My profile and Company settings are NOT here: they are in the profile menu (top right).
+  const adminItems = canManageMembers
+    ? [{ href: "/settings/members", icon: Users, label: "Users & members" }]
+    : [];
 
   return (
     // brand-scope + brandStyle: the company colour for everything inside (app/globals.css).
@@ -151,9 +148,11 @@ export function AppShell({
               {masterDataItems.map((item) => <NavLink key={item.href} {...item} collapsed={showCollapsed} />)}
             </NavSection>
           )}
-          <NavSection title="Settings" hrefs={settingsItems.map((item) => item.href)} sidebarCollapsed={showCollapsed}>
-            {settingsItems.map((item) => <NavLink key={item.href} {...item} collapsed={showCollapsed} />)}
-          </NavSection>
+          {adminItems.length > 0 && (
+            <NavSection title="Administration" hrefs={adminItems.map((item) => item.href)} sidebarCollapsed={showCollapsed}>
+              {adminItems.map((item) => <NavLink key={item.href} {...item} collapsed={showCollapsed} />)}
+            </NavSection>
+          )}
         </nav>
       </aside>
 
