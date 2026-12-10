@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import {
   Building2, ChevronRight, Cog, Contact, LayoutDashboard, LayoutGrid, MapPin, Menu,
-  Network, Package, Tags, UserCog, Users, Wrench, X,
+  Network, Package, Recycle, Tags, UserCog, Users, Wrench, X,
 } from "lucide-react";
 import { NavLink } from "@/components/app/nav-link";
 import { BrandMark } from "@/components/brand/brand-mark";
@@ -27,6 +27,8 @@ type Props = {
   canViewAllAssets: boolean;
   /** Self sign-ups waiting for approval (only counted for Administrators). */
   pendingAccessRequests: number;
+  /** Disposal requests waiting for this user (to approve, or to complete). */
+  disposalsWaiting: number;
   organization: { id: string; name: string };
   /** Company colour from Company settings: buttons, links and the faint glass background. */
   brandColor: string;
@@ -44,7 +46,7 @@ type Props = {
  *   you pick a page or tap outside it.
  */
 export function AppShell({
-  appName, defaultCollapsed, canManageMembers, canManageMasterData, canViewAllAssets, pendingAccessRequests, organization, brandColor, user, children,
+  appName, defaultCollapsed, canManageMembers, canManageMasterData, canViewAllAssets, pendingAccessRequests, disposalsWaiting, organization, brandColor, user, children,
 }: Props) {
   const [collapsed, setCollapsed] = useState(defaultCollapsed);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -78,6 +80,7 @@ export function AppShell({
         { href: "/assets/menu", icon: LayoutGrid, label: "Asset menu" },
         ...SECTIONS.map((section) => ({ href: `/assets/section/${section.slug}`, icon: section.icon, label: section.label })),
         { href: "/maintenance", icon: Wrench, label: "Maintenance" },
+        { href: "/disposals", icon: Recycle, label: "Disposals", badge: disposalsWaiting },
       ]
     : [];
   const masterDataItems = canManageMasterData

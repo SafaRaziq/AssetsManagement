@@ -219,7 +219,13 @@ select is((select count(*)::int from maintenance_records where title = 'Wrong en
 select is(pg_temp.status_of('Store laptop'), 'available',
   'deleting a running job gives the asset its normal status back');
 
+-- Disposed only through the Phase 6 workflow: a completed disposal request first
+-- (inserted here as the database owner), then the status.
+select pg_temp.act_as(null);
+insert into disposal_requests (organization_id, asset_id, method, reason, status, disposed_on)
+values (current_setting('test.org_a')::uuid, current_setting('test.store')::uuid, 'scrapped', 'Test', 'completed', current_date);
 update assets set status = 'disposed' where id = current_setting('test.store')::uuid;
+select pg_temp.act_as(pg_temp.uid('owner'));
 select throws_ok($$
   insert into maintenance_records (organization_id, asset_id, title)
   values (current_setting('test.org_a')::uuid, current_setting('test.store')::uuid, 'X')

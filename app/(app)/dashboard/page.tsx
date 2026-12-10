@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { DepartmentColumns, StatusDoughnut, ValueByYearLine } from "@/components/dashboard/charts";
+import { StatTile } from "@/components/app/stat-tile";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ASSET_STATUSES, STATUS_LABELS } from "@/lib/assets";
 import { formatMoney, formatNumber, isExpired } from "@/lib/format";
@@ -127,18 +128,5 @@ export default async function DashboardPage() {
         </div>
       )}
     </div>
-  );
-}
-
-/** One headline number with a label above and a short note below. */
-function StatTile({ label, value, note }: { label: string; value: string; note: React.ReactNode }) {
-  return (
-    <Card className="gap-2">
-      <CardHeader>
-        <CardDescription>{label}</CardDescription>
-        <CardTitle className="text-2xl font-semibold">{value}</CardTitle>
-      </CardHeader>
-      <CardContent className="text-xs text-muted-foreground">{note}</CardContent>
-    </Card>
   );
 }

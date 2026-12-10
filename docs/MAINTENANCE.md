@@ -64,6 +64,9 @@ friendly UI. The real rules are the RLS policies in `supabase/migrations/`, test
 | `lib/org.ts` | `getCompanyInfo()`, `getCurrentOrg()`, `requireOrg()` |
 | `lib/auth.ts` | `getCurrentUser()`, `requireUser()` |
 | `lib/asset-pages.ts` | Server helpers for the asset pages (`requireAssetManager()`, form options) |
+| `lib/asset-picker.ts` | Loads assets for the searchable asset picker (`fetchPickerAssets()`) |
+| `lib/disposal.ts` | Disposal methods and statuses: labels, hints, badge colours |
+| `lib/maintenance.ts` | Maintenance types and statuses, `todayIso()`, `addDays()` |
 | `lib/validations/` | Zod schemas: what a valid form looks like |
 | `lib/supabase/` | Database clients. `admin.ts` bypasses security: only for login accounts |
 | `lib/supabase/database.types.ts` | Generated. Never edit by hand (see recipe 5.1) |
@@ -82,6 +85,11 @@ friendly UI. The real rules are the RLS policies in `supabase/migrations/`, test
 | Which buttons a role sees | `PERMISSIONS` in `lib/permissions.ts` (and RLS, see 5.4) |
 | A sidebar link | `components/app/app-shell.tsx` (`navItems`, `assetItems`, ...). Relocate is deliberately NOT in the sidebar (Relocate buttons on section/list/detail pages) |
 | Profile menu (top right: My profile, Settings, Log out + "Log out?" pop-up) | `components/app/user-menu.tsx` |
+| The "choose an asset" box (category + type to search) | `components/assets/asset-picker.tsx`, data from `lib/asset-picker.ts` |
+| How many suggestions the asset picker shows | `MAX_SUGGESTIONS` in `components/assets/asset-picker.tsx` |
+| Disposal method names / explanations | `DISPOSAL_METHOD_LABELS` / `DISPOSAL_METHOD_HINTS` in `lib/disposal.ts` |
+| The disposal workflow rules (who approves, what happens) | the functions in `supabase/migrations/20261210090000_phase6_disposal.sql` |
+| Demo data (30 employees, 137 assets) | `scripts/load-demo-data.mjs` (part 1) and `scripts/demo-company.mjs` (part 2) |
 | The logo | `components/brand/brand-mark.tsx` |
 | Label sizes, QR contents | `LABEL_SIZES`, `QR_CONTENTS`, `qrText()` in `lib/labels.ts` |
 | The look of a printed label | `components/labels/asset-label.tsx` |

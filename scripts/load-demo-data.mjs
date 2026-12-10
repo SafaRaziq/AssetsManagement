@@ -7,10 +7,16 @@
  * MC/FA/CP/2025/001-1, CPU/RAM/storage, OS, antivirus, last patch date, UniFlow),
  * but every person, serial number and price here is MADE UP.
  *
+ * Part 1 (this file): departments, HQ Shah Alam and its rooms, categories,
+ * brands, 12 employees, 5 demo logins, 15 assets and 7 maintenance jobs.
+ * Part 2 (scripts/demo-company.mjs): grows the company to 30 employees with
+ * servers, network and Wi-Fi, desks, chairs, cabinets, sofas, air conditioners,
+ * and three disposal requests (one disposed, one waiting, one approved).
+ *
  * It uses the server-only secret key (from .env.local), so it bypasses RLS:
- * never run code like this in the browser. It skips the main data if it is
- * already there (employee EMP-001 exists) and the maintenance records (Phase 5)
- * if there are any, so running it twice is safe.
+ * never run code like this in the browser. Every step skips what is already
+ * there (part 1: employee EMP-001; part 2: EMP-030; maintenance and disposals:
+ * any row), so running it twice is safe.
  *
  * Demo logins (password Password123!):
  *   ict.officer@example.com  ICT Officer        management@example.com  Management / Viewer
@@ -18,6 +24,7 @@
  *   staff2@example.com       Staff
  */
 import { createClient } from "@supabase/supabase-js";
+import { growCompany, loadDisposals } from "./demo-company.mjs";
 
 const PASSWORD = "Password123!";
 const db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.SUPABASE_SECRET_KEY, {
@@ -41,7 +48,7 @@ const orgId = org.id;
 const already = must(await db.from("employees").select("id").eq("organization_id", orgId).eq("staff_no", "EMP-001"), "check");
 if (already.length) {
   console.log(`Demo assets and employees are already loaded in ${org.name}.`);
-  await loadMaintenance();
+  await loadTheRest();
   process.exit(0);
 }
 console.log(`Loading demo data into ${org.name}...`);
@@ -58,17 +65,15 @@ const dep = byName(must(await db.from("departments").insert([
   { organization_id: orgId, name: "Operations", code: "OPS" },
 ]).select("id, name"), "departments"));
 
-// Top-level sites first, then the floors/rooms inside them (they need the parent's id).
+// The company works from ONE site, HQ Shah Alam; the floors/rooms are inside it
+// (they need the parent's id, so the site is inserted first).
 const site = byName(must(await db.from("locations").insert([
-  { organization_id: orgId, name: "HQ Kuala Lumpur", address: "Level 3 & 5, Menara Contoh, Jalan Tun Razak, 50400 Kuala Lumpur" },
-  { organization_id: orgId, name: "Shah Alam Branch", address: "No. 8, Jalan Kilang 15/2, 40200 Shah Alam, Selangor" },
-  { organization_id: orgId, name: "Klang Project Site", address: "Lot 21, Jalan Pelabuhan Utara, 42000 Port Klang, Selangor" },
-]).select("id, name"), "sites"));
-const room = byName(must(await db.from("locations").insert([
-  { organization_id: orgId, parent_id: site["HQ Kuala Lumpur"], name: "Level 3" },
-  { organization_id: orgId, parent_id: site["HQ Kuala Lumpur"], name: "Level 5" },
-  { organization_id: orgId, parent_id: site["HQ Kuala Lumpur"], name: "IT Store" },
-]).select("id, name"), "rooms"));
+  { organization_id: orgId, name: "HQ Shah Alam", address: "No. 8, Jalan Kilang 15/2, Seksyen 15, 40200 Shah Alam, Selangor" },
+]).select("id, name"), "site"));
+const room = byName(must(await db.from("locations").insert(
+  ["Level 3", "Level 5", "IT Store", "Server Room", "Reception", "Meeting Room"].map((name) => (
+    { organization_id: orgId, parent_id: site["HQ Shah Alam"], name })),
+).select("id, name"), "rooms"));
 const loc = { ...site, ...room };
 
 // ---------------------------------------------------------------------------
@@ -164,15 +169,15 @@ const people = [
   ["EMP-001", "Aiman Hakimi bin Roslan", "IT Executive", "Information Technology", "Level 5"],
   ["EMP-002", "Nurul Huda binti Kamal", "Finance Manager", "Finance", "Level 3"],
   ["EMP-003", "Lim Wei Jie", "Internal Auditor", "Finance", "Level 3"],
-  ["EMP-004", "Muhammad Danial bin Azmi", "Site Engineer", "Engineering", "Klang Project Site"],
+  ["EMP-004", "Muhammad Danial bin Azmi", "Site Engineer", "Engineering", "Level 5"],
   ["EMP-005", "Tan Mei Ling", "Accounts Executive", "Finance", "Level 3"],
   ["EMP-006", "Priya a/p Suresh", "HR Executive", "Human Resources", "Level 3"],
   ["EMP-007", "Siti Hajar binti Osman", "Admin Assistant", "Administration", "Level 3"],
   ["EMP-008", "Arjun a/l Ramesh", "Project Manager", "Engineering", "Level 5"],
   ["EMP-009", "Farah Nadia binti Zulkifli", "Procurement Executive", "Administration", "Level 3"],
-  ["EMP-010", "Hafiz Iskandar bin Yusof", "Driver", "Operations", "Klang Project Site"],
-  ["EMP-011", "Chong Kah Wai", "Technician", "Operations", "Shah Alam Branch"],
-  ["EMP-012", "Nur Syafiqah binti Hamdan", "Operations Manager", "Operations", "Shah Alam Branch"],
+  ["EMP-010", "Hafiz Iskandar bin Yusof", "Driver", "Operations", "HQ Shah Alam"],
+  ["EMP-011", "Chong Kah Wai", "Technician", "Operations", "Level 5"],
+  ["EMP-012", "Nur Syafiqah binti Hamdan", "Operations Manager", "Operations", "Level 5"],
 ];
 const emp = byName(must(await db.from("employees").insert(people.map(([staffNo, name, job, d, l], i) => ({
   organization_id: orgId,
@@ -196,16 +201,16 @@ const it = (cpu, ram, storage, os, patch, uniflow) => ({
 const assets = [
   ["Laptop Dell Latitude 3440", "Laptop", "Dell", "Latitude 3440", "MC/FA/CP/2025/001-1", "7HXK2Z3", "in_use", "Aiman Hakimi bin Roslan", "Information Technology", "Level 5", "2025-02-10", 4299, "Tech Dynamic Sdn Bhd", "2028-02-09", it("Intel Core i5-1335U", 16, "512GB SSD", "Windows 11 Pro", "2026-11-20", true), null],
   ["Laptop HP ProBook 440 G10", "Laptop", "HP", "ProBook 440 G10", "MC/FA/CP/2025/001-2", "5CG3241K7Q", "in_use", "Tan Mei Ling", "Finance", "Level 3", "2025-03-05", 3899, "Compu Solutions Sdn Bhd", "2028-03-04", it("Intel Core i5-1335U", 16, "512GB SSD", "Windows 11 Pro", "2026-11-20", true), null],
-  ["Laptop Lenovo ThinkPad E14 Gen 5", "Laptop", "Lenovo", "ThinkPad E14 Gen 5", "MC/FA/CP/2025/001-3", "PF4R8T2M", "in_use", "Muhammad Danial bin Azmi", "Engineering", "Klang Project Site", "2025-04-14", 3650, "Tech Dynamic Sdn Bhd", "2028-04-13", it("AMD Ryzen 5 7530U", 16, "512GB SSD", "Windows 11 Pro", "2026-10-15", false), "Used on site; rugged sleeve issued."],
+  ["Laptop Lenovo ThinkPad E14 Gen 5", "Laptop", "Lenovo", "ThinkPad E14 Gen 5", "MC/FA/CP/2025/001-3", "PF4R8T2M", "in_use", "Muhammad Danial bin Azmi", "Engineering", "Level 5", "2025-04-14", 3650, "Tech Dynamic Sdn Bhd", "2028-04-13", it("AMD Ryzen 5 7530U", 16, "512GB SSD", "Windows 11 Pro", "2026-10-15", false), "Used on site; rugged sleeve issued."],
   ["Laptop Dell Latitude 5440", "Laptop", "Dell", "Latitude 5440", "MC/FA/CP/2025/001-4", "9JQW4Y3", "in_use", "Arjun a/l Ramesh", "Engineering", "Level 5", "2025-06-02", 5199, "Tech Dynamic Sdn Bhd", "2028-06-01", it("Intel Core i7-1365U", 32, "1TB SSD", "Windows 11 Pro", "2026-11-20", true), null],
-  ["Laptop HP EliteBook 840 G10", "Laptop", "HP", "EliteBook 840 G10", "MC/FA/CP/2025/001-5", "5CG3302HXL", "in_use", "Nur Syafiqah binti Hamdan", "Operations", "Shah Alam Branch", "2025-07-21", 6050, "Compu Solutions Sdn Bhd", "2028-07-20", it("Intel Core i7-1355U", 16, "1TB SSD", "Windows 11 Pro", "2026-11-05", true), null],
+  ["Laptop HP EliteBook 840 G10", "Laptop", "HP", "EliteBook 840 G10", "MC/FA/CP/2025/001-5", "5CG3302HXL", "in_use", "Nur Syafiqah binti Hamdan", "Operations", "Level 5", "2025-07-21", 6050, "Compu Solutions Sdn Bhd", "2028-07-20", it("Intel Core i7-1355U", 16, "1TB SSD", "Windows 11 Pro", "2026-11-05", true), null],
   ["Laptop Lenovo ThinkPad T14 Gen 4", "Laptop", "Lenovo", "ThinkPad T14 Gen 4", "MC/FA/CP/2025/001-6", "PF5A1Z9K", "available", null, "Information Technology", "IT Store", "2025-09-15", 5480, "Tech Dynamic Sdn Bhd", "2028-09-14", it("Intel Core i5-1345U", 16, "512GB SSD", "Windows 11 Pro", "2026-11-20", false), "Spare laptop for new joiners."],
   ["Laptop Dell Latitude 3420", "Laptop", "Dell", "Latitude 3420", "MC/FA/CP/2022/004-1", "3BTN8M2", "under_maintenance", null, "Human Resources", "IT Store", "2022-01-10", 3200, "Tech Dynamic Sdn Bhd", "2025-01-09", it("Intel Core i5-1135G7", 8, "256GB SSD", "Windows 10 Pro", "2026-08-12", false), "Keyboard replacement, sent to vendor."],
   ["Desktop Dell OptiPlex 7010", "Desktop", "Dell", "OptiPlex 7010", "MC/FA/CP/2024/002-1", "CQ7MZ53", "in_use", "Farah Nadia binti Zulkifli", "Administration", "Level 3", "2024-11-11", 3100, "Tech Dynamic Sdn Bhd", "2027-11-10", it("Intel Core i5-13500", 16, "512GB SSD", "Windows 11 Pro", "2026-11-20", true), null],
   ["Laptop HP ProBook 440 G8", "Laptop", "HP", "ProBook 440 G8", "MC/FA/CP/2020/003-2", "5CD1087TRW", "disposed", null, "Finance", "IT Store", "2020-08-01", 3300, "Compu Solutions Sdn Bhd", "2023-07-31", it("Intel Core i5-1135G7", 8, "256GB SSD", "Windows 10 Pro", "2025-12-10", false), "Battery swollen; written off in June 2026."],
-  ["Toyota Hilux 2.4 pickup", "Company car", "Toyota", "Hilux 2.4", "MC/FA/MV/2024/001", "MR0KB8CD100512345", "in_use", "Hafiz Iskandar bin Yusof", "Operations", "Klang Project Site", "2024-05-20", 128000, "UMW Toyota Motor", "2029-05-19", { plate_no: "WXY 2461", road_tax_expiry: "2027-05-19", mileage_km: 48210 }, null],
-  ["Proton X50", "Company car", "Proton", "X50", "MC/FA/MV/2025/002", "PL1SA4GD5RB045678", "in_use", "Nurul Huda binti Kamal", "Finance", "HQ Kuala Lumpur", "2025-01-08", 113300, "Proton Edar", "2030-01-07", { plate_no: "VMB 7314", road_tax_expiry: "2027-01-07", mileage_km: 21560 }, null],
-  ["Generator Denyo 25 kVA", "Generator", "Denyo", "DCA-25ESK", "MC/FA/PM/2023/001", "4502117", "available", null, "Operations", "Klang Project Site", "2023-09-12", 42500, "Power Gen Machinery Sdn Bhd", "2025-09-11", { capacity_kva: 25 }, "Standby generator for the project site."],
+  ["Toyota Hilux 2.4 pickup", "Company car", "Toyota", "Hilux 2.4", "MC/FA/MV/2024/001", "MR0KB8CD100512345", "in_use", "Hafiz Iskandar bin Yusof", "Operations", "HQ Shah Alam", "2024-05-20", 128000, "UMW Toyota Motor", "2029-05-19", { plate_no: "WXY 2461", road_tax_expiry: "2027-05-19", mileage_km: 48210 }, null],
+  ["Proton X50", "Company car", "Proton", "X50", "MC/FA/MV/2025/002", "PL1SA4GD5RB045678", "in_use", "Nurul Huda binti Kamal", "Finance", "HQ Shah Alam", "2025-01-08", 113300, "Proton Edar", "2030-01-07", { plate_no: "VMB 7314", road_tax_expiry: "2027-01-07", mileage_km: 21560 }, null],
+  ["Generator Denyo 25 kVA", "Generator", "Denyo", "DCA-25ESK", "MC/FA/PM/2023/001", "4502117", "available", null, "Operations", "HQ Shah Alam", "2023-09-12", 42500, "Power Gen Machinery Sdn Bhd", "2025-09-11", { capacity_kva: 25 }, "Standby generator for HQ."],
   ["Ergonomic mesh chair", "Office furniture", null, null, "MC/FA/FF/2025/014", null, "in_use", "Siti Hajar binti Osman", "Administration", "Level 3", "2025-02-20", 890, "Office Furniture Hub", "2027-02-19", {}, null],
   ["Canon imageRUNNER colour copier", "Printer & projector", "Canon", "imageRUNNER ADVANCE DX C3926", "MC/FA/OE/2024/003", "2PN04517", "in_use", "Farah Nadia binti Zulkifli", "Administration", "Level 3", "2024-07-01", 18900, "Canon Marketing Malaysia", "2027-06-30", { uniflow_setup: true }, "Shared printer for Level 3; Farah is the contact person."],
   ["Epson EB-X51 projector", "Printer & projector", "Epson", "EB-X51", "MC/FA/OE/2025/007", "X5LF2300478", "available", null, "Administration", "Level 5", "2025-05-12", 2299, "Office Furniture Hub", "2027-05-11", { uniflow_setup: false }, "Kept in the Level 5 meeting room."],
@@ -219,7 +224,9 @@ const rows = assets.map(([name, c, b, m, oldTag, serial, status, holder, d, l, b
   model_id: m ? model[m] : null,
   old_tag: oldTag,
   serial_number: serial,
-  status,
+  // "Disposed" is only reachable through the disposal workflow (Phase 6 guard):
+  // the old laptop starts as Available and loadDisposals() disposes of it.
+  status: status === "disposed" ? "available" : status,
   assigned_employee_id: holder ? emp[holder] : null,
   department_id: dep[d],
   location_id: loc[l],
@@ -255,7 +262,14 @@ console.log(`Done: ${Object.keys(dep).length} departments, ${Object.keys(loc).le
   + `${Object.keys(brand).length} brands, ${people.length} employees, ${logins.length} logins, ${created.length} assets `
   + `(${created[0].asset_tag} to ${created.at(-1).asset_tag}).`);
 console.log(`Demo logins use the password ${PASSWORD}: ${logins.map((l) => l.email).join(", ")}`);
-await loadMaintenance();
+await loadTheRest();
+
+/** Part 1 maintenance jobs, then part 2 (scripts/demo-company.mjs): 30 employees and disposals. */
+async function loadTheRest() {
+  await loadMaintenance();
+  await growCompany(db, orgId, must);
+  await loadDisposals(db, orgId, must);
+}
 
 // ---------------------------------------------------------------------------
 // 7. Maintenance records (Phase 5). The assets are found by serial number,

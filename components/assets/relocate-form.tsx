@@ -4,14 +4,14 @@ import { useActionState, useState } from "react";
 import { relocateAsset } from "@/app/(app)/assets/actions";
 import { FieldError, FormMessage } from "@/components/forms/form-message";
 import { SubmitButton } from "@/components/forms/submit-button";
-import { SelectField, TextField, selectClass } from "@/components/master-data/fields";
+import { AssetPicker } from "@/components/assets/asset-picker";
+import { SelectField, TextField } from "@/components/master-data/fields";
 import { Label } from "@/components/ui/label";
+import type { PickerAsset } from "@/lib/asset-picker";
 
 type Option = { value: string; label: string };
-export type RelocatableAsset = Option & {
-  employeeId: string | null;
-  locationId: string | null;
-  /** "Ahmad Izzat at HQ › Petaling" */
+export type RelocatableAsset = PickerAsset & {
+  /** "Ahmad Izzat at HQ Shah Alam › Level 5" */
   current: string;
 };
 
@@ -31,7 +31,7 @@ type Props = {
 export function RelocateForm({ assets, employees, locations, defaultAssetId }: Props) {
   const [state, formAction] = useActionState(relocateAsset, undefined);
   const [assetId, setAssetId] = useState(defaultAssetId ?? "");
-  const asset = assets.find((a) => a.value === assetId);
+  const asset = assets.find((a) => a.id === assetId);
   const today = new Date().toISOString().slice(0, 10);
 
   return (
@@ -41,13 +41,9 @@ export function RelocateForm({ assets, employees, locations, defaultAssetId }: P
 
       <div className="grid gap-2">
         <Label htmlFor="f-assetId">Asset</Label>
-        {/* Uncontrolled + key: see components/master-data/fields.tsx */}
-        <select key={state?.values?.assetId ?? assetId} id="f-assetId" name="assetId" required
-          defaultValue={state?.values?.assetId ?? assetId} onChange={(e) => setAssetId(e.target.value)}
-          className={selectClass}>
-          <option value="" disabled>— Choose an asset —</option>
-          {assets.map((a) => <option key={a.value} value={a.value}>{a.label}</option>)}
-        </select>
+        {/* Category first, then type to search (components/assets/asset-picker.tsx). */}
+        <AssetPicker key={state?.values?.assetId ?? assetId} assets={assets}
+          defaultValue={state?.values?.assetId ?? assetId} onChange={setAssetId} />
         {asset && <p className="text-sm text-muted-foreground">Currently: {asset.current}</p>}
         <FieldError state={state} name="assetId" />
       </div>

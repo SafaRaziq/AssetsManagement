@@ -5,6 +5,7 @@ import { MovementHistory } from "@/components/assets/movement-history";
 import { RelocateForm } from "@/components/assets/relocate-form";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireAssetManager } from "@/lib/asset-pages";
+import { fetchPickerAssets } from "@/lib/asset-picker";
 import { sectionBySlug } from "@/lib/assets";
 import { buildLocationTree } from "@/lib/locations";
 import { createClient } from "@/lib/supabase/server";
@@ -23,14 +24,9 @@ export default async function RelocatePage({ params, searchParams }: PageProps<"
   const wanted = (await searchParams).asset;
 
   const supabase = await createClient();
-  const [{ data: assets }, { data: employees }, { data: locations }, { data: movements }] = await Promise.all([
+  const [assets, { data: employees }, { data: locations }, { data: movements }] = await Promise.all([
     // Assets of this section that can still move (not disposed).
-    supabase.from("assets")
-      .select("id, asset_tag, old_tag, name, assigned_employee_id, location_id, holder:employees(full_name), category:asset_categories!inner(section)")
-      .eq("organization_id", organization.id)
-      .eq("category.section", section.value)
-      .neq("status", "disposed")
-      .order("asset_tag"),
+    fetchPickerAssets(supabase, organization.id, { section: section.value }),
     supabase.from("employees").select("id, full_name, job_title")
       .eq("organization_id", organization.id).eq("is_active", true).order("full_name"),
     supabase.from("locations").select("id, parent_id, name, address, is_active").eq("organization_id", organization.id),
@@ -47,12 +43,10 @@ export default async function RelocatePage({ params, searchParams }: PageProps<"
   const tree = buildLocationTree(locations ?? []);
   const pathOf = new Map(tree.map((l) => [l.id, l.path]));
 
-  const assetOptions = (assets ?? []).map((a) => ({
-    value: a.id,
-    label: [a.asset_tag, a.old_tag, a.name].filter(Boolean).join(" · "),
-    employeeId: a.assigned_employee_id,
-    locationId: a.location_id,
-    current: `${a.holder?.full_name ?? "Nobody (in store)"} at ${a.location_id ? pathOf.get(a.location_id) ?? "—" : "no location"}`,
+  // Where each asset is now: "Aiman at HQ Shah Alam › Level 5".
+  const assetOptions = assets.map((a) => ({
+    ...a,
+    current: `${a.holder ?? "Nobody (in store)"} at ${a.locationId ? pathOf.get(a.locationId) ?? "—" : "no location"}`,
   }));
 
   return (
@@ -83,7 +77,7 @@ export default async function RelocatePage({ params, searchParams }: PageProps<"
                 value: e.id, label: e.job_title ? `${e.full_name} — ${e.job_title}` : e.full_name,
               }))}
               locations={tree.filter((l) => l.is_active).map((l) => ({ value: l.id, label: l.path }))}
-              defaultAssetId={typeof wanted === "string" && assetOptions.some((a) => a.value === wanted) ? wanted : undefined}
+              defaultAssetId={typeof wanted === "string" && assetOptions.some((a) => a.id === wanted) ? wanted : undefined}
             />
           ) : (
             <p className="text-muted-foreground">There are no assets in {section.label} yet.</p>

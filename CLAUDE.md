@@ -176,4 +176,13 @@ Any asset type (IT, vehicles, furniture, office equipment, machinery…).
   (company time zone, `TIME_ZONE`/`LOCALE` in lib/config.ts); `BackLink`, `BrandMark`, `isUuid` in lib/utils;
   docs/MAINTENANCE.md (map + recipes). Browser-tested as 6 users: 86 checks.
 - Supabase's built-in e-mail is rate-limited (sign-up failed in testing): production needs custom SMTP.
-- Next: Phase 6 (disposal workflow). Rename to "AiMS" postponed by the student (ask later).
+- Phase 6 (2026-12-10): done — `disposal_requests` + RPCs request/review/complete/cancel_disposal (requester ≠ approver),
+  guard trigger: `disposed` only via a completed request and final (no direct status update; seed/demo must go through
+  a completed request). /disposals list, /disposals/new, /disposals/[id] (timeline + next-step forms), sidebar badge
+  (Admin: pending, ICT Officer: approved). 40 more pgTAP tests (262 total); 42 browser checks. **Waiting for "continue".**
+- Asset picker (2026-12-10): `components/assets/asset-picker.tsx` (category + type-to-search suggestions), data from
+  `lib/asset-picker.ts`; used by Maintenance, Relocate and Disposal forms. Replace any long asset <select> with it.
+- Demo company (2026-12-10): ONE site, HQ Shah Alam (rooms Level 3/5, IT Store, Server Room, Reception, Meeting Room);
+  30 employees, 137 assets. Part 2 of the demo data is `scripts/demo-company.mjs` (skips if EMP-030 exists).
+  EMP-013 "Megat Naufal" and assets AST-00016/19/20 on the cloud were added by the student: keep them.
+- Next: Phase 8 rest (reports, CSV/Excel export), Phase 9 (bulk import), Phase 10 (audit log). Rename to "AiMS" postponed.

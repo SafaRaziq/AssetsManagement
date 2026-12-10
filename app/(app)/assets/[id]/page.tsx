@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { AlertCircle, ArrowRightLeft, CircleCheck, ImageOff, Pencil, Printer, QrCode, ScanBarcode, Wrench } from "lucide-react";
+import { AlertCircle, ArrowRightLeft, CircleCheck, ImageOff, Pencil, Printer, QrCode, Recycle, ScanBarcode, Wrench } from "lucide-react";
 import { deleteAsset } from "@/app/(app)/assets/actions";
 import { BackLink } from "@/components/app/back-link";
 import { MovementHistory } from "@/components/assets/movement-history";
+import { DisposalStatusBadge } from "@/components/disposals/status-badge";
 import { MaintenanceTable } from "@/components/maintenance/maintenance-table";
 import { StatusBadge } from "@/components/assets/status-badge";
 import { DeleteButton } from "@/components/master-data/delete-button";
@@ -12,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { signedPhotoUrls } from "@/lib/asset-pages";
 import { SECTIONS } from "@/lib/assets";
+import { DISPOSAL_METHOD_LABELS, DISPOSAL_STATUS_LABELS, OPEN_DISPOSAL_STATUSES } from "@/lib/disposal";
 import { formatDate, formatDateTime, formatMoney, isExpired } from "@/lib/format";
 import { buildLocationTree } from "@/lib/locations";
 import { requireOrg } from "@/lib/org";
@@ -41,7 +43,7 @@ export default async function AssetDetailPage({ params, searchParams }: PageProp
     .maybeSingle();
   if (!asset) notFound();
 
-  const [{ data: definitions }, { data: locations }, { data: movements }, { data: maintenance }, photos] = await Promise.all([
+  const [{ data: definitions }, { data: locations }, { data: movements }, { data: maintenance }, { data: disposals }, photos] = await Promise.all([
     // All field definitions of the category (also inactive ones, for their labels).
     supabase.from("custom_field_definitions").select("field_key, label, field_type")
       .eq("category_id", asset.category_id).order("sort_order"),
@@ -57,6 +59,11 @@ export default async function AssetDetailPage({ params, searchParams }: PageProp
       .select("id, type, status, title, description, vendor, cost, scheduled_date, started_on, completed_on, next_due_date")
       .eq("asset_id", asset.id)
       .order("created_at", { ascending: false }),
+    // Disposal requests, newest first (RLS: managers, viewers and auditors; staff get none).
+    supabase.from("disposal_requests")
+      .select("id, status, method, created_at, disposed_on, requester:profiles!disposal_requests_requested_by_fkey(full_name)")
+      .eq("asset_id", asset.id)
+      .order("created_at", { ascending: false }),
     signedPhotoUrls([asset.photo_path]),
   ]);
 
@@ -68,6 +75,8 @@ export default async function AssetDetailPage({ params, searchParams }: PageProp
   const money = (n: number | null) => formatMoney(n, organization.currency);
   const isManager = can(role, "manageAssets");
   const seesAll = can(role, "viewAllAssets");
+  // An open (pending / approved) disposal request blocks a second one.
+  const openDisposal = (disposals ?? []).find((d) => OPEN_DISPOSAL_STATUSES.includes(d.status));
   /** Print page for this asset's sticker (QR label or serial number barcode). */
   const labelHref = (type: "qr" | "serial") => `/print/labels?ids=${asset.id}&type=${type}`;
 
@@ -127,7 +136,7 @@ export default async function AssetDetailPage({ params, searchParams }: PageProp
               .filter(Boolean).join(" · ")}
           </p>
         </div>
-        <div className="flex items-start gap-2">
+        <div className="flex flex-wrap items-start gap-2">
           {isManager && section && asset.status !== "disposed" && (
             <Button variant="outline" asChild>
               <Link href={`/assets/section/${section.slug}/relocate?asset=${asset.id}`}><ArrowRightLeft /> Relocate</Link>
@@ -139,12 +148,30 @@ export default async function AssetDetailPage({ params, searchParams }: PageProp
           {isManager && (
             <Button asChild><Link href={`/assets/${asset.id}/edit`}><Pencil /> Edit</Link></Button>
           )}
+          {isManager && asset.status !== "disposed" && !openDisposal && (
+            <Button variant="outline" asChild>
+              <Link href={`/disposals/new?asset=${asset.id}`}><Recycle /> Request disposal</Link>
+            </Button>
+          )}
           {can(role, "deleteAssets") && (
             <DeleteButton action={deleteAsset.bind(null, asset.id)}
               confirmMessage={`Delete ${asset.asset_tag} "${asset.name}"? Only do this for records created by mistake.`} />
           )}
         </div>
       </div>
+
+      {openDisposal && (
+        <Alert>
+          <Recycle />
+          <AlertDescription>
+            <span>
+              A disposal request for this asset is <b>{DISPOSAL_STATUS_LABELS[openDisposal.status].toLowerCase()}</b>{" "}
+              ({DISPOSAL_METHOD_LABELS[openDisposal.method].toLowerCase()}, asked by {openDisposal.requester?.full_name ?? "—"}).{" "}
+              <Link href={`/disposals/${openDisposal.id}`} className="font-medium underline">Open the request</Link>
+            </span>
+          </AlertDescription>
+        </Alert>
+      )}
 
       <div className="grid gap-6 md:grid-cols-[280px_1fr]">
         <Card className="h-fit overflow-hidden py-0">
@@ -217,6 +244,25 @@ export default async function AssetDetailPage({ params, searchParams }: PageProp
               <CardHeader><CardTitle>Relocation history</CardTitle></CardHeader>
               <CardContent>
                 <MovementHistory movements={movements ?? []} locationPath={pathOf} />
+              </CardContent>
+            </Card>
+          )}
+
+          {(disposals?.length ?? 0) > 0 && (
+            <Card>
+              <CardHeader><CardTitle>Disposal</CardTitle></CardHeader>
+              <CardContent>
+                <ul className="grid gap-2 text-sm">
+                  {disposals!.map((d) => (
+                    <li key={d.id} className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                      <Link href={`/disposals/${d.id}`} className="hover:underline">
+                        {formatDate(d.created_at)} · {DISPOSAL_METHOD_LABELS[d.method]}
+                      </Link>
+                      <DisposalStatusBadge status={d.status} />
+                      {d.disposed_on && <span className="text-muted-foreground">disposed on {formatDate(d.disposed_on)}</span>}
+                    </li>
+                  ))}
+                </ul>
               </CardContent>
             </Card>
           )}

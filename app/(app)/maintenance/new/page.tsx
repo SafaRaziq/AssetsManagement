@@ -1,6 +1,7 @@
 import { BackLink } from "@/components/app/back-link";
 import { MaintenanceForm } from "@/components/maintenance/maintenance-form";
 import { requireAssetManager } from "@/lib/asset-pages";
+import { fetchPickerAssets, pickerLabel } from "@/lib/asset-picker";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata = { title: "New maintenance record" };
@@ -18,16 +19,9 @@ export default async function NewMaintenancePage({ searchParams }: PageProps<"/m
   const supabase = await createClient();
 
   // Every asset that can still get maintenance (disposed ones cannot).
-  const { data: assets } = await supabase
-    .from("assets")
-    .select("id, asset_tag, old_tag, name")
-    .eq("organization_id", organization.id)
-    .neq("status", "disposed")
-    .order("asset_tag");
-  const options = (assets ?? []).map((a) => ({
-    value: a.id, label: [a.asset_tag, a.old_tag, a.name].filter(Boolean).join(" · "),
-  }));
-  const fixedAsset = options.find((o) => o.value === params.asset);
+  const assets = await fetchPickerAssets(supabase, organization.id);
+  const found = assets.find((a) => a.id === params.asset);
+  const fixedAsset = found && { value: found.id, label: pickerLabel(found) };
 
   return (
     <div className="grid max-w-3xl gap-6">
@@ -37,7 +31,7 @@ export default async function NewMaintenancePage({ searchParams }: PageProps<"/m
         <p className="text-muted-foreground">Record a repair or plan a service. You can update it later as the work goes on.</p>
       </div>
       <MaintenanceForm
-        assets={options}
+        assets={assets}
         fixedAsset={fixedAsset}
         currency={organization.currency}
         back={back}

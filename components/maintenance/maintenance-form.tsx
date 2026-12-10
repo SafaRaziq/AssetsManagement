@@ -2,9 +2,11 @@
 
 import { useActionState, useState } from "react";
 import { saveMaintenance } from "@/app/(app)/maintenance/actions";
+import { AssetPicker } from "@/components/assets/asset-picker";
 import { FieldError, FormMessage } from "@/components/forms/form-message";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { TextAreaField, TextField, selectClass } from "@/components/master-data/fields";
+import type { PickerAsset } from "@/lib/asset-picker";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import {
@@ -32,7 +34,7 @@ export type MaintenanceValues = {
 
 type Props = {
   /** Assets to choose from (only when creating without a fixed asset). */
-  assets: Option[];
+  assets: PickerAsset[];
   /** The asset is already known (opened from an asset's page, or editing). */
   fixedAsset?: Option;
   record?: MaintenanceValues;
@@ -82,12 +84,9 @@ export function MaintenanceForm({ assets, fixedAsset, record, currency, back, de
           ) : (
             <div className="grid gap-2 sm:col-span-2">
               <Label htmlFor="f-assetId">Asset</Label>
-              {/* key: see components/master-data/fields.tsx (selects after a form reset) */}
-              <select key={v("assetId", "")} id="f-assetId" name="assetId" required defaultValue={v("assetId", "")}
-                className={selectClass}>
-                <option value="" disabled>— Choose an asset —</option>
-                {assets.map((a) => <option key={a.value} value={a.value}>{a.label}</option>)}
-              </select>
+              {/* Category first, then type to search (components/assets/asset-picker.tsx).
+                  key: after an error the picker starts again with the asset that was sent. */}
+              <AssetPicker key={v("assetId", "")} assets={assets} defaultValue={v("assetId", "")} />
               <FieldError state={state} name="assetId" />
             </div>
           )}

@@ -1,8 +1,8 @@
 # AssetHub
 
 Company asset management system for ONE company (final-year capstone): register every
-asset, assign and relocate it, record maintenance, print QR / serial-number labels and see
-it all on a dashboard. The product name is set in `lib/config.ts`; the company name comes
+asset, assign and relocate it, record maintenance, dispose of it with an approval step, print
+QR / serial-number labels and see it all on a dashboard. The product name is set in `lib/config.ts`; the company name comes
 from the database (set up once on `/setup`).
 
 **New to the code?** Read [docs/MAINTENANCE.md](docs/MAINTENANCE.md): where everything is
@@ -53,8 +53,10 @@ npm run dev                 # http://localhost:3000
 | manager@example.com | ICT Officer |
 | staff@example.com | Staff |
 
-On the **cloud** database, `npm run db:demo` loads demo employees, assets and the logins
-ict.officer@, management@, auditor@, staff@ and staff2@example.com (same password).
+On the **cloud** database, `npm run db:demo` loads a demo company of 30 employees at HQ Shah Alam
+(137 assets: computers, servers, network and Wi-Fi, vehicles, desks, chairs, air conditioners …,
+plus maintenance jobs and disposal requests) and the logins ict.officer@, management@, auditor@,
+staff@ and staff2@example.com (same password).
 
 1. Start the app (`npm run dev`) and open http://localhost:3000.
 2. Click **Log in** (top right of the landing page).
@@ -91,11 +93,11 @@ The password is typed only in your terminal, never stored in the repository.
 | Role (shown as) | Can do |
 |---|---|
 | Administrator (Owner) | Everything, including managing other Owners |
-| Administrator | Company settings, users and access requests, all assets and master data |
-| ICT Officer | Master data, assets, relocation, maintenance, label printing |
+| Administrator | Company settings, users and access requests, all assets and master data, approve disposals |
+| ICT Officer | Master data, assets, relocation, maintenance, request / complete disposals, label printing |
 | Staff | See their own staff record and the assets assigned to them |
-| Management / Viewer | Read-only: dashboard, all assets, reports |
-| Auditor | Read-only, plus relocation history |
+| Management / Viewer | Read-only: dashboard, all assets, disposals, reports |
+| Auditor | Read-only, plus relocation history and disposals |
 
 ## Managing users and your own account
 

@@ -292,21 +292,30 @@ their status. Trigger `check_maintenance_asset` refuses new records for disposed
 |---|---|---|
 | id | uuid | **PK** |
 | organization_id | uuid | FK |
-| asset_id | uuid | composite FK → assets |
-| requested_by | uuid | FK → profiles |
-| reason | text | not null |
+| asset_id | uuid | composite FK → assets (cascade: only when the asset record is deleted as a mistake) |
 | method | disposal_method | sold / donated / recycled / scrapped / written_off |
-| estimated_value | numeric(14,2) | nullable |
+| reason | text | not null, 1–1000 chars |
+| estimated_value | numeric(14,2) | nullable, ≥ 0 |
+| requested_by | uuid | FK → profiles |
 | status | disposal_status | default `pending` |
-| reviewed_by | uuid | nullable; **must differ from requested_by** (separation of duties) |
+| reviewed_by | uuid | nullable; **must differ from requested_by** (CHECK, separation of duties) |
 | reviewed_at | timestamptz | nullable |
-| review_notes | text | nullable |
-| disposed_at | timestamptz | nullable |
+| review_notes | text | nullable (required to reject, checked in `review_disposal`) |
+| disposed_on | date | required when `completed` (CHECK) |
 | disposal_value | numeric(14,2) | nullable, actual amount received |
+| disposal_notes | text | nullable (buyer, receipt / certificate no.) |
+| completed_by, cancelled_by | uuid | FK → profiles |
 | created_at, updated_at | timestamptz | |
 
-Partial **UK** `(asset_id) where status in ('pending','approved')`. Completing a request
-sets the asset's status to `disposed` (in the same transaction).
+Partial **UK** `(asset_id) where status in ('pending','approved')`: one open request per asset.
+
+*Built in Phase 6* (`20261210090000_phase6_disposal.sql`). Clients can only SELECT; every change
+goes through `request_disposal`, `review_disposal`, `complete_disposal`, `cancel_disposal`.
+Completing sets the asset to `disposed` in the same transaction, cancels its open maintenance
+jobs and, if an employee still holds it, records a last move "Returned for disposal" and clears
+the holder. Trigger `guard_disposed_status` on assets: a new asset cannot start as `disposed`,
+`disposed` is only reachable when a **completed** request exists, and a disposed asset never
+changes status again.
 
 ### 3.14 `asset_requests` — requests submitted by Staff *(proposed addition)*
 Your spec says Staff can "submit requests". This table supports that.
@@ -365,8 +374,11 @@ buggy server action) can change data without being logged. Index
 | `check_in_asset(asset, …)` | RPC | closes assignment, sets asset `available`, clears `assigned_to` |
 | `sync_asset_maintenance_status()` | trigger on maintenance_records | asset ↔ `under_maintenance` while a job is in progress |
 | `check_maintenance_asset()` | trigger on maintenance_records insert | no new jobs for disposed assets |
-| `review_disposal(request, approve, notes)` | RPC | Owner/Admin approves/rejects (not own request) |
-| `complete_disposal(request, …)` | RPC | marks request completed + asset `disposed` |
+| `request_disposal(asset, method, reason, estimated_value)` | RPC | Owner/Admin/ICT Officer asks; one open request per asset |
+| `review_disposal(request, approve, notes)` | RPC | Owner/Admin approves/rejects (not own request; reject needs notes) |
+| `complete_disposal(request, disposed_on, value, notes)` | RPC | Owner/Admin/ICT Officer: request completed + asset `disposed` |
+| `cancel_disposal(request)` | RPC | requester or Owner/Admin cancels a pending/approved request |
+| `guard_disposed_status()` | trigger on assets | `disposed` only via a completed request, and final |
 
 Helpers and RPCs are `SECURITY DEFINER` with `set search_path = ''`, and always check
 `auth.uid()` themselves. `SECURITY DEFINER` on the helpers is needed so a policy on
@@ -392,8 +404,9 @@ read-only: they have no INSERT/UPDATE/DELETE policy on any table.
 | Assign / relocate | ✔ | ✔ | ✔ | | | |
 | Delete asset record (mistakes only) | ✔ | ✔ | | | | |
 | Maintenance records | ✔ | ✔ | ✔ | view for own assets | view | view |
-| Request disposal | ✔ | ✔ | ✔ | | | |
-| Approve / reject disposal | ✔ | ✔ | | | | |
+| View disposals | ✔ | ✔ | ✔ | | ✔ | ✔ |
+| Request / complete disposal | ✔ | ✔ | ✔ | | | |
+| Approve / reject disposal (not own request) | ✔ | ✔ | | | | |
 | Submit asset requests | ✔ | ✔ | ✔ | ✔ | | |
 | View audit log | ✔ | ✔ | | | | ✔ |
 | Dashboard / reports | ✔ | ✔ | ✔ | own assets only | ✔ | ✔ |
@@ -420,7 +433,7 @@ organization check, so users cannot write rows into an organization they are not
 | asset_documents | `role(org, MGR)` OR asset is assigned to me | `role(org, MGR)` | `role(org, MGR)` | `role(org, MGR)` |
 | asset_assignments | `role(org, MGR)` OR `assigned_to = me` | — (RPC) | — (RPC) | — (history kept) |
 | maintenance_records | `member(org)` AND the asset is visible to me (assets policy: `READ`, or staff holding it) | `role(org, MGR)` | `role(org, MGR)` | `role(org, ADM)` |
-| disposal_requests | `role(org, MGR)` | `role(org, MGR)` and `requested_by = me` | — (RPCs `review_disposal`, `complete_disposal`); requester may cancel own pending | — |
+| disposal_requests | `role(org, READ)` | — (RPC `request_disposal`) | — (RPCs `review_disposal`, `complete_disposal`, `cancel_disposal`) | — |
 | asset_requests | `requested_by = me` OR `role(org, MGR)` | `member(org)` and `requested_by = me` | `role(org, MGR)` (review) OR (`requested_by = me` AND status `pending`) | — |
 | audit_logs | `role(org, ADM)` | — (trigger only) | — | — |
 

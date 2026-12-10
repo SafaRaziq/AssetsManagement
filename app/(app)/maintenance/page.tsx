@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { AlertTriangle, Plus } from "lucide-react";
 import { MaintenanceTable } from "@/components/maintenance/maintenance-table";
 import { Button } from "@/components/ui/button";
+import { StatTile } from "@/components/app/stat-tile";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatDate, formatMoney } from "@/lib/format";
 import {
@@ -168,18 +169,5 @@ export default async function MaintenancePage({ searchParams }: PageProps<"/main
         </CardContent>
       </Card>
     </div>
-  );
-}
-
-/** One headline number with a label above and a short note below. */
-function StatTile({ label, value, note }: { label: string; value: string; note: string }) {
-  return (
-    <Card className="gap-2">
-      <CardHeader>
-        <CardDescription>{label}</CardDescription>
-        <CardTitle className="text-2xl font-semibold">{value}</CardTitle>
-      </CardHeader>
-      <CardContent className="text-xs text-muted-foreground">{note}</CardContent>
-    </Card>
   );
 }

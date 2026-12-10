@@ -196,14 +196,19 @@ erDiagram
         uuid id PK
         uuid organization_id FK
         uuid asset_id FK
-        uuid requested_by FK
-        text reason
         disposal_method method
+        text reason
+        numeric estimated_value
+        uuid requested_by FK
         disposal_status status
         uuid reviewed_by FK
         timestamptz reviewed_at
-        timestamptz disposed_at
+        text review_notes
+        date disposed_on
         numeric disposal_value
+        text disposal_notes
+        uuid completed_by FK
+        uuid cancelled_by FK
     }
     ASSET_REQUESTS {
         uuid id PK
