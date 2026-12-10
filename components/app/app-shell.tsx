@@ -5,7 +5,7 @@ import { useState } from "react";
 import { usePathname } from "next/navigation";
 import {
   ChevronRight, FileBarChart, Cog, Contact, LayoutDashboard, LayoutGrid, MapPin, Menu,
-  Network, Package, Recycle, Tags, Users, Wrench, X,
+  Network, Package, Recycle, Tags, UserCog, Users, Wrench, X,
 } from "lucide-react";
 import { NavLink } from "@/components/app/nav-link";
 import { BrandMark } from "@/components/brand/brand-mark";
@@ -93,10 +93,11 @@ export function AppShell({
         { href: "/master-data/employees", icon: Contact, label: "Employees" },
       ]
     : [];
-  // My profile and Company settings are NOT here: they are in the profile menu (top right).
-  const adminItems = canManageMembers
-    ? [{ href: "/settings/members", icon: Users, label: "Users & members" }]
-    : [];
+  // Company settings is NOT here: it is in the profile menu (top right).
+  const settingsItems = [
+    { href: "/settings/profile", icon: UserCog, label: "My profile" },
+    ...(canManageMembers ? [{ href: "/settings/members", icon: Users, label: "Users & members" }] : []),
+  ];
 
   return (
     // brand-scope + brandStyle: the company colour for everything inside (app/globals.css).
@@ -148,11 +149,9 @@ export function AppShell({
               {masterDataItems.map((item) => <NavLink key={item.href} {...item} collapsed={showCollapsed} />)}
             </NavSection>
           )}
-          {adminItems.length > 0 && (
-            <NavSection title="Administration" hrefs={adminItems.map((item) => item.href)} sidebarCollapsed={showCollapsed}>
-              {adminItems.map((item) => <NavLink key={item.href} {...item} collapsed={showCollapsed} />)}
-            </NavSection>
-          )}
+          <NavSection title="Settings" hrefs={settingsItems.map((item) => item.href)} sidebarCollapsed={showCollapsed}>
+            {settingsItems.map((item) => <NavLink key={item.href} {...item} collapsed={showCollapsed} />)}
+          </NavSection>
         </nav>
       </aside>
 

@@ -85,7 +85,7 @@ The password is typed only in your terminal, never stored in the repository.
 2. Create your account, confirm your e-mail if Supabase asks you to, and set up the company.
    You automatically become its **Owner** (highest role).
 3. After that, ONLY an Administrator brings colleagues in (there is no public sign-up):
-   - **Add user** (Administration → Users & members): you create their login and first password.
+   - **Add user** (Settings → Users & members): you create their login and first password.
    - **Invite by link**: they open the link, create their own password, and get the role you chose.
 
 | Role (shown as) | Can do |
@@ -101,7 +101,7 @@ The password is typed only in your terminal, never stored in the repository.
 
 - **Every user:** *My profile* in the menu under your name (top right) to change
   your name and password. Changing the password asks for the current one first.
-- **Owner / Admin:** *Administration → Users & members* (sidebar)
+- **Owner / Admin:** *Settings → Users & members* (sidebar)
   - **Add a user:** creates their login straight away with a first password you choose.
   - **Edit:** change name, job title, role or set a new password; suspend or remove.
   - **Remove:** takes the user out of the company (they lose access immediately).
