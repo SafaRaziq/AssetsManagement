@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { usePathname } from "next/navigation";
 import {
   Building2, ChevronRight, FileBarChart, Cog, Contact, LayoutDashboard, LayoutGrid, MapPin, Menu,
   Network, Package, Recycle, Tags, UserCog, Users, Wrench, X,
@@ -141,16 +142,16 @@ export function AppShell({
         <nav className="grid gap-1" onClick={() => setMobileOpen(false)}>
           {navItems.map((item) => <NavLink key={item.href} {...item} collapsed={showCollapsed} />)}
           {assetItems.length > 0 && (
-            <NavSection title="Assets" sidebarCollapsed={showCollapsed}>
+            <NavSection title="Assets" hrefs={assetItems.map((item) => item.href)} sidebarCollapsed={showCollapsed}>
               {assetItems.map((item) => <NavLink key={item.href} {...item} collapsed={showCollapsed} />)}
             </NavSection>
           )}
           {masterDataItems.length > 0 && (
-            <NavSection title="Master data" sidebarCollapsed={showCollapsed}>
+            <NavSection title="Master data" hrefs={masterDataItems.map((item) => item.href)} sidebarCollapsed={showCollapsed}>
               {masterDataItems.map((item) => <NavLink key={item.href} {...item} collapsed={showCollapsed} />)}
             </NavSection>
           )}
-          <NavSection title="Settings" sidebarCollapsed={showCollapsed}>
+          <NavSection title="Settings" hrefs={settingsItems.map((item) => item.href)} sidebarCollapsed={showCollapsed}>
             {settingsItems.map((item) => <NavLink key={item.href} {...item} collapsed={showCollapsed} />)}
           </NavSection>
         </nav>
@@ -182,15 +183,19 @@ export function AppShell({
 /**
  * A group of links with a clickable heading (e.g. "ASSETS ›").
  * Clicking the heading hides or shows the links below it; the chevron turns
- * to point down (open) or right (closed). Every group starts open.
+ * to point down (open) or right (closed). Groups start CLOSED to keep the
+ * sidebar short; only the group of the page you are on starts open, so you
+ * can still see where you are.
  *
  * When the whole sidebar is minimized to icons there is no room for the heading,
  * so we show a thin line instead and always show the icons.
  */
 function NavSection({
-  title, sidebarCollapsed, children,
-}: { title: string; sidebarCollapsed: boolean; children: React.ReactNode }) {
-  const [open, setOpen] = useState(true);
+  title, hrefs, sidebarCollapsed, children,
+}: { title: string; hrefs: string[]; sidebarCollapsed: boolean; children: React.ReactNode }) {
+  const pathname = usePathname();
+  // Open at the start only if the current page is one of this group's links (or a page below one).
+  const [open, setOpen] = useState(() => hrefs.some((href) => pathname === href || pathname.startsWith(`${href}/`)));
 
   if (sidebarCollapsed) {
     return (

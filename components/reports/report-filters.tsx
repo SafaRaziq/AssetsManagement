@@ -16,6 +16,8 @@ type Props = {
   departments: Option[];
   locations: Option[];
   years: string[];
+  /** Years that have purchases, newest first (for "New in year"). */
+  purchaseYears: string[];
 };
 
 /**
@@ -24,7 +26,7 @@ type Props = {
  * filtered report can be bookmarked or shared, and the Export buttons simply
  * reuse the same URL parameters. Without JavaScript it is a normal GET form.
  */
-export function ReportFilterBar({ names, values, categories, departments, locations, years }: Props) {
+export function ReportFilterBar({ names, values, categories, departments, locations, years, purchaseYears }: Props) {
   const form = useRef<HTMLFormElement>(null);
   const router = useRouter();
   const pathname = usePathname();
@@ -62,6 +64,8 @@ export function ReportFilterBar({ names, values, categories, departments, locati
       {names.includes("location") && field("location", "Location", locations.map((l) => ({ value: l.id, label: l.name })), "All locations")}
       {names.includes("status") && field("status", "Status",
         ASSET_STATUSES.map((s) => ({ value: s, label: STATUS_LABELS[s] })), "All except disposed")}
+      {names.includes("bought") && field("bought", "New in year (bought)",
+        purchaseYears.map((y) => ({ value: y, label: y })), "All years")}
       {names.includes("year") && field("year", "Year", years.map((y) => ({ value: y, label: y })))}
       {names.includes("days") && field("days", "Look ahead",
         EXPIRY_WINDOWS.map((d) => ({ value: d, label: `Expired + next ${d} days` })))}

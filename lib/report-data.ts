@@ -81,6 +81,8 @@ function assetFilter(filters: ReportFilters, locationRows: { id: string; parent_
     && (!filters.section || a.category?.section === filters.section)
     && (!filters.category || a.category_id === filters.category)
     && (!filters.department || a.department_id === filters.department)
+    // "New in year": bought (purchase date) in that year.
+    && (!filters.bought || (a.purchase_date?.startsWith(`${filters.bought}-`) ?? false))
     && (!inLocation || (a.location_id !== null && inLocation.has(a.location_id)));
 }
 
@@ -132,7 +134,7 @@ async function registerReport(filters: ReportFilters, ctx: Context): Promise<Rep
     columns, rows,
     totals: columns.map((_, i) => (i === 0 ? `${list.length} assets` : i === 12 ? cost : i === 13 ? book : null)),
     summary: [
-      { label: "Assets", value: formatNumber(list.length) },
+      { label: filters.bought ? `New assets in ${filters.bought}` : "Assets", value: formatNumber(list.length) },
       { label: "Purchase cost", value: formatMoney(cost, ctx.currency) },
       { label: "Book value today", value: formatMoney(book, ctx.currency) },
       { label: "In use", value: formatNumber(list.filter((a) => a.status === "in_use").length) },
@@ -360,12 +362,18 @@ async function disposalsReport(filters: ReportFilters, ctx: Context): Promise<Re
 
 /** Choices for the filter drop-downs. */
 export async function loadFilterOptions({ supabase, organizationId }: Context) {
-  const [{ data: categories }, { data: departments }, { data: locations }] = await Promise.all([
+  const [{ data: categories }, { data: departments }, { data: locations }, { data: oldest }] = await Promise.all([
     supabase.from("asset_categories").select("id, name, section").eq("organization_id", organizationId).order("name"),
     supabase.from("departments").select("id, name").eq("organization_id", organizationId).order("name"),
     supabase.from("locations").select("id, parent_id, name, address, is_active").eq("organization_id", organizationId),
+    // The oldest purchase date: the "New in year" filter lists every year from then until now.
+    supabase.from("assets").select("purchase_date").eq("organization_id", organizationId)
+      .not("purchase_date", "is", null).order("purchase_date").limit(1).maybeSingle(),
   ]);
+  const newest = new Date().getFullYear();
+  const first = oldest?.purchase_date ? Math.min(Number(oldest.purchase_date.slice(0, 4)), newest) : newest;
   return {
+    purchaseYears: Array.from({ length: newest - first + 1 }, (_, i) => String(newest - i)),
     categories: categories ?? [],
     departments: departments ?? [],
     locations: buildLocationTree(locations ?? []).map((l) => ({ id: l.id, name: l.path })),

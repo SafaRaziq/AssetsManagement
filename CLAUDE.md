@@ -191,4 +191,6 @@ Any asset type (IT, vehicles, furniture, office equipment, machinery…).
   A4 landscape. Book value = straight-line over category useful_life_months (form now min 6). Dashboard expiry card.
   `fetchAll()` pages past the 1,000-row limit. 35 browser checks. **Waiting for "continue".**
   The cloud "Laptop" category has useful_life_months = 1 (entered by the student, probably meant years): ask before changing.
+- Sidebar + report filter (2026-12-10): sidebar groups start CLOSED (only the group of the current page opens);
+  reports register/by-category/by-department/by-location have "New in year (bought)" = filter on purchase_date (`bought`).
 - Next: Phase 9 (bulk import from Excel/CSV), Phase 10 (audit log). Rename to "AiMS" postponed.

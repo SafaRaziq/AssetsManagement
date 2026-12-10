@@ -37,6 +37,8 @@ export type ReportFilters = {
   status: AssetStatus | "";
   /** Maintenance and disposal reports: the year. */
   year: string;
+  /** Asset reports: only assets BOUGHT (purchase date) in this year = the new assets of that year. "" = all years. */
+  bought: string;
   /** Expiry report: look this many days ahead. */
   days: string;
 };
@@ -54,22 +56,22 @@ export const REPORTS: ReportInfo[] = [
   {
     slug: "register", title: "Asset register", icon: ClipboardList,
     description: "Every asset with its holder, place, purchase and book value. The full list for audits and stock-takes.",
-    filters: ["section", "category", "department", "location", "status"],
+    filters: ["section", "category", "department", "location", "status", "bought"],
   },
   {
     slug: "by-category", title: "Assets by category", icon: BarChart3,
     description: "How many assets of each category, their status, purchase cost and book value.",
-    filters: ["section", "department", "location"],
+    filters: ["section", "department", "location", "bought"],
   },
   {
     slug: "by-department", title: "Assets by department", icon: Building2,
     description: "What each department holds and what it is worth.",
-    filters: ["section", "location"],
+    filters: ["section", "location", "bought"],
   },
   {
     slug: "by-location", title: "Assets by location", icon: MapPin,
     description: "What is in each floor and room. Handy for a stock-take walk.",
-    filters: ["section", "department"],
+    filters: ["section", "department", "bought"],
   },
   {
     slug: "holders", title: "Assets per employee", icon: UserRound,
@@ -115,6 +117,7 @@ export function parseFilters(params: Record<string, string | string[] | undefine
   const status = one("status");
   const year = one("year");
   const days = one("days");
+  const bought = one("bought");
   return {
     section: SECTIONS.some((s) => s.value === section) ? (section as AssetSection) : "",
     category: isUuid(one("category")) ? one("category") : "",
@@ -123,6 +126,7 @@ export function parseFilters(params: Record<string, string | string[] | undefine
     status: (ASSET_STATUSES as string[]).includes(status) ? (status as AssetStatus) : "",
     year: /^\d{4}$/.test(year) ? year : thisYear(),
     days: EXPIRY_WINDOWS.includes(days) ? days : "90",
+    bought: /^\d{4}$/.test(bought) ? bought : "",
   };
 }
 
