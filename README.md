@@ -129,6 +129,17 @@ The password is typed only in your terminal, never stored in the repository.
 | `npm run db:types:linked` | Regenerate the types from the cloud database (uses `SUPABASE_DB_URL`) |
 | `npm run db:push` | Apply new migrations to the linked Supabase cloud project |
 
+## Live website (Vercel)
+
+- Address: **https://nexus-asset-management.vercel.app** (Vercel project `nexus-asset-management`).
+- Every `git push` to `main` deploys automatically (the project is connected to the GitHub repository).
+- Settings → Environment Variables on Vercel: `NEXT_PUBLIC_SUPABASE_URL`,
+  `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_SITE_URL` (the address above; QR labels and
+  invitation links use it) and `SUPABASE_SECRET_KEY` (sensitive, server only).
+- Supabase → Authentication → URL Configuration: Site URL = the address above, Redirect URLs = `<address>/**`.
+- Changing the address later? Update `NEXT_PUBLIC_SITE_URL` and Supabase, redeploy, and re-print QR labels.
+- Vercel accepts at most 4.5 MB per request, so asset photos are limited to 4 MB.
+
 ## Documentation
 
 - `docs/MAINTENANCE.md` — **start here**: project map, how a page works, recipes for changes
