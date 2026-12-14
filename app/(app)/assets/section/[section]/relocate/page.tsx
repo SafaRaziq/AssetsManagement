@@ -13,7 +13,7 @@ import { createClient } from "@/lib/supabase/server";
 export const metadata = { title: "Relocate" };
 
 /**
- * Relocate assets of one section (menu: IT assets → Relocate).
+ * Relocate assets of one section (menu: IT assets, then Relocate).
  * URL: /assets/section/it/relocate  (?asset=<id> pre-selects an asset)
  * Top: the form. Bottom: the latest relocations in this section.
  */
@@ -65,7 +65,7 @@ export default async function RelocatePage({ params, searchParams }: PageProps<"
           <CardTitle>New relocation</CardTitle>
           {employees?.length === 0 && (
             <CardDescription>
-              Tip: add the people who hold assets under <Link href="/master-data/employees" className="underline">Master data → Employees</Link>.
+              Tip: add the people who hold assets on the <Link href="/master-data/employees" className="underline">Employees</Link> page (Master data menu).
             </CardDescription>
           )}
         </CardHeader>

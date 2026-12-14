@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRightLeft, ChevronLeft, ChevronRight, Folder, ImageOff, Plus, Printer, Search } from "lucide-react";
+import { ChevronLeft, ChevronRight, Folder, ImageOff, MapPinned, Plus, Printer, Search } from "lucide-react";
 import { StatusBadge } from "@/components/assets/status-badge";
 import { SelectAllCheckbox } from "@/components/labels/select-all-checkbox";
 import { selectClass } from "@/components/master-data/fields";
@@ -129,7 +129,7 @@ export async function AssetList({ params, section }: Props) {
             )}
             {isManager && section && (
               <Button variant="outline" asChild>
-                <Link href={`/assets/section/${section.slug}/relocate`}><ArrowRightLeft /> Relocate</Link>
+                <Link href={`/assets/section/${section.slug}/relocate`}><MapPinned /> Relocate</Link>
               </Button>
             )}
             {isManager && (

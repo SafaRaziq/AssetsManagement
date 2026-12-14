@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { AlertCircle, ArrowRightLeft, CircleCheck, ImageOff, Pencil, Printer, QrCode, Recycle, ScanBarcode, Wrench } from "lucide-react";
+import { AlertCircle, CircleCheck, ImageOff, MapPinned, Pencil, Printer, QrCode, Recycle, ScanBarcode, Wrench } from "lucide-react";
 import { deleteAsset } from "@/app/(app)/assets/actions";
 import { BackLink } from "@/components/app/back-link";
 import { MovementHistory } from "@/components/assets/movement-history";
@@ -139,7 +139,7 @@ export default async function AssetDetailPage({ params, searchParams }: PageProp
         <div className="flex flex-wrap items-start gap-2">
           {isManager && section && asset.status !== "disposed" && (
             <Button variant="outline" asChild>
-              <Link href={`/assets/section/${section.slug}/relocate?asset=${asset.id}`}><ArrowRightLeft /> Relocate</Link>
+              <Link href={`/assets/section/${section.slug}/relocate?asset=${asset.id}`}><MapPinned /> Relocate</Link>
             </Button>
           )}
           {isManager && (

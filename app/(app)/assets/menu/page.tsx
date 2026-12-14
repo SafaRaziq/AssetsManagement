@@ -11,7 +11,8 @@ export const metadata = { title: "Asset menu" };
 
 /**
  * Asset menu: one 3D tilt card per asset section (IT, vehicles, ...), plus
- * "All assets". Each card shows how many assets the section has and opens
+ * "All assets". Each card shows how many assets the section has (and how many
+ * are available / in use) and opens
  * that section's list. URL: /assets/menu
  *
  * The page (Server Component) counts the assets; the tilt effect is in the
@@ -41,7 +42,11 @@ export default async function AssetMenuPage() {
 
   const countOf = (section?: AssetSection) => {
     const rows = section ? assets.filter((a) => a.category.section === section) : assets;
-    return { total: rows.length, inUse: rows.filter((a) => a.status === "in_use").length };
+    return {
+      total: rows.length,
+      available: rows.filter((a) => a.status === "available").length,
+      inUse: rows.filter((a) => a.status === "in_use").length,
+    };
   };
 
   const cards = [
@@ -75,9 +80,16 @@ export default async function AssetMenuPage() {
                 <div className="mt-auto flex items-end justify-between [transform:translateZ(30px)]">
                   <div>
                     <p className="text-3xl font-semibold tabular-nums">{card.total}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {card.total === 1 ? "asset" : "assets"} · {card.inUse} in use
-                    </p>
+                    <p className="text-xs text-muted-foreground">{card.total === 1 ? "asset" : "assets"}</p>
+                    {/* Available = in the store, ready to hand out. */}
+                    <div className="mt-2 flex flex-wrap gap-1.5 text-xs font-medium">
+                      <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-emerald-700 dark:text-emerald-300">
+                        {card.available} available
+                      </span>
+                      <span className="rounded-full bg-blue-500/15 px-2 py-0.5 text-blue-700 dark:text-blue-300">
+                        {card.inUse} in use
+                      </span>
+                    </div>
                   </div>
                   <span className="flex items-center gap-1 text-sm font-medium text-primary">
                     Open <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />

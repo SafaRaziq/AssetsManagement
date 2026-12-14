@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
-  ArrowLeftRight, ArrowRight, Car, ChartColumn, ClipboardList, Laptop, Printer, QrCode, Wrench,
+  ArrowRight, Car, ChartColumn, ClipboardList, Laptop, MapPinned, Printer, QrCode, Wrench,
 } from "lucide-react";
 import { FractalGlass } from "@/components/brand/fractal-glass";
 import { Button } from "@/components/ui/button";
@@ -30,7 +30,7 @@ const features = [
     text: "Every company asset with its tag, photo, serial number, purchase details and warranty.",
   },
   {
-    icon: ArrowLeftRight,
+    icon: MapPinned,
     title: "Assign & relocate",
     text: "See who holds each asset and where it is, with a full history of every move.",
   },

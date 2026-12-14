@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatDate } from "@/lib/format";
 
@@ -17,8 +16,8 @@ export type Movement = {
 };
 
 /**
- * Relocation history as a table: date, (asset), person from → to,
- * location from → to, reason, recorded by. "Store" = nobody held it.
+ * Relocation history as a table: date, (asset), holder (from / to),
+ * location (from / to), reason, recorded by. "Store" = nobody held it.
  */
 export function MovementHistory({ movements, locationPath, showAsset = false }: {
   movements: Movement[];
@@ -68,10 +67,14 @@ export function MovementHistory({ movements, locationPath, showAsset = false }: 
 }
 
 function FromTo({ from, to }: { from: string; to: string }) {
-  if (from === to) return <span>{to}</span>;
+  if (from === to) return <span className="text-sm">{to} <span className="text-muted-foreground">(no change)</span></span>;
+  // Two labelled lines instead of an arrow: easier to read and prints cleanly.
   return (
-    <span className="flex flex-wrap items-center gap-1 text-sm">
-      <span className="text-muted-foreground">{from}</span> <ArrowRight className="size-3" /> <span>{to}</span>
-    </span>
+    <dl className="grid min-w-40 grid-cols-[auto_1fr] items-baseline gap-x-2 pr-4 text-sm whitespace-normal">
+      <dt className="text-[11px] font-medium uppercase text-muted-foreground">From</dt>
+      <dd className="text-muted-foreground">{from}</dd>
+      <dt className="text-[11px] font-medium uppercase text-muted-foreground">To</dt>
+      <dd className="font-medium">{to}</dd>
+    </dl>
   );
 }

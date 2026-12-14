@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRightLeft, ChevronRight, Folder, List, Plus, Search } from "lucide-react";
+import { ChevronRight, Folder, List, MapPinned, Plus, Search } from "lucide-react";
 import { StatusBadge } from "@/components/assets/status-badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -57,7 +57,7 @@ export function SectionHeader({ section, title, crumbs, description, isManager }
           {isManager && (
             <>
               <Button variant="outline" asChild>
-                <Link href={`${base}/relocate`}><ArrowRightLeft /> Relocate</Link>
+                <Link href={`${base}/relocate`}><MapPinned /> Relocate</Link>
               </Button>
               <Button asChild>
                 <Link href={`/assets/new?section=${section.slug}`}><Plus /> New asset</Link>
