@@ -4,12 +4,13 @@ import Link from "next/link";
 import { useState } from "react";
 import { usePathname } from "next/navigation";
 import {
-  ChevronRight, FileBarChart, Cog, Contact, LayoutDashboard, LayoutGrid, MapPin, Menu,
-  Network, Package, Recycle, Tags, UserCog, Users, Wrench, X,
+  ChevronRight, FileBarChart, LayoutDashboard, LayoutGrid, Menu,
+  Package, Recycle, UserCog, Users, Wrench, X,
 } from "lucide-react";
 import { NavLink } from "@/components/app/nav-link";
 import { BrandMark } from "@/components/brand/brand-mark";
 import { FractalGlass } from "@/components/brand/fractal-glass";
+import { MasterDataMenu } from "@/components/app/master-data-menu";
 import { UserMenu } from "@/components/app/user-menu";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { Button } from "@/components/ui/button";
@@ -84,15 +85,7 @@ export function AppShell({
         { href: "/disposals", icon: Recycle, label: "Disposals", badge: disposalsWaiting },
       ]
     : [];
-  const masterDataItems = canManageMasterData
-    ? [
-        { href: "/master-data/departments", icon: Network, label: "Departments" },
-        { href: "/master-data/locations", icon: MapPin, label: "Locations" },
-        { href: "/master-data/categories", icon: Tags, label: "Categories" },
-        { href: "/master-data/brands", icon: Cog, label: "Brands & models" },
-        { href: "/master-data/employees", icon: Contact, label: "Employees" },
-      ]
-    : [];
+  // Master data is NOT in the sidebar: it is the "Master data" drop-down in the top bar.
   // Company settings is NOT here: it is in the profile menu (top right).
   const settingsItems = [
     { href: "/settings/profile", icon: UserCog, label: "My profile" },
@@ -144,11 +137,6 @@ export function AppShell({
               {assetItems.map((item) => <NavLink key={item.href} {...item} collapsed={showCollapsed} />)}
             </NavSection>
           )}
-          {masterDataItems.length > 0 && (
-            <NavSection title="Master data" hrefs={masterDataItems.map((item) => item.href)} sidebarCollapsed={showCollapsed}>
-              {masterDataItems.map((item) => <NavLink key={item.href} {...item} collapsed={showCollapsed} />)}
-            </NavSection>
-          )}
           <NavSection title="Settings" hrefs={settingsItems.map((item) => item.href)} sidebarCollapsed={showCollapsed}>
             {settingsItems.map((item) => <NavLink key={item.href} {...item} collapsed={showCollapsed} />)}
           </NavSection>
@@ -168,6 +156,7 @@ export function AppShell({
           </Button>
           <span className="truncate text-sm font-medium text-muted-foreground">{organization.name}</span>
           <div className="ml-auto flex items-center gap-1">
+            {canManageMasterData && <MasterDataMenu />}
             <ThemeToggle />
             <UserMenu name={user.name} email={user.email} roleLabel={user.roleLabel} />
           </div>

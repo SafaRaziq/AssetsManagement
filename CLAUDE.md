@@ -192,7 +192,7 @@ Any asset type (IT, vehicles, furniture, office equipment, machinery…).
   The cloud "Laptop" category has useful_life_months = 1 (entered by the student, probably meant years): ask before changing.
 - Sidebar + report filter (2026-12-10): sidebar groups start CLOSED (only the group of the current page opens);
   reports register/by-category/by-department/by-location have "New in year (bought)" = filter on purchase_date (`bought`).
-- Clean-up (2026-12-11): sidebar = Dashboard/All assets/Reports + groups Assets, Master data, Settings (My profile + Users & members);
+- Clean-up (2026-12-11): sidebar = Dashboard/All assets/Reports + groups Assets, Settings (My profile + Users & members); Master data = drop-down in the top bar (`components/app/master-data-menu.tsx`);
   My profile + Company settings only in the profile menu. Single-site companies show room names without the site
   ("Open office", `lib/locations.ts`). Users & members: Add user / Invite in pop-ups (`components/app/button-dialog.tsx`).
 - Next: Phase 9 (bulk import from Excel/CSV), Phase 10 (audit log). Rename to "AiMS" postponed.

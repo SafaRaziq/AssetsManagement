@@ -87,6 +87,7 @@ friendly UI. The real rules are the RLS policies in `supabase/migrations/`, test
 | A role's display name or description | `ROLE_LABELS` / `ROLE_DESCRIPTIONS` in `lib/permissions.ts` |
 | Which buttons a role sees | `PERMISSIONS` in `lib/permissions.ts` (and RLS, see 5.4) |
 | A sidebar link | `components/app/app-shell.tsx` (`navItems`, `assetItems`, ...). Relocate is deliberately NOT in the sidebar (Relocate buttons on section/list/detail pages) |
+| A master data page link | `components/app/master-data-menu.tsx` (`MASTER_DATA_PAGES`): the "Master data" drop-down in the top bar |
 | Profile menu (top right: My profile, Settings, Log out + "Log out?" pop-up) | `components/app/user-menu.tsx` |
 | The "choose an asset" box (category + type to search) | `components/assets/asset-picker.tsx`, data from `lib/asset-picker.ts` |
 | How many suggestions the asset picker shows | `MAX_SUGGESTIONS` in `components/assets/asset-picker.tsx` |
