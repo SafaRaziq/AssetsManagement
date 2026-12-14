@@ -123,7 +123,7 @@ Any asset type (IT, vehicles, furniture, office equipment, machinery…).
 - In policy sub-queries always qualify columns (`objects.name`, not `name`): an inner table with a
   column of the same name silently wins (Phase 3 storage bug).
 - Without an access token, push migrations with `npx supabase db push --db-url "$SUPABASE_DB_URL" --yes`.
-- Server Actions body limit is raised to 6 MB in `next.config.ts` (asset photos ≤ 5 MB).
+- Server Actions body limit is raised to 6 MB in `next.config.ts` (asset photos ≤ 4 MB: Vercel takes max 4.5 MB per request).
 - Bulk inserts with supabase-js: give every row the same keys, missing keys are sent as NULL.
 - Asset holder = EMPLOYEE (`assets.assigned_employee_id`), not a login. Only `relocate_asset()` changes it.
 - RPC args that may be NULL are typed as non-null by the generator: cast (`as string`) with a comment.

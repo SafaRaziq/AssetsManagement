@@ -29,9 +29,12 @@ export const EDITABLE_STATUSES = ["available", "under_maintenance", "lost"] as c
 /** Storage bucket for asset photos/documents (private, see the Phase 3 migration). */
 export const ASSET_FILES_BUCKET = "asset-files";
 
-/** Photos: allowed file types and maximum size (the bucket also enforces 5 MB). */
+/**
+ * Photos: allowed file types and maximum size. 4 MB because Vercel accepts at most
+ * 4.5 MB per request (photo + the other form fields). The bucket allows 5 MB.
+ */
 export const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
-export const PHOTO_MAX_BYTES = 5 * 1024 * 1024;
+export const PHOTO_MAX_BYTES = 4 * 1024 * 1024;
 
 /** Number of assets per page in the list. */
 export const PAGE_SIZE = 20;

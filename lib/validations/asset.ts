@@ -55,7 +55,7 @@ export const assetSchema = z
 /** Checks an uploaded photo. Returns an error message, or null when it's fine. */
 export function checkPhoto(file: File): string | null {
   if (!PHOTO_TYPES.includes(file.type)) return "The photo must be a JPG, PNG or WebP image.";
-  if (file.size > PHOTO_MAX_BYTES) return "The photo must be 5 MB or smaller.";
+  if (file.size > PHOTO_MAX_BYTES) return "The photo must be 4 MB or smaller.";
   return null;
 }
 

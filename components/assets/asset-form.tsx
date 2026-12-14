@@ -239,7 +239,7 @@ export function AssetForm({
             <Label htmlFor="f-photo">{photoUrl ? "Replace photo" : "Photo"}</Label>
             <input id="f-photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp"
               className="text-sm file:mr-3 file:rounded-md file:border file:border-input file:bg-transparent file:px-3 file:py-1.5 file:text-sm" />
-            <p className="text-xs text-muted-foreground">JPG, PNG or WebP, up to 5 MB.</p>
+            <p className="text-xs text-muted-foreground">JPG, PNG or WebP, up to 4 MB.</p>
             <FieldError state={state} name="photo" />
           </div>
           <TextAreaField name="notes" label="Notes" state={state} defaultValue={asset?.notes ?? ""} rows={3} />
