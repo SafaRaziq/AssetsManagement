@@ -125,7 +125,13 @@ export function AppShell({
             className={cn("flex items-center gap-2 px-2 text-lg font-semibold", showCollapsed && "justify-center px-0 md:w-full")}
           >
             <BrandMark />
-            <span className={cn(showCollapsed && "md:sr-only")}>{appName}</span>
+            {/* "Nexus | Asset Management" is shown as two lines: name, then a smaller subtitle. */}
+            <span className={cn("leading-tight", showCollapsed && "md:sr-only")}>
+              {appName.split(" | ")[0]}
+              {appName.includes(" | ") && (
+                <span className="block text-xs font-normal text-muted-foreground">{appName.split(" | ").slice(1).join(" | ")}</span>
+              )}
+            </span>
           </Link>
           <Button variant="ghost" size="icon" className="md:hidden" aria-label="Close menu" onClick={() => setMobileOpen(false)}>
             <X />

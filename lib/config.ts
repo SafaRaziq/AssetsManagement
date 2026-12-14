@@ -2,7 +2,7 @@
  * Central app configuration.
  * Change APP_NAME here to rename the product everywhere.
  */
-export const APP_NAME = "AssetHub";
+export const APP_NAME = "Nexus | Asset Management";
 export const APP_DESCRIPTION =
   "The company's asset management system: track, assign, maintain and dispose of assets.";
 

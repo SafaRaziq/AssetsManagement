@@ -6,7 +6,7 @@ Final-year Information System Management capstone: a **Company Asset Management 
 ONE company** (single-company since 2026-12-08; it was multi-tenant SaaS before). The company
 name comes from the database (set up once on /setup), never hard-coded.
 
-- Working name: **AssetHub**. The name lives in ONE place: `lib/config.ts` (`APP_NAME`).
+- Name: **Nexus | Asset Management** (2026-12-14; was AssetHub). The name lives in ONE place: `lib/config.ts` (`APP_NAME`).
   Never hard-code the product name anywhere else (use the constant).
 - The student is still learning Next.js and Supabase and must be able to explain every
   file in the final presentation: prefer simple, readable, well-commented code over
@@ -203,4 +203,4 @@ Any asset type (IT, vehicles, furniture, office equipment, machinery…).
   Bell `components/notifications/notification-bell.tsx`, page /notifications (Inbox/Archived, archive/restore/delete).
   `asset_requests` (Staff requesting assets, proposed in DATABASE_DESIGN 3.14) is NOT built: ask first.
   pgTAP 09_access_requests (26) + 11_notifications (24): 290 total. 17 browser checks.
-- Next: Phase 9 (bulk import from Excel/CSV), Phase 10 (audit log). Rename to "AiMS" postponed.
+- Next: Phase 9 (bulk import from Excel/CSV), Phase 10 (audit log).
