@@ -15,6 +15,8 @@ erDiagram
     PROFILES ||--o{ ORGANIZATION_MEMBERS : "belongs to"
     ORGANIZATIONS ||--o{ INVITATIONS : "sends"
     PROFILES ||--o{ INVITATIONS : "invited by"
+    PROFILES ||--o| ACCESS_REQUESTS : "signs up"
+    ORGANIZATION_MEMBERS ||--o{ NOTIFICATIONS : "receives"
 
     ORGANIZATIONS ||--o{ DEPARTMENTS : "defines"
     ORGANIZATIONS ||--o{ LOCATIONS : "defines"
@@ -84,6 +86,26 @@ erDiagram
         uuid invited_by FK
         timestamptz expires_at
         timestamptz accepted_at
+    }
+    ACCESS_REQUESTS {
+        uuid id PK
+        uuid organization_id FK
+        uuid user_id FK
+        text email
+        access_request_status status
+        org_role approved_role
+        uuid decided_by FK
+    }
+    NOTIFICATIONS {
+        uuid id PK
+        uuid organization_id FK
+        uuid user_id FK
+        notification_kind kind
+        text title
+        text link
+        uuid source_id
+        timestamptz read_at
+        timestamptz archived_at
     }
     DEPARTMENTS {
         uuid id PK

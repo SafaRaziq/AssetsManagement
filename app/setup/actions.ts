@@ -30,3 +30,15 @@ export async function setupCompany(_prev: FormState, formData: FormData): Promis
   revalidatePath("/", "layout");
   redirect("/dashboard");
 }
+
+/**
+ * "Ask for access" on /setup: for a logged-in account that is not a member
+ * (e.g. someone removed earlier). request_access() checks everything and
+ * notifies the Administrators.
+ */
+export async function askForAccess() {
+  await requireUser();
+  const supabase = await createClient();
+  await supabase.rpc("request_access");
+  revalidatePath("/setup");
+}

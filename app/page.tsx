@@ -62,7 +62,7 @@ export default async function Home() {
     // brandStyle sets the colour CSS variables; "isolate" keeps the glass layer behind the content.
     <div style={brandStyle(company.brandColor)} className="brand-scope relative isolate flex flex-1 flex-col">
       <FractalGlass fixed />
-      <LandingHeader companyName={companyName} />
+      <LandingHeader companyName={companyName} isSetUp={company.isSetUp} />
 
       <main className="flex-1">
         {/* ---------- Hero ---------- */}
@@ -83,6 +83,9 @@ export default async function Home() {
                   <Button size="lg" asChild className="shadow-lg">
                     <Link href="/login">Log in <ArrowRight /></Link>
                   </Button>
+                  <Button size="lg" variant="outline" asChild className="glass-panel">
+                    <Link href="/signup">Request an account</Link>
+                  </Button>
                 </>
               ) : (
                 <Button size="lg" asChild className="shadow-lg">
@@ -91,7 +94,7 @@ export default async function Home() {
               )}
             </div>
             {company.isSetUp && (
-              <p className="mt-4 text-sm text-foreground/70">New here? Your administrator creates your account.</p>
+              <p className="mt-4 text-sm text-foreground/70">New here? Sign up and an administrator will approve you.</p>
             )}
           </div>
 

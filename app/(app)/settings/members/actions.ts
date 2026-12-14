@@ -7,6 +7,7 @@ import { formValues, zodErrorState, type FormState } from "@/lib/form";
 import { requireOrg } from "@/lib/org";
 import { assignableRoles, can } from "@/lib/permissions";
 import { siteUrl } from "@/lib/site";
+import type { OrgRole } from "@/lib/types";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { addUserSchema, editMemberSchema, inviteSchema, updateMemberSchema } from "@/lib/validations/member";
@@ -126,6 +127,33 @@ export async function revokeInvitation(invitationId: string): Promise<{ error?: 
   if (error) return { error: error.message };
   if (!data?.length) return { error: "Invitation not found or no permission." };
   revalidatePath(MEMBERS_PATH);
+  return {};
+}
+
+/**
+ * Approve (with a role) or reject a self sign-up. The database function
+ * decide_access_request() checks that the caller is an Owner/Admin, that only
+ * an Owner gives the owner role, and creates the membership in the same step.
+ * (It also archives the "new user waiting" notifications.)
+ */
+export async function decideAccessRequest(
+  requestId: string,
+  approve: boolean,
+  role: OrgRole = "staff",
+): Promise<{ error?: string }> {
+  const { role: myRole } = await requireOrg();
+  if (!can(myRole, "manageMembers")) return { error: "Only Administrators can approve new users." };
+  if (approve && !assignableRoles(myRole).includes(role)) return { error: "You cannot give this role." };
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("decide_access_request", {
+    p_request_id: requestId,
+    p_approve: approve,
+    p_role: role,
+  });
+  if (error) return { error: error.message };
+  // The whole layout: the bell's number changes too.
+  revalidatePath("/", "layout");
   return {};
 }
 

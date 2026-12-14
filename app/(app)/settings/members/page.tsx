@@ -1,13 +1,14 @@
 import { notFound } from "next/navigation";
 import { Send, UserPlus } from "lucide-react";
 import { ButtonDialog } from "@/components/app/button-dialog";
+import { AccessRequestActions } from "@/components/members/access-request-actions";
 import { AddUserForm } from "@/components/members/add-user-form";
 import { InvitationActions } from "@/components/members/invitation-actions";
 import { InviteForm } from "@/components/members/invite-form";
 import { MemberActions } from "@/components/members/member-actions";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { requireUser } from "@/lib/auth";
 import { formatDate } from "@/lib/format";
@@ -24,7 +25,7 @@ export default async function MembersPage() {
   if (!can(role, "manageMembers")) notFound();
 
   const supabase = await createClient();
-  const [{ data: members }, { data: invitations }] = await Promise.all([
+  const [{ data: members }, { data: invitations }, { data: requests }] = await Promise.all([
     supabase
       .from("organization_members")
       .select("id, user_id, role, status, job_title, created_at, profile:profiles!organization_members_user_id_fkey(full_name, email)")
@@ -36,6 +37,13 @@ export default async function MembersPage() {
       .eq("organization_id", organization.id)
       .eq("status", "pending")
       .order("created_at", { ascending: false }),
+    // People who signed up on /signup by themselves and wait for approval.
+    supabase
+      .from("access_requests")
+      .select("id, full_name, email, created_at")
+      .eq("organization_id", organization.id)
+      .eq("status", "pending")
+      .order("created_at"),
   ]);
 
   const roleOptions = assignableRoles(role);
@@ -67,6 +75,45 @@ export default async function MembersPage() {
           </ButtonDialog>
         </div>
       </div>
+
+      {/* First, because these people are waiting (the bell in the top bar links here). */}
+      {requests && requests.length > 0 && (
+        <Card className="border-primary/40">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              Waiting for approval <Badge>{requests.length}</Badge>
+            </CardTitle>
+            <CardDescription>
+              These people signed up by themselves. They see nothing until you approve them and choose a role.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Name</TableHead>
+                  <TableHead>Signed up</TableHead>
+                  <TableHead className="text-right">Role & decision</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {requests.map((r) => (
+                  <TableRow key={r.id}>
+                    <TableCell>
+                      <div className="font-medium">{r.full_name || "—"}</div>
+                      <div className="text-sm text-muted-foreground">{r.email}</div>
+                    </TableCell>
+                    <TableCell>{formatDate(r.created_at)}</TableCell>
+                    <TableCell className="text-right">
+                      <AccessRequestActions requestId={r.id} name={r.full_name || r.email} roles={roleOptions} />
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
+      )}
 
       {invitations && invitations.length > 0 && (
         <Card>

@@ -11,12 +11,14 @@ import { NavLink } from "@/components/app/nav-link";
 import { BrandMark } from "@/components/brand/brand-mark";
 import { FractalGlass } from "@/components/brand/fractal-glass";
 import { MasterDataMenu } from "@/components/app/master-data-menu";
+import { NotificationBell } from "@/components/notifications/notification-bell";
 import { UserMenu } from "@/components/app/user-menu";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { SECTIONS } from "@/lib/assets";
 import { brandStyle } from "@/lib/brand-color";
 import { SIDEBAR_COOKIE } from "@/lib/config";
+import type { NotificationItem } from "@/lib/notifications";
 import { cn } from "@/lib/utils";
 
 type Props = {
@@ -29,6 +31,8 @@ type Props = {
   canViewAllAssets: boolean;
   /** Disposal requests waiting for this user (to approve, or to complete). */
   disposalsWaiting: number;
+  /** The bell in the top bar: newest notifications + how many are unread. */
+  notifications: { latest: NotificationItem[]; unread: number };
   organization: { id: string; name: string };
   /** Company colour from Company settings: buttons, links and the faint glass background. */
   brandColor: string;
@@ -46,7 +50,7 @@ type Props = {
  *   you pick a page or tap outside it.
  */
 export function AppShell({
-  appName, defaultCollapsed, canManageMembers, canManageMasterData, canViewAllAssets, disposalsWaiting, organization, brandColor, user, children,
+  appName, defaultCollapsed, canManageMembers, canManageMasterData, canViewAllAssets, disposalsWaiting, notifications, organization, brandColor, user, children,
 }: Props) {
   const [collapsed, setCollapsed] = useState(defaultCollapsed);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -157,6 +161,7 @@ export function AppShell({
           <span className="truncate text-sm font-medium text-muted-foreground">{organization.name}</span>
           <div className="ml-auto flex items-center gap-1">
             {canManageMasterData && <MasterDataMenu />}
+            <NotificationBell latest={notifications.latest} unread={notifications.unread} />
             <ThemeToggle />
             <UserMenu name={user.name} email={user.email} roleLabel={user.roleLabel} />
           </div>

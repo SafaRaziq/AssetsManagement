@@ -35,8 +35,9 @@ name comes from the database (set up once on /setup), never hard-coded.
 ## Single company & security rules (most important)
 - The company = the ONE row in `organizations` (unique index `organizations_only_one`). The first
   user signs up, sets up the company on `/setup` and becomes Administrator (Owner). After that,
-  ONLY Administrators add users (Add user / invitation links). Self sign-up was REMOVED 2026-12-11
-  (student's decision): `/signup` works only before setup or with a valid pending invitation for that e-mail.
+  people sign up and WAIT for an Administrator's approval (`access_requests`; removed 2026-12-11, restored
+  2026-12-14), or Administrators add / invite them. NO e-mail confirmation: `signUp` creates the account
+  already confirmed with the admin client, logs in, calls `request_access()` → /setup "Waiting for approval".
   `get_company_info()` gives logged-out pages the name, "set up?" and `brand_color`.
 - `lib/org.ts`: `getCompanyInfo()`, `getCurrentOrg()`, `requireOrg()` (non-members → `/setup`,
   which shows "No access yet"). No org switcher / current-org cookie any more.
@@ -109,7 +110,8 @@ Any asset type (IT, vehicles, furniture, office equipment, machinery…).
   15 assets and 5 logins (ict.officer/management/auditor/staff/staff2 @example.com, `Password123!`)
   into the company; it skips if EMP-001 exists. Maintenance demo jobs load separately (skip if any exist). All names are invented, none from the real spreadsheet.
 - `lib/supabase/admin.ts` (secret key, bypasses RLS) is ONLY for login-account work the normal client
-  can't do (admin add user / set password). Check permissions in code before every use.
+  can't do (admin add user / set password, and creating the confirmed account in public `signUp`).
+  Check permissions in code before every use (sign-up has none: it only creates the login).
 - Admins may change another user's name/password only if that user belongs to no other organization.
 - Supabase CLI v3: `db push` targets local by default; use `--remote` (npm run db:push) for cloud.
 - Dev DB is Supabase cloud (no Docker on this PC); `.env.local` holds its keys and `SUPABASE_DB_URL`.
@@ -195,4 +197,10 @@ Any asset type (IT, vehicles, furniture, office equipment, machinery…).
 - Clean-up (2026-12-11): sidebar = Dashboard/All assets/Reports + groups Assets, Settings (My profile + Users & members); Master data = drop-down in the top bar (`components/app/master-data-menu.tsx`);
   My profile + Company settings only in the profile menu. Single-site companies show room names without the site
   ("Open office", `lib/locations.ts`). Users & members: Add user / Invite in pop-ups (`components/app/button-dialog.tsx`).
+- Header (2026-12-14): Master data = drop-down in the top bar; Settings group in the sidebar (My profile, Users & members).
+- Notifications + sign-up approval (2026-12-14): `notifications` table written ONLY by triggers (new sign-up → admins;
+  disposal pending → admins; approved → requester + ICT Officers; rejected → requester); handled ones auto-archive.
+  Bell `components/notifications/notification-bell.tsx`, page /notifications (Inbox/Archived, archive/restore/delete).
+  `asset_requests` (Staff requesting assets, proposed in DATABASE_DESIGN 3.14) is NOT built: ask first.
+  pgTAP 09_access_requests (26) + 11_notifications (24): 290 total. 17 browser checks.
 - Next: Phase 9 (bulk import from Excel/CSV), Phase 10 (audit log). Rename to "AiMS" postponed.

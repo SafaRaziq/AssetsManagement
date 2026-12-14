@@ -8,7 +8,8 @@
 
 > **Update 2026-12-08: single company.** The system now serves ONE company. A unique index
 > (`organizations_only_one`) allows only one row in `organizations`; the first user creates it
-> on `/setup`, and after that only Administrators add users. The `organization_id` columns,
+> on `/setup`. After that people sign up and wait for an Administrator's approval, or an
+> Administrator adds / invites them. The `organization_id` columns,
 > composite foreign keys and RLS below were kept: they still decide *who* may see or change
 > each row (by role), and they keep the design safe if a second company is ever needed.
 > Logged-out pages read the company name through `get_company_info()`.
@@ -110,11 +111,41 @@ least one active `owner`.
 
 Partial **UK** `(organization_id, email) where status = 'pending'`.
 
-### 3.4b ~~`access_requests`~~ — removed 2026-12-11
-Self sign-up with approval existed from 2026-12-09 to 2026-12-11. It was removed (migration
-`20261211090000_close_self_signup.sql`): only an Administrator brings people in, with **Add user**
-or an **invitation link**. The sign-up page only works for the very first user (who sets up the
-company) and for someone holding a valid, pending invitation for that same e-mail address.
+### 3.4b `access_requests` — self sign-up waiting for approval
+Removed 2026-12-11, restored 2026-12-14 (migration `20261214090000_signup_approval_notifications.sql`).
+Anyone may sign up on `/signup`. The account is created **already confirmed** by the server (no
+e-mail step) and has NO access until an Owner/Admin approves it and chooses the role.
+
+| Column | Type | Notes |
+|---|---|---|
+| id | uuid | **PK** |
+| organization_id | uuid | FK → organizations |
+| user_id | uuid | FK → profiles; **UK** with org (one request per person) |
+| full_name, email | text | copied at sign-up (Admins cannot read non-members' profiles) |
+| status | access_request_status | `pending` / `approved` / `rejected` (rejected stays rejected) |
+| approved_role | org_role | role chosen on approval |
+| decided_by, decided_at | uuid / timestamptz | who decided, when |
+| created_at | timestamptz | |
+
+Clients may only SELECT (own request, or all for Owner/Admin); changes go through
+`request_access()` and `decide_access_request()`.
+
+### 3.4c `notifications` — important messages per user (the bell)
+| Column | Type | Notes |
+|---|---|---|
+| id | uuid | **PK** |
+| organization_id, user_id | uuid | composite FK → organization_members (cascade: removed member → their notifications go) |
+| kind | notification_kind | `access_request`, `disposal_pending`, `disposal_approved`, `disposal_rejected` |
+| title, body | text | the message |
+| link | text | page to open (e.g. `/disposals/<id>`) |
+| source_id | uuid | the access / disposal request it is about |
+| created_at | timestamptz | |
+| read_at | timestamptz | NULL = unread (counted on the bell) |
+| archived_at | timestamptz | NULL = in the inbox |
+
+Written ONLY by triggers (`notify_access_request`, `notify_disposal`). Users SELECT / DELETE their
+own rows and may UPDATE only `read_at` and `archived_at`. When a request is handled, its "please
+act" notifications are archived automatically.
 
 ### 3.5 `departments`
 | Column | Type | Notes |
@@ -364,6 +395,10 @@ buggy server action) can change data without being logged. Index
 | `complete_disposal(request, disposed_on, value, notes)` | RPC | Owner/Admin/ICT Officer: request completed + asset `disposed` |
 | `cancel_disposal(request)` | RPC | requester or Owner/Admin cancels a pending/approved request |
 | `guard_disposed_status()` | trigger on assets | `disposed` only via a completed request, and final |
+| `request_access()` | RPC | a logged-in non-member asks for access (pending request) |
+| `decide_access_request(request, approve, role)` | RPC | Owner/Admin approves (creates membership) or rejects |
+| `notify_access_request()` / `notify_disposal()` | triggers | write notifications; archive them once handled |
+| `notify_roles()` / `notify_user()` / `archive_notifications()` | helpers (triggers only) | not callable from the app |
 
 Helpers and RPCs are `SECURITY DEFINER` with `set search_path = ''`, and always check
 `auth.uid()` themselves. `SECURITY DEFINER` on the helpers is needed so a policy on

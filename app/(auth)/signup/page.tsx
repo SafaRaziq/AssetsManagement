@@ -1,7 +1,5 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { SignUpForm } from "@/components/auth/signup-form";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { getCurrentUser, safeNextPath } from "@/lib/auth";
 import { getCompanyInfo } from "@/lib/org";
@@ -9,11 +7,11 @@ import { getCompanyInfo } from "@/lib/org";
 export const metadata = { title: "Sign up" };
 
 /**
- * Creating an account is only possible in two cases:
+ * Three kinds of sign-up (the Server Action signUp() handles each one):
  * 1. The company is not set up yet: this first user sets it up and becomes Administrator.
  * 2. They came from an invitation link (next=/invite/...): they accept it and get its role.
- * Everyone else is added by an Administrator (Users & members → Add user / invite).
- * The Server Action checks this again, so changing the URL does not help.
+ * 3. Anyone else: the account waits until an Administrator approves it and chooses a role.
+ * There is never a confirmation e-mail.
  */
 export default async function SignUpPage({ searchParams }: PageProps<"/signup">) {
   const { next, email } = await searchParams;
@@ -21,26 +19,11 @@ export default async function SignUpPage({ searchParams }: PageProps<"/signup">)
   const company = await getCompanyInfo();
   const fromInvite = typeof next === "string" && next.startsWith("/invite/");
 
-  if (company.isSetUp && !fromInvite) {
-    return (
-      <Card>
-        <CardHeader>
-          <CardTitle>Ask your administrator</CardTitle>
-          <CardDescription>
-            Accounts for {company.name} are created by an administrator. Ask them to add you, or to send you an
-            invitation link.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Button asChild className="w-full"><Link href="/login">Back to log in</Link></Button>
-        </CardContent>
-      </Card>
-    );
-  }
-
   const text = !company.isSetUp
     ? { title: "Create the administrator account", description: "First time here: create your account, then set up your company." }
-    : { title: "Create your account", description: `Then accept your invitation to ${company.name}.` };
+    : fromInvite
+      ? { title: "Create your account", description: `Then accept your invitation to ${company.name}.` }
+      : { title: "Request an account", description: `An administrator of ${company.name} approves new accounts. You can use the system as soon as they do.` };
 
   return (
     <Card>
@@ -52,6 +35,7 @@ export default async function SignUpPage({ searchParams }: PageProps<"/signup">)
         <SignUpForm
           next={typeof next === "string" ? next : undefined}
           email={typeof email === "string" ? email : undefined}
+          submitLabel={company.isSetUp && !fromInvite ? "Request account" : "Create account"}
         />
       </CardContent>
     </Card>

@@ -44,3 +44,19 @@ export function formatDateTime(timestamp: string | null | undefined): string {
 export function isExpired(date: string | null): boolean {
   return Boolean(date) && new Date(`${date}T23:59:59`) < new Date();
 }
+
+/**
+ * "just now", "5 min ago", "3 h ago", "yesterday", "4 days ago", else the date.
+ * Call it on the SERVER (the browser's clock could give a different text).
+ */
+export function formatTimeAgo(timestamp: string): string {
+  const minutes = Math.floor((Date.now() - new Date(timestamp).getTime()) / 60_000);
+  if (minutes < 1) return "just now";
+  if (minutes < 60) return `${minutes} min ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours} h ago`;
+  const days = Math.floor(hours / 24);
+  if (days === 1) return "yesterday";
+  if (days < 7) return `${days} days ago`;
+  return formatDate(timestamp);
+}

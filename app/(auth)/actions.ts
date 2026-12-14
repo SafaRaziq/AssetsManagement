@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { safeNextPath } from "@/lib/auth";
 import { formValues, zodErrorState, type FormState } from "@/lib/form";
 import { getCompanyInfo } from "@/lib/org";
-import { siteUrl } from "@/lib/site";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { loginSchema, signUpSchema } from "@/lib/validations/auth";
 
 /**
@@ -25,14 +25,10 @@ function isConnectionError(error: { status?: number; message: string }) {
 }
 
 /**
- * Supabase's sign-up errors in plain words. Unknown errors keep Supabase's own text.
+ * Supabase's account errors in plain words. Unknown errors keep Supabase's own text.
  * Codes: https://supabase.com/docs/guides/auth/debugging/error-codes
  */
 const SIGN_UP_ERRORS: Record<string, string> = {
-  // Supabase's built-in e-mail service only sends a few e-mails per hour. The real fix
-  // is your own e-mail service (Supabase dashboard → Authentication → Emails → SMTP).
-  over_email_send_rate_limit:
-    "Too many sign-ups right now, so we can't send the confirmation e-mail. Please try again in an hour, or ask an administrator to add you.",
   over_request_rate_limit: "Too many attempts. Please wait a few minutes and try again.",
   user_already_exists: "An account with this e-mail already exists. Log in instead.",
   email_exists: "An account with this e-mail already exists. Log in instead.",
@@ -69,51 +65,61 @@ export async function login(_prev: FormState, formData: FormData): Promise<FormS
   redirect(safeNextPath(values.next));
 }
 
+/**
+ * Create an account. NO e-mail step: the account is created already confirmed
+ * (with the secret-key client, because the normal sign-up would send a
+ * confirmation e-mail) and the person is logged in straight away. Then:
+ * 1. Company not set up yet → this first user goes to /setup and becomes Administrator.
+ * 2. Came from an invitation link (next=/invite/...) → they accept it and get its role.
+ * 3. Otherwise → an access request is made; they wait on /setup ("Waiting for
+ *    approval") until an Administrator approves them and chooses their role.
+ */
 export async function signUp(_prev: FormState, formData: FormData): Promise<FormState> {
   const values = formValues(formData);
+  const safeValues = { fullName: values.fullName, email: values.email }; // never echo the password
   const parsed = signUpSchema.safeParse(values);
-  if (!parsed.success) return zodErrorState(parsed.error, values);
+  if (!parsed.success) return zodErrorState(parsed.error, safeValues);
 
   const next = safeNextPath(values.next);
   const supabase = await createClient();
-
-  // Only an Administrator brings people in. Once the company exists, an account
-  // can only be created from a valid invitation link for THIS e-mail address.
-  // (Before that, the very first user signs up and sets up the company.)
   const company = await getCompanyInfo();
-  if (company.isSetUp) {
-    const token = next.startsWith("/invite/") ? next.slice("/invite/".length) : "";
-    const { data: invites } = token ? await supabase.rpc("get_invitation", { p_token: token }) : { data: null };
+  const inviteToken = next.startsWith("/invite/") ? next.slice("/invite/".length) : "";
+
+  // An invitation link only works for the e-mail address it was made for.
+  if (company.isSetUp && inviteToken) {
+    const { data: invites } = await supabase.rpc("get_invitation", { p_token: inviteToken });
     const invite = invites?.[0];
     if (!invite || invite.status !== "pending" || invite.email !== parsed.data.email.toLowerCase()) {
-      return {
-        error: "Accounts are created by your administrator. Ask them to add you or to send you an invitation link.",
-        values: { fullName: values.fullName, email: values.email },
-      };
+      return { error: "This invitation link is not valid for this e-mail address.", values: safeValues };
     }
   }
 
-  const { data, error } = await supabase.auth.signUp({
+  // 1. Create the login account, already confirmed (so no e-mail is sent).
+  //    The secret-key client is only used for this one account step.
+  const admin = createAdminClient();
+  const { error: createError } = await admin.auth.admin.createUser({
     email: parsed.data.email,
     password: parsed.data.password,
-    options: {
-      // Saved in auth.users.raw_user_meta_data; our trigger copies it to profiles.
-      data: { full_name: parsed.data.fullName },
-      // Where the confirmation e-mail link sends the user.
-      emailRedirectTo: siteUrl(`/auth/confirm?next=${encodeURIComponent(next)}`),
-    },
+    email_confirm: true,
+    user_metadata: { full_name: parsed.data.fullName }, // our trigger copies it to profiles
   });
-
-  if (error) {
-    const message = isConnectionError(error) ? CONNECTION_ERROR : signUpErrorText(error.code, error.message);
-    return { error: message, values: { fullName: values.fullName, email: values.email } };
+  if (createError) {
+    const message = isConnectionError(createError) ? CONNECTION_ERROR : signUpErrorText(createError.code, createError.message);
+    return { error: message, values: safeValues };
   }
 
-  // If e-mail confirmation is ON (recommended in production) there is no session yet.
-  if (!data.session) {
-    return {
-      success: `We sent a confirmation link to ${parsed.data.email}. Open it to activate your account.`,
-    };
+  // 2. Log them in with the normal client (sets the session cookie).
+  const { error: loginError } = await supabase.auth.signInWithPassword({
+    email: parsed.data.email,
+    password: parsed.data.password,
+  });
+  if (loginError) return { success: "Your account was created. Please log in." };
+
+  // 3. Self sign-up: ask the Administrators for access (this also notifies them).
+  if (company.isSetUp && !inviteToken) {
+    await supabase.rpc("request_access");
+    revalidatePath("/", "layout");
+    redirect("/setup"); // shows "Waiting for approval"
   }
 
   revalidatePath("/", "layout");

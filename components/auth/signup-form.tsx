@@ -9,7 +9,12 @@ import { SubmitButton } from "@/components/forms/submit-button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
-export function SignUpForm({ next, email }: { next?: string; email?: string }) {
+/** submitLabel: "Create account", or "Request account" when an Administrator must approve it. */
+export function SignUpForm({ next, email, submitLabel = "Create account" }: {
+  next?: string;
+  email?: string;
+  submitLabel?: string;
+}) {
   const [state, formAction] = useActionState(signUp, undefined);
 
   if (state?.success) return <FormMessage state={state} />;
@@ -35,7 +40,7 @@ export function SignUpForm({ next, email }: { next?: string; email?: string }) {
         <PasswordInput id="password" name="password" autoComplete="new-password" required minLength={8} />
         <FieldError state={state} name="password" />
       </div>
-      <SubmitButton className="w-full" pendingText="Creating account…">Create account</SubmitButton>
+      <SubmitButton className="w-full" pendingText="Creating account…">{submitLabel}</SubmitButton>
       <p className="text-center text-sm text-muted-foreground">
         Already have an account?{" "}
         <Link href={next ? `/login?next=${encodeURIComponent(next)}` : "/login"} className="underline">
