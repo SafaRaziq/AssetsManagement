@@ -1,14 +1,21 @@
+import { Clock } from "lucide-react";
 import { ChangePasswordForm, ProfileForm } from "@/components/profile/profile-forms";
+import { RegisterEmployeeForm, RoleRequestForm } from "@/components/profile/self-service-forms";
+import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireUser } from "@/lib/auth";
+import { formatDate } from "@/lib/format";
+import { buildLocationTree } from "@/lib/locations";
 import { requireOrg } from "@/lib/org";
+import { ROLES, ROLE_DESCRIPTIONS, ROLE_LABELS } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata = { title: "My profile" };
 
 /**
- * Settings page every user has: change your own name and password, and see the
- * staff record (employee) linked to your login in this organization, if any.
+ * Settings page every user has: change your own name and password, see the
+ * staff record (employee) linked to your login, or register one yourself if
+ * there is none, and ask an Administrator for a different role.
  */
 export default async function ProfilePage() {
   const user = await requireUser();
@@ -18,13 +25,42 @@ export default async function ProfilePage() {
 
   // RLS lets everyone read their OWN employee record. Only an admin or ICT
   // Officer can change it (Master data → Employees).
-  const { organization } = await requireOrg();
-  const { data: employee } = await supabase
-    .from("employees")
-    .select("full_name, staff_no, email, phone, job_title, department:departments(name), location:locations(name)")
-    .eq("organization_id", organization.id)
-    .eq("user_id", user.id)
-    .maybeSingle();
+  const { organization, role } = await requireOrg();
+  const [{ data: employee }, { data: lastRequest }] = await Promise.all([
+    supabase
+      .from("employees")
+      .select("full_name, staff_no, email, phone, job_title, department:departments(name), location:locations(name)")
+      .eq("organization_id", organization.id)
+      .eq("user_id", user.id)
+      .maybeSingle(),
+    // My latest role request (waiting, or the last answer).
+    supabase
+      .from("role_requests")
+      .select("requested_role, status, created_at, decided_at, decision_note")
+      .eq("organization_id", organization.id)
+      .eq("user_id", user.id)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+  ]);
+
+  // No staff record yet: load the choices for "Register me as staff".
+  let choices: { departments: { value: string; label: string }[]; locations: { value: string; label: string }[] } | null = null;
+  if (!employee) {
+    const [{ data: departments }, { data: locations }] = await Promise.all([
+      supabase.from("departments").select("id, name").eq("organization_id", organization.id).eq("is_active", true).order("name"),
+      supabase.from("locations").select("id, parent_id, name, address, is_active").eq("organization_id", organization.id),
+    ]);
+    choices = {
+      departments: (departments ?? []).map((d) => ({ value: d.id, label: d.name })),
+      locations: buildLocationTree(locations ?? []).filter((l) => l.is_active).map((l) => ({ value: l.id, label: l.path })),
+    };
+  }
+
+  // Administrators change roles themselves; everyone else may ask for any other role except Owner.
+  const isAdministrator = role === "owner" || role === "admin";
+  const waiting = lastRequest?.status === "pending";
+  const askable = ROLES.filter((r) => r !== "owner" && r !== role);
 
   return (
     <div className="grid max-w-3xl gap-6">
@@ -66,7 +102,53 @@ export default async function ProfilePage() {
               ))}
             </dl>
           ) : (
-            <p className="text-sm text-muted-foreground">Your login is not linked to a staff record in this organization.</p>
+            choices && (
+              <div className="grid gap-4">
+                <p className="text-sm text-muted-foreground">
+                  You have no staff record yet. Fill this in once: you then appear in the staff list and assets can
+                  be assigned to you. The ICT Officer adds your staff number.
+                </p>
+                <RegisterEmployeeForm fullName={profile?.full_name ?? ""} {...choices} />
+              </div>
+            )
+          )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>My role</CardTitle>
+          <CardDescription>What you can do in the system.</CardDescription>
+        </CardHeader>
+        <CardContent className="grid gap-4">
+          <div>
+            <Badge variant="secondary">{ROLE_LABELS[role]}</Badge>
+            <p className="mt-2 text-sm text-muted-foreground">{ROLE_DESCRIPTIONS[role]}</p>
+          </div>
+
+          {/* The last answer to a request (approved / declined), if there was one. */}
+          {lastRequest && !waiting && (
+            <p className="text-sm text-muted-foreground">
+              Your request for {ROLE_LABELS[lastRequest.requested_role]} was{" "}
+              <span className="font-medium text-foreground">{lastRequest.status === "approved" ? "approved" : "declined"}</span>
+              {lastRequest.decided_at && <> on {formatDate(lastRequest.decided_at)}</>}.
+              {lastRequest.decision_note && <> Note: {lastRequest.decision_note}</>}
+            </p>
+          )}
+
+          {isAdministrator ? (
+            <p className="text-sm text-muted-foreground">Administrators change roles on Users &amp; members.</p>
+          ) : waiting ? (
+            <p className="flex items-center gap-2 rounded-md bg-amber-500/10 px-3 py-2 text-sm text-amber-800 dark:text-amber-300">
+              <Clock className="size-4 shrink-0" />
+              You asked to become {ROLE_LABELS[lastRequest.requested_role]} on {formatDate(lastRequest.created_at)}.
+              Waiting for an Administrator.
+            </p>
+          ) : (
+            <div className="grid gap-2 border-t pt-4">
+              <h3 className="text-sm font-medium">Request a different role</h3>
+              <RoleRequestForm roles={askable} />
+            </div>
           )}
         </CardContent>
       </Card>

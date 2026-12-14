@@ -1,3 +1,4 @@
+import { notFound } from "next/navigation";
 import { updateOrganization } from "@/app/(app)/settings/organization/actions";
 import { BrandColorForm } from "@/components/organization/brand-color-form";
 import { OrganizationForm } from "@/components/organization/organization-form";
@@ -9,6 +10,8 @@ export const metadata = { title: "Company settings" };
 
 export default async function OrganizationSettingsPage() {
   const { organization, role } = await requireOrg();
+  // Only Administrators (can edit) and ICT Officers (read-only) may open this page.
+  if (!can(role, "viewCompanySettings")) notFound();
   const editable = can(role, "manageOrganization");
 
   return (

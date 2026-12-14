@@ -16,6 +16,7 @@ erDiagram
     ORGANIZATIONS ||--o{ INVITATIONS : "sends"
     PROFILES ||--o{ INVITATIONS : "invited by"
     PROFILES ||--o| ACCESS_REQUESTS : "signs up"
+    ORGANIZATION_MEMBERS ||--o{ ROLE_REQUESTS : "asks for a role"
     ORGANIZATION_MEMBERS ||--o{ NOTIFICATIONS : "receives"
 
     ORGANIZATIONS ||--o{ DEPARTMENTS : "defines"
@@ -94,6 +95,15 @@ erDiagram
         text email
         access_request_status status
         org_role approved_role
+        uuid decided_by FK
+    }
+    ROLE_REQUESTS {
+        uuid id PK
+        uuid organization_id FK
+        uuid user_id FK
+        org_role role_before
+        org_role requested_role
+        access_request_status status
         uuid decided_by FK
     }
     NOTIFICATIONS {

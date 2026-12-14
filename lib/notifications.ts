@@ -1,4 +1,6 @@
-import { CircleCheck, CircleX, Recycle, UserPlus, type LucideIcon } from "lucide-react";
+import {
+  CircleCheck, CircleX, IdCard, Mail, Recycle, ShieldCheck, ShieldQuestion, UserPlus, type LucideIcon,
+} from "lucide-react";
 import { formatTimeAgo } from "@/lib/format";
 import type { Database } from "@/lib/supabase/database.types";
 import type { createClient } from "@/lib/supabase/server";
@@ -11,7 +13,10 @@ import type { createClient } from "@/lib/supabase/server";
  *   - a disposal request waits           → every Administrator (not the requester)
  *   - a disposal request was approved    → the requester + ICT Officers
  *   - a disposal request was rejected    → the requester
- * and archives the "please act" ones by itself once they have been handled.
+ *   - an Administrator sent a message    → the chosen people (send_message)
+ *   - someone asks for another role      → every Administrator; decided → the person who asked
+ *   - someone registered their own staff record → Administrators + ICT Officers
+ * (2026-12-15 migration for the last three) and archives the "please act" ones by itself once they have been handled.
  * The app only READS them and lets each user mark read / archive / delete their own.
  */
 
@@ -33,6 +38,10 @@ export const NOTIFICATION_STYLE: Record<NotificationKind, { icon: LucideIcon; cl
   disposal_pending:  { icon: Recycle,     className: "bg-amber-500/15 text-amber-600 dark:text-amber-400" },
   disposal_approved: { icon: CircleCheck, className: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400" },
   disposal_rejected: { icon: CircleX,     className: "bg-destructive/15 text-destructive" },
+  message:           { icon: Mail,        className: "bg-sky-500/15 text-sky-600 dark:text-sky-400" },
+  role_request:      { icon: ShieldQuestion, className: "bg-violet-500/15 text-violet-600 dark:text-violet-400" },
+  role_request_decided: { icon: ShieldCheck, className: "bg-violet-500/15 text-violet-600 dark:text-violet-400" },
+  employee_registered: { icon: IdCard,    className: "bg-teal-500/15 text-teal-600 dark:text-teal-400" },
 };
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;

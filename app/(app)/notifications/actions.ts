@@ -3,7 +3,13 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireUser, safeNextPath } from "@/lib/auth";
+import { friendlyDbError } from "@/lib/db-errors";
+import { formValues, zodErrorState, type FormState } from "@/lib/form";
+import { requireOrg } from "@/lib/org";
+import { can } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
+import type { OrgRole } from "@/lib/types";
+import { messageSchema } from "@/lib/validations/notifications";
 
 /**
  * What a user can do with THEIR OWN notifications. RLS only lets them touch
@@ -69,4 +75,35 @@ export async function deleteArchived() {
   const supabase = await createClient();
   await supabase.from("notifications").delete().eq("user_id", user.id).not("archived_at", "is", null);
   refresh();
+}
+
+/**
+ * Administrators: send a message. It arrives as a notification ("message") for
+ * one person, everyone with one role, or everyone. The database function
+ * send_message() checks the role again and writes the notifications.
+ *
+ * The "to" field is one value: "all", "role:<role>" or "user:<user id>".
+ */
+export async function sendMessage(_prev: FormState, formData: FormData): Promise<FormState> {
+  const values = formValues(formData);
+  const { role } = await requireOrg();
+  if (!can(role, "sendMessages")) return { error: "Only Administrators can send messages.", values };
+
+  const parsed = messageSchema.safeParse(values);
+  if (!parsed.success) return zodErrorState(parsed.error, values);
+  const { to, title, body } = parsed.data;
+
+  const supabase = await createClient();
+  const { data: count, error } = await supabase.rpc("send_message", {
+    p_title: title,
+    p_body: body,
+    // NULL = "not limited to one person / one role". Cast: the generator types these as non-null.
+    p_to_user: (to.startsWith("user:") ? to.slice(5) : null) as string,
+    p_to_role: (to.startsWith("role:") ? to.slice(5) : null) as OrgRole,
+  });
+  if (error) return { error: friendlyDbError(error), values };
+
+  refresh();
+  // Keep "to" so the next message can go to the same people; clear the text.
+  return { success: `Message sent to ${count} ${count === 1 ? "person" : "people"}.`, values: { to } };
 }

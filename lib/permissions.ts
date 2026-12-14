@@ -34,6 +34,10 @@ export const ROLE_DESCRIPTIONS: Record<OrgRole, string> = {
 
 const PERMISSIONS = {
   manageOrganization: ["owner", "admin"],
+  /** Open Company settings (ICT Officers see it read-only; other roles not at all). */
+  viewCompanySettings: ["owner", "admin", "asset_manager"],
+  /** Write messages that arrive as notifications. */
+  sendMessages: ["owner", "admin"],
   manageMembers: ["owner", "admin"],
   manageMasterData: ["owner", "admin", "asset_manager"],
   manageAssets: ["owner", "admin", "asset_manager"],

@@ -298,3 +298,27 @@ export async function editMember(_prev: FormState, formData: FormData): Promise<
     values: safeValues,
   };
 }
+
+/**
+ * Approve or decline a member's request for another role ("Role change requests"
+ * card). decide_role_request() in the database checks that the caller is an
+ * Owner/Admin, changes the role and tells the member (notification).
+ */
+export async function decideRoleRequest(
+  requestId: string,
+  approve: boolean,
+  note?: string,
+): Promise<{ error?: string }> {
+  const { role: myRole } = await requireOrg();
+  if (!can(myRole, "manageMembers")) return { error: "Only Administrators can decide role requests." };
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("decide_role_request", {
+    p_request_id: requestId,
+    p_approve: approve,
+    p_note: (note?.trim() || null) as string, // NULL = no note (generator types it as non-null)
+  });
+  if (error) return { error: error.message };
+  revalidatePath("/", "layout");
+  return {};
+}

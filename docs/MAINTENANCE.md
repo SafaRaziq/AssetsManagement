@@ -89,6 +89,11 @@ friendly UI. The real rules are the RLS policies in `supabase/migrations/`, test
 | A sidebar link | `components/app/app-shell.tsx` (`navItems`, `assetItems`, ...). Relocate is deliberately NOT in the sidebar (Relocate buttons on section/list/detail pages) |
 | A new kind of notification | 1. migration: `alter type notification_kind add value ...` + a trigger that calls `notify_roles()` / `notify_user()`; 2. icon + colour in `NOTIFICATION_STYLE` (`lib/notifications.ts`) |
 | Notification bell / page | `components/notifications/`, `app/(app)/notifications/` (page + actions), loaded in `app/(app)/layout.tsx` |
+| Send message (Administrators) | `components/notifications/send-message-form.tsx`, `sendMessage` in `app/(app)/notifications/actions.ts`, RPC `send_message()` |
+| Role change requests | My profile form `components/profile/self-service-forms.tsx`; approve/decline `components/members/role-request-actions.tsx`; RPCs `request_role()` / `decide_role_request()` |
+| Register my staff record | My profile (`RegisterEmployeeForm`), RPC `register_my_employee()` |
+| Brand logos | `lib/brands.ts` (bucket, size/type), `saveBrand` in `app/(app)/master-data/actions.ts`, slot in `app/(app)/master-data/brands/page.tsx` |
+| Who sees Company settings | `viewCompanySettings` in `lib/permissions.ts` (Owner, Admin, ICT Officer read-only) |
 | A master data page link | `components/app/master-data-menu.tsx` (`MASTER_DATA_PAGES`): the "Master data" drop-down in the top bar |
 | Profile menu (top right: My profile, Settings, Log out + "Log out?" pop-up) | `components/app/user-menu.tsx` |
 | The "choose an asset" box (category + type to search) | `components/assets/asset-picker.tsx`, data from `lib/asset-picker.ts` |

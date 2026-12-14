@@ -1,11 +1,16 @@
 import Link from "next/link";
-import { BellOff } from "lucide-react";
+import { BellOff, Send } from "lucide-react";
 import { openNotification } from "@/app/(app)/notifications/actions";
 import { NotificationActions, NotificationBulkAction } from "@/components/notifications/notification-actions";
+import { ButtonDialog } from "@/components/app/button-dialog";
 import { NotificationIcon } from "@/components/notifications/notification-icon";
+import { SendMessageForm } from "@/components/notifications/send-message-form";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { requireUser } from "@/lib/auth";
 import { countUnread, loadNotifications } from "@/lib/notifications";
+import { requireOrg } from "@/lib/org";
+import { ROLE_LABELS, can } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
 
@@ -15,17 +20,38 @@ export const metadata = { title: "Notifications" };
  * All notifications of the logged-in user, in two tabs:
  * Inbox (?view=inbox, default) and Archived (?view=archived).
  * Each one can be opened, archived / moved back, or deleted.
+ * Administrators also get "Send message" (to everyone, a role or one person).
  */
 export default async function NotificationsPage({ searchParams }: PageProps<"/notifications">) {
   const user = await requireUser();
   const { view: viewParam } = await searchParams;
   const view = viewParam === "archived" ? "archived" : "inbox";
 
+  const { organization, role } = await requireOrg();
+  const canSend = can(role, "sendMessages");
+
   const supabase = await createClient();
-  const [items, unread] = await Promise.all([
+  // Administrators: the active members they can write to (themselves left out).
+  const membersQuery = canSend
+    ? supabase
+        .from("organization_members")
+        .select("user_id, role, profile:profiles!organization_members_user_id_fkey(full_name, email)")
+        .eq("organization_id", organization.id)
+        .eq("status", "active")
+        .neq("user_id", user.id)
+    : null;
+  const [items, unread, membersResult] = await Promise.all([
     loadNotifications(supabase, user.id, { archived: view === "archived" }),
     countUnread(supabase, user.id),
+    membersQuery,
   ]);
+  const members = (membersResult?.data ?? [])
+    .map((m) => ({
+      userId: m.user_id,
+      name: m.profile?.full_name || m.profile?.email || "Unknown",
+      roleLabel: ROLE_LABELS[m.role],
+    }))
+    .sort((a, b) => a.name.localeCompare(b.name));
 
   const tabs = [
     { view: "inbox", label: unread > 0 ? `Inbox (${unread} new)` : "Inbox" },
@@ -34,11 +60,22 @@ export default async function NotificationsPage({ searchParams }: PageProps<"/no
 
   return (
     <div className="grid max-w-3xl gap-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Notifications</h1>
-        <p className="text-muted-foreground">
-          Only important messages. Handled requests move to Archived by themselves.
-        </p>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-semibold">Notifications</h1>
+          <p className="text-muted-foreground">
+            Only important messages. Handled requests move to Archived by themselves.
+          </p>
+        </div>
+        {canSend && (
+          <ButtonDialog
+            trigger={<Button><Send /> Send message</Button>}
+            title="Send a message"
+            description="It arrives in their notifications (the bell at the top)."
+          >
+            <SendMessageForm members={members} />
+          </ButtonDialog>
+        )}
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -78,7 +115,7 @@ export default async function NotificationsPage({ searchParams }: PageProps<"/no
                         {n.title}
                         {n.unread && <span className="ml-2 inline-block size-2 rounded-full bg-primary align-middle" aria-label="Unread" />}
                       </p>
-                      <p className="text-sm text-muted-foreground">{n.body}</p>
+                      <p className="text-sm whitespace-pre-line text-muted-foreground">{n.body}</p>
                       <p className="mt-0.5 text-xs text-muted-foreground/80">{n.when}</p>
                     </button>
                   </form>

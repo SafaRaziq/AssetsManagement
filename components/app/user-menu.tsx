@@ -21,10 +21,12 @@ export function initials(name: string, email: string) {
 
 /**
  * The profile button in the top-right corner of every logged-in page.
- * Menu: My profile, Company settings, Log out. (They are not in the sidebar.)
+ * Menu: My profile, Company settings (Administrators + ICT Officers only), Log out.
  * "Log out" first asks "Are you sure?" in a pop-up, so nobody logs out by accident.
  */
-export function UserMenu({ name, email, roleLabel }: { name: string; email: string; roleLabel: string }) {
+export function UserMenu({ name, email, roleLabel, showCompanySettings }: {
+  name: string; email: string; roleLabel: string; showCompanySettings: boolean;
+}) {
   // Is the "Log out?" pop-up open?
   const [confirmLogout, setConfirmLogout] = useState(false);
 
@@ -49,9 +51,11 @@ export function UserMenu({ name, email, roleLabel }: { name: string; email: stri
           <DropdownMenuItem asChild>
             <Link href="/settings/profile"><UserCog /> My profile</Link>
           </DropdownMenuItem>
-          <DropdownMenuItem asChild>
-            <Link href="/settings/organization"><Settings /> Company settings</Link>
-          </DropdownMenuItem>
+          {showCompanySettings && (
+            <DropdownMenuItem asChild>
+              <Link href="/settings/organization"><Settings /> Company settings</Link>
+            </DropdownMenuItem>
+          )}
           <DropdownMenuSeparator />
           {/* Opens the pop-up below instead of logging out straight away. */}
           <DropdownMenuItem onSelect={() => setConfirmLogout(true)}>

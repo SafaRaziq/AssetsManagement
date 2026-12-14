@@ -206,4 +206,8 @@ Any asset type (IT, vehicles, furniture, office equipment, machinery…).
 - Deployed (2026-12-14): https://nexus-asset-management.vercel.app (Vercel project `nexus-asset-management`, Hobby,
   connected to GitHub: every push to main deploys). `vercel.json` regions = hnd1 (Tokyo, next to Supabase).
   Supabase Auth URL Configuration must point to that address (student sets it in the dashboard).
+- Self-service (2026-12-15): Admin "Send message" (notifications page, RPC `send_message`), role change requests
+  (`role_requests`; My profile → Users & members approve/decline), "Register me as staff" on My profile
+  (`register_my_employee`), brand logos (`brands.logo_path`, bucket `brand-logos`), Company settings only for
+  Owner/Admin/ICT Officer (`viewCompanySettings`). pgTAP 12_self_service (42): 332 total. 13 browser checks.
 - Next: Phase 9 (bulk import from Excel/CSV), Phase 10 (audit log).

@@ -1,12 +1,15 @@
 "use client";
 
-import { Pencil, Plus } from "lucide-react";
+import { ImageIcon, Pencil, Plus } from "lucide-react";
 import { saveBrand, saveModel } from "@/app/(app)/master-data/actions";
 import { FormDialog } from "@/components/master-data/form-dialog";
 import { FieldError } from "@/components/forms/form-message";
 import { CheckboxField, TextField } from "@/components/master-data/fields";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { SECTIONS, type AssetSection } from "@/lib/assets";
+import { LOGO_TYPES } from "@/lib/brands";
 
 type Row = { id: string; name: string; is_active: boolean };
 
@@ -14,8 +17,9 @@ type Row = { id: string; name: string; is_active: boolean };
  * "Add brand" (no `brand`) or "Edit" (with `brand`).
  * The section checkboxes decide where the brand is offered in the asset form:
  * Toyota only for Company vehicles, HP for IT assets AND Office equipment, etc.
+ * The optional logo (PNG/JPG/WebP, max 1 MB) is shown beside the brand name.
  */
-export function BrandDialog({ brand }: { brand?: Row & { sections: AssetSection[] } }) {
+export function BrandDialog({ brand }: { brand?: Row & { sections: AssetSection[]; logoUrl?: string } }) {
   return (
     <FormDialog
       title={brand ? "Edit brand" : "Add brand"}
@@ -30,6 +34,24 @@ export function BrandDialog({ brand }: { brand?: Row & { sections: AssetSection[
           <input type="hidden" name="id" value={brand?.id ?? ""} />
           <TextField name="name" label="Brand" state={state} required defaultValue={brand?.name}
             placeholder="e.g. Dell, HP, Toyota" />
+          <div className="grid gap-2">
+            <Label htmlFor="f-logo">Logo (optional)</Label>
+            <div className="flex items-center gap-3">
+              {/* The current logo, or an empty slot. */}
+              <span className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-lg border bg-white">
+                {brand?.logoUrl
+                  // eslint-disable-next-line @next/next/no-img-element -- signed Storage URL, not a static image
+                  ? <img src={brand.logoUrl} alt="" className="size-full object-contain p-1" />
+                  : <ImageIcon className="size-5 text-muted-foreground" />}
+              </span>
+              <Input id="f-logo" name="logo" type="file" accept={LOGO_TYPES.join(",")} />
+            </div>
+            <p className="text-xs text-muted-foreground">PNG, JPG or WebP, max 1 MB. A square logo looks best.</p>
+            <FieldError state={state} name="logo" />
+            {brand?.logoUrl && (
+              <CheckboxField name="removeLogo" label="Remove the logo" state={state} />
+            )}
+          </div>
           <fieldset className="grid gap-2">
             <legend className="mb-2 text-sm font-medium">Used in these sections</legend>
             {SECTIONS.map((sec) => {

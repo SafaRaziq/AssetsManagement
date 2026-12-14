@@ -116,6 +116,8 @@ export const brandSchema = z.object({
   sections: z.array(z.enum(["it", "vehicle", "machinery", "furniture", "office_equipment"]))
     .min(1, "Tick at least one section"),
   isActive: checkbox,
+  /** "Remove logo" ticked in the Edit dialog. */
+  removeLogo: checkbox,
 });
 
 export const modelSchema = z.object({

@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { BRAND_LOGOS_BUCKET, checkLogo } from "@/lib/brands";
 import { friendlyDbError } from "@/lib/db-errors";
 import { formValues, zodErrorState, type FormState } from "@/lib/form";
 import { requireOrg } from "@/lib/org";
@@ -212,28 +213,64 @@ export async function saveBrand(_prev: FormState, formData: FormData): Promise<F
   // Several checkboxes share the name "sections": getAll() returns every ticked one.
   const sections = formData.getAll("sections").map(String);
   // Echoed back as "it,vehicle" so the dialog can re-tick them after an error.
+  // (formValues() skips files, so the logo is never echoed.)
   const values = { ...formValues(formData), sections: sections.join(",") };
   if (!allowed) return { error: NO_PERMISSION, values };
   const parsed = brandSchema.safeParse({ ...values, sections });
-  if (!parsed.success) return zodErrorState(parsed.error, values);
 
-  const { id, name, isActive } = parsed.data;
+  // The optional logo (a file input called "logo"); an empty input sends a 0-byte file.
+  const logo = formData.get("logo");
+  const newLogo = logo instanceof File && logo.size > 0 ? logo : null;
+  const logoError = newLogo ? checkLogo(newLogo) : null;
+  if (!parsed.success || logoError) {
+    const state: FormState = parsed.success
+      ? { error: "Please fix the highlighted fields.", values }
+      : zodErrorState(parsed.error, values);
+    return { ...state, fieldErrors: { ...state?.fieldErrors, ...(logoError ? { logo: [logoError] } : {}) } };
+  }
+
+  const { id, name, isActive, removeLogo } = parsed.data;
   const row = { name, sections: parsed.data.sections, is_active: isActive };
   const supabase = await createClient();
   const { data, error } = id
-    ? await supabase.from("brands").update(row).eq("id", id).select("id")
-    : await supabase.from("brands").insert({ ...row, organization_id: organizationId }).select("id");
+    ? await supabase.from("brands").update(row).eq("id", id).select("id, logo_path")
+    : await supabase.from("brands").insert({ ...row, organization_id: organizationId }).select("id, logo_path");
 
   if (error) return { error: friendlyDbError(error, { unique: "This brand already exists." }), values };
   if (!data?.length) return { error: NO_PERMISSION, values };
 
+  // Logo: upload the new one (folder = company / brand), or remove it; then delete the old file.
+  const brandId = data[0].id;
+  const oldPath = data[0].logo_path;
+  let logoFailed = false;
+  if (newLogo) {
+    const ext = newLogo.type.split("/")[1].replace("jpeg", "jpg");
+    const path = `${organizationId}/${brandId}/logo-${Date.now()}.${ext}`;
+    const upload = await supabase.storage.from(BRAND_LOGOS_BUCKET).upload(path, newLogo, { contentType: newLogo.type });
+    logoFailed = Boolean(upload.error);
+    if (!logoFailed) await supabase.from("brands").update({ logo_path: path }).eq("id", brandId);
+  } else if (removeLogo && oldPath) {
+    await supabase.from("brands").update({ logo_path: null }).eq("id", brandId);
+  }
+  if (oldPath && ((newLogo && !logoFailed) || (!newLogo && removeLogo))) {
+    await supabase.storage.from(BRAND_LOGOS_BUCKET).remove([oldPath]);
+  }
+
   revalidatePath("/master-data/brands");
+  if (logoFailed) return { error: "The brand was saved, but the logo could not be uploaded. Try again.", values };
   return { success: id ? "Brand updated." : "Brand added." };
 }
 
 export async function deleteBrand(id: string): Promise<ActionResult> {
-  return deleteRow("brands", id, "/master-data/brands",
+  // Remember the logo first: after the delete the row (and its path) is gone.
+  const supabase = await createClient();
+  const { data: brand } = await supabase.from("brands").select("logo_path").eq("id", id).maybeSingle();
+  const result = await deleteRow("brands", id, "/master-data/brands",
     "Assets still use this brand or its models. Mark it inactive instead.");
+  if (!result.error && brand?.logo_path) {
+    await supabase.storage.from(BRAND_LOGOS_BUCKET).remove([brand.logo_path]);
+  }
+  return result;
 }
 
 export async function saveModel(_prev: FormState, formData: FormData): Promise<FormState> {

@@ -1,4 +1,4 @@
-import { Tags } from "lucide-react";
+import { ImageIcon, Tags } from "lucide-react";
 import { deleteBrand, deleteModel } from "@/app/(app)/master-data/actions";
 import { BrandDialog, ModelDialog } from "@/components/master-data/brand-dialogs";
 import { DeleteButton } from "@/components/master-data/delete-button";
@@ -6,6 +6,7 @@ import { FlipCard } from "@/components/master-data/flip-card";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { SECTIONS, SECTION_LABELS } from "@/lib/assets";
+import { BRAND_LOGOS_BUCKET } from "@/lib/brands";
 import { activeLabel, requireMasterDataAccess } from "@/lib/master-data";
 import { createClient } from "@/lib/supabase/server";
 
@@ -23,9 +24,17 @@ export default async function BrandsPage() {
   // "models(...)" loads each brand's models in the same request (a join).
   const { data: brands } = await supabase
     .from("brands")
-    .select("id, name, is_active, sections, models(id, name, is_active)")
+    .select("id, name, is_active, sections, logo_path, models(id, name, is_active)")
     .eq("organization_id", organization.id)
     .order("name");
+
+  // Logos are in a private bucket: ask for links that work for one hour (one request for all).
+  const logoPaths = (brands ?? []).map((b) => b.logo_path).filter((p): p is string => Boolean(p));
+  const logoUrl = new Map<string, string>();
+  if (logoPaths.length > 0) {
+    const { data: signed } = await supabase.storage.from(BRAND_LOGOS_BUCKET).createSignedUrls(logoPaths, 60 * 60);
+    for (const item of signed ?? []) if (item.path && item.signedUrl) logoUrl.set(item.path, item.signedUrl);
+  }
 
   type Brand = NonNullable<typeof brands>[number];
   // One group per section, in the usual section order; empty sections are skipped.
@@ -37,6 +46,7 @@ export default async function BrandsPage() {
 
   function brandCard(b: Brand) {
     const models = [...b.models].sort((x, y) => x.name.localeCompare(y.name));
+    const logo = b.logo_path ? logoUrl.get(b.logo_path) : undefined;
     return (
       <FlipCard
         key={b.id}
@@ -45,12 +55,20 @@ export default async function BrandsPage() {
         front={
           <div className="grid gap-3">
             <div className="flex items-start justify-between gap-2">
-              <h3 className="flex items-center gap-2 text-lg font-semibold">
+              <h3 className="flex items-center gap-3 text-lg font-semibold">
+                {/* Logo slot: the brand's logo, or an empty frame until one is added (Edit). */}
+                <span className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-lg border bg-white"
+                  title={logo ? `${b.name} logo` : "No logo yet: add one with Edit"}>
+                  {logo
+                    // eslint-disable-next-line @next/next/no-img-element -- signed Storage URL, not a static image
+                    ? <img src={logo} alt={`${b.name} logo`} className="size-full object-contain p-1" />
+                    : <ImageIcon className="size-4 text-muted-foreground/60" />}
+                </span>
                 {b.name}
                 {!b.is_active && <Badge variant="outline">{activeLabel(false)}</Badge>}
               </h3>
               <div className="flex items-start">
-                <BrandDialog brand={b} />
+                <BrandDialog brand={{ ...b, logoUrl: logo }} />
                 <DeleteButton action={deleteBrand.bind(null, b.id)}
                   confirmMessage={`Delete the brand "${b.name}" and its ${models.length} model(s)?`} />
               </div>

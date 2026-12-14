@@ -135,7 +135,7 @@ Clients may only SELECT (own request, or all for Owner/Admin); changes go throug
 |---|---|---|
 | id | uuid | **PK** |
 | organization_id, user_id | uuid | composite FK → organization_members (cascade: removed member → their notifications go) |
-| kind | notification_kind | `access_request`, `disposal_pending`, `disposal_approved`, `disposal_rejected` |
+| kind | notification_kind | `access_request`, `disposal_pending`, `disposal_approved`, `disposal_rejected`, `message`, `role_request`, `role_request_decided`, `employee_registered` |
 | title, body | text | the message |
 | link | text | page to open (e.g. `/disposals/<id>`) |
 | source_id | uuid | the access / disposal request it is about |
@@ -143,9 +143,25 @@ Clients may only SELECT (own request, or all for Owner/Admin); changes go throug
 | read_at | timestamptz | NULL = unread (counted on the bell) |
 | archived_at | timestamptz | NULL = in the inbox |
 
-Written ONLY by triggers (`notify_access_request`, `notify_disposal`). Users SELECT / DELETE their
+Written ONLY by database functions (triggers `notify_access_request`, `notify_disposal`, `notify_role_request`;
+RPCs `send_message`, `register_my_employee`). Users SELECT / DELETE their
 own rows and may UPDATE only `read_at` and `archived_at`. When a request is handled, its "please
 act" notifications are archived automatically.
+
+### 3.4d `role_requests` — a member asks for another role
+| Column | Type | Notes |
+|---|---|---|
+| id | uuid | **PK** |
+| organization_id, user_id | uuid | composite FK → organization_members (cascade) |
+| role_before | org_role | role when asking |
+| requested_role | org_role | never `owner`; must differ from `role_before` |
+| reason | text | optional, max 500 |
+| status | access_request_status | `pending` → `approved` / `rejected`; ONE pending per member (partial unique index) |
+| decided_by, decided_at, decision_note | | who decided, when, optional note shown to the member |
+| created_at | timestamptz | |
+
+Read-only for clients (own requests, or all for Owner/Admin); changed only by `request_role()` and
+`decide_role_request()`. Brands also got `logo_path` (private Storage bucket `brand-logos`, 1 MB, PNG/JPG/WebP).
 
 ### 3.5 `departments`
 | Column | Type | Notes |
@@ -399,6 +415,11 @@ buggy server action) can change data without being logged. Index
 | `decide_access_request(request, approve, role)` | RPC | Owner/Admin approves (creates membership) or rejects |
 | `notify_access_request()` / `notify_disposal()` | triggers | write notifications; archive them once handled |
 | `notify_roles()` / `notify_user()` / `archive_notifications()` | helpers (triggers only) | not callable from the app |
+| `send_message(title, body, to_user, to_role)` | RPC | Owner/Admin writes to one person, one role or everyone (notifications) |
+| `request_role(role, reason)` | RPC | a non-Administrator member asks for another role |
+| `decide_role_request(request, approve, note)` | RPC | Owner/Admin approves (role changes) or declines; member is notified |
+| `notify_role_request()` | trigger | role request → Administrators; decision → the member |
+| `register_my_employee(name, job, department, location, phone)` | RPC | a member without a staff record creates their own (linked to the login) |
 
 Helpers and RPCs are `SECURITY DEFINER` with `set search_path = ''`, and always check
 `auth.uid()` themselves. `SECURITY DEFINER` on the helpers is needed so a policy on

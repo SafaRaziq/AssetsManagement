@@ -200,14 +200,14 @@ isOneToOne: false
                   ]
                 },"brands": {
                   Row: {
-                    "created_at": string,"id": string,"is_active": boolean,"name": string,"organization_id": string,"sections": (Database["public"]['Enums']["asset_section"])[],"updated_at": string
+                    "created_at": string,"id": string,"is_active": boolean,"logo_path": string | null,"name": string,"organization_id": string,"sections": (Database["public"]['Enums']["asset_section"])[],"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"id"?: string,"is_active"?: boolean,"name": string,"organization_id": string,"sections"?: (Database["public"]['Enums']["asset_section"])[],"updated_at"?: string
+                    "created_at"?: string,"id"?: string,"is_active"?: boolean,"logo_path"?: string | null,"name": string,"organization_id": string,"sections"?: (Database["public"]['Enums']["asset_section"])[],"updated_at"?: string
                   }
                   Update: {
-                    "created_at"?: string,"id"?: string,"is_active"?: boolean,"name"?: string,"organization_id"?: string,"sections"?: (Database["public"]['Enums']["asset_section"])[],"updated_at"?: string
+                    "created_at"?: string,"id"?: string,"is_active"?: boolean,"logo_path"?: string | null,"name"?: string,"organization_id"?: string,"sections"?: (Database["public"]['Enums']["asset_section"])[],"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -566,6 +566,32 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"role_requests": {
+                  Row: {
+                    "created_at": string,"decided_at": string | null,"decided_by": string | null,"decision_note": string | null,"id": string,"organization_id": string,"reason": string,"requested_role": Database["public"]['Enums']["org_role"],"role_before": Database["public"]['Enums']["org_role"],"status": Database["public"]['Enums']["access_request_status"],"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"decision_note"?: string | null,"id"?: string,"organization_id": string,"reason"?: string,"requested_role": Database["public"]['Enums']["org_role"],"role_before": Database["public"]['Enums']["org_role"],"status"?: Database["public"]['Enums']["access_request_status"],"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"decision_note"?: string | null,"id"?: string,"organization_id"?: string,"reason"?: string,"requested_role"?: Database["public"]['Enums']["org_role"],"role_before"?: Database["public"]['Enums']["org_role"],"status"?: Database["public"]['Enums']["access_request_status"],"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "role_requests_decided_by_fkey"
+      columns: ["decided_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "role_requests_organization_id_user_id_fkey"
+      columns: ["organization_id","user_id"]
+isOneToOne: false
+      referencedRelation: "organization_members"
+      referencedColumns: ["organization_id","user_id"]
+    }
+                  ]
                 }
           }
           Views: {
@@ -589,6 +615,12 @@ isOneToOne: false
                            },
 "decide_access_request":
 { Args: { "p_approve": boolean,"p_request_id": string,"p_role"?: Database["public"]['Enums']["org_role"] }; Returns: undefined
+                           },
+"decide_role_request":
+{ Args: { "p_approve": boolean,"p_note"?: string,"p_request_id": string }; Returns: undefined
+                           },
+"display_name":
+{ Args: { "p_user": string }; Returns: string
                            },
 "get_company_info":
 { Args: Record<PropertyKey, never>; Returns: {
@@ -615,6 +647,9 @@ isOneToOne: false
 "notify_user":
 { Args: { "p_body": string,"p_kind": Database["public"]['Enums']["notification_kind"],"p_link": string,"p_org": string,"p_source": string,"p_title": string,"p_user": string }; Returns: undefined
                            },
+"register_my_employee":
+{ Args: { "p_department_id": string,"p_full_name": string,"p_job_title": string,"p_location_id": string,"p_phone"?: string }; Returns: string
+                           },
 "relocate_asset":
 { Args: { "p_asset_id": string,"p_moved_at"?: string,"p_reason"?: string,"p_to_employee_id": string,"p_to_location_id": string }; Returns: string
                            },
@@ -624,15 +659,24 @@ isOneToOne: false
 "request_disposal":
 { Args: { "p_asset_id": string,"p_estimated_value"?: number,"p_method": Database["public"]['Enums']["disposal_method"],"p_reason": string }; Returns: string
                            },
+"request_role":
+{ Args: { "p_reason"?: string,"p_role": Database["public"]['Enums']["org_role"] }; Returns: string
+                           },
 "review_disposal":
 { Args: { "p_approve": boolean,"p_notes"?: string,"p_request_id": string }; Returns: undefined
+                           },
+"role_label":
+{ Args: { "p_role": Database["public"]['Enums']["org_role"] }; Returns: string
+                           },
+"send_message":
+{ Args: { "p_body": string,"p_title": string,"p_to_role"?: Database["public"]['Enums']["org_role"],"p_to_user"?: string }; Returns: number
                            },
 "shares_org_with":
 { Args: { "other_user": string }; Returns: boolean
                            }
           }
           Enums: {
-            "access_request_status": "pending"|"approved"|"rejected","asset_section": "it"|"vehicle"|"machinery"|"furniture"|"office_equipment","asset_status": "available"|"in_use"|"under_maintenance"|"lost"|"disposed","custom_field_type": "text"|"number"|"date"|"boolean"|"select","disposal_method": "sold"|"donated"|"recycled"|"scrapped"|"written_off","disposal_status": "pending"|"approved"|"rejected"|"completed"|"cancelled","invitation_status": "pending"|"accepted"|"revoked"|"expired","maintenance_status": "scheduled"|"in_progress"|"completed"|"cancelled","maintenance_type": "scheduled"|"repair","member_status": "active"|"suspended","notification_kind": "access_request"|"disposal_pending"|"disposal_approved"|"disposal_rejected","org_role": "owner"|"admin"|"asset_manager"|"staff"|"viewer"|"auditor"
+            "access_request_status": "pending"|"approved"|"rejected","asset_section": "it"|"vehicle"|"machinery"|"furniture"|"office_equipment","asset_status": "available"|"in_use"|"under_maintenance"|"lost"|"disposed","custom_field_type": "text"|"number"|"date"|"boolean"|"select","disposal_method": "sold"|"donated"|"recycled"|"scrapped"|"written_off","disposal_status": "pending"|"approved"|"rejected"|"completed"|"cancelled","invitation_status": "pending"|"accepted"|"revoked"|"expired","maintenance_status": "scheduled"|"in_progress"|"completed"|"cancelled","maintenance_type": "scheduled"|"repair","member_status": "active"|"suspended","notification_kind": "access_request"|"disposal_pending"|"disposal_approved"|"disposal_rejected"|"message"|"role_request"|"role_request_decided"|"employee_registered","org_role": "owner"|"admin"|"asset_manager"|"staff"|"viewer"|"auditor"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -752,7 +796,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "access_request_status": ["pending", "approved", "rejected"],"asset_section": ["it", "vehicle", "machinery", "furniture", "office_equipment"],"asset_status": ["available", "in_use", "under_maintenance", "lost", "disposed"],"custom_field_type": ["text", "number", "date", "boolean", "select"],"disposal_method": ["sold", "donated", "recycled", "scrapped", "written_off"],"disposal_status": ["pending", "approved", "rejected", "completed", "cancelled"],"invitation_status": ["pending", "accepted", "revoked", "expired"],"maintenance_status": ["scheduled", "in_progress", "completed", "cancelled"],"maintenance_type": ["scheduled", "repair"],"member_status": ["active", "suspended"],"notification_kind": ["access_request", "disposal_pending", "disposal_approved", "disposal_rejected"],"org_role": ["owner", "admin", "asset_manager", "staff", "viewer", "auditor"]
+            "access_request_status": ["pending", "approved", "rejected"],"asset_section": ["it", "vehicle", "machinery", "furniture", "office_equipment"],"asset_status": ["available", "in_use", "under_maintenance", "lost", "disposed"],"custom_field_type": ["text", "number", "date", "boolean", "select"],"disposal_method": ["sold", "donated", "recycled", "scrapped", "written_off"],"disposal_status": ["pending", "approved", "rejected", "completed", "cancelled"],"invitation_status": ["pending", "accepted", "revoked", "expired"],"maintenance_status": ["scheduled", "in_progress", "completed", "cancelled"],"maintenance_type": ["scheduled", "repair"],"member_status": ["active", "suspended"],"notification_kind": ["access_request", "disposal_pending", "disposal_approved", "disposal_rejected", "message", "role_request", "role_request_decided", "employee_registered"],"org_role": ["owner", "admin", "asset_manager", "staff", "viewer", "auditor"]
           }
         }
 } as const

@@ -46,6 +46,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
       disposalsWaiting={disposalsWaiting ?? 0}
       notifications={{ latest: latestNotifications, unread: unreadNotifications }}
       canManageMasterData={can(role, "manageMasterData")}
+      canViewCompanySettings={can(role, "viewCompanySettings")}
       canViewAllAssets={can(role, "viewAllAssets")}
       organization={organization}
       brandColor={organization.brand_color}

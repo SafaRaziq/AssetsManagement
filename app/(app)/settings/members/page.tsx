@@ -3,6 +3,7 @@ import { Send, UserPlus } from "lucide-react";
 import { ButtonDialog } from "@/components/app/button-dialog";
 import { AccessRequestActions } from "@/components/members/access-request-actions";
 import { AddUserForm } from "@/components/members/add-user-form";
+import { RoleRequestActions } from "@/components/members/role-request-actions";
 import { InvitationActions } from "@/components/members/invitation-actions";
 import { InviteForm } from "@/components/members/invite-form";
 import { MemberActions } from "@/components/members/member-actions";
@@ -25,7 +26,7 @@ export default async function MembersPage() {
   if (!can(role, "manageMembers")) notFound();
 
   const supabase = await createClient();
-  const [{ data: members }, { data: invitations }, { data: requests }] = await Promise.all([
+  const [{ data: members }, { data: invitations }, { data: requests }, { data: roleRequests }] = await Promise.all([
     supabase
       .from("organization_members")
       .select("id, user_id, role, status, job_title, created_at, profile:profiles!organization_members_user_id_fkey(full_name, email)")
@@ -44,7 +45,16 @@ export default async function MembersPage() {
       .eq("organization_id", organization.id)
       .eq("status", "pending")
       .order("created_at"),
+    // Members who ask for another role (from My profile).
+    supabase
+      .from("role_requests")
+      .select("id, user_id, role_before, requested_role, reason, created_at")
+      .eq("organization_id", organization.id)
+      .eq("status", "pending")
+      .order("created_at"),
   ]);
+  // Names of the people asking: taken from the member list above.
+  const memberName = new Map((members ?? []).map((m) => [m.user_id, m.profile?.full_name || m.profile?.email || "Unknown"]));
 
   const roleOptions = assignableRoles(role);
   const now = new Date();
@@ -109,6 +119,49 @@ export default async function MembersPage() {
                     </TableCell>
                   </TableRow>
                 ))}
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
+      )}
+
+      {roleRequests && roleRequests.length > 0 && (
+        <Card className="border-primary/40">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              Role change requests <Badge>{roleRequests.length}</Badge>
+            </CardTitle>
+            <CardDescription>Members asking for a different role. Approving changes their role straight away.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Name</TableHead>
+                  <TableHead>Now</TableHead>
+                  <TableHead>Asks for</TableHead>
+                  <TableHead>Reason</TableHead>
+                  <TableHead className="text-right">Decision</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {roleRequests.map((r) => {
+                  const name = memberName.get(r.user_id) ?? "Unknown";
+                  return (
+                    <TableRow key={r.id}>
+                      <TableCell>
+                        <div className="font-medium">{name}</div>
+                        <div className="text-xs text-muted-foreground">{formatDate(r.created_at)}</div>
+                      </TableCell>
+                      <TableCell>{ROLE_LABELS[r.role_before]}</TableCell>
+                      <TableCell className="font-medium">{ROLE_LABELS[r.requested_role]}</TableCell>
+                      <TableCell className="max-w-64 text-sm whitespace-normal">{r.reason || "—"}</TableCell>
+                      <TableCell className="text-right">
+                        <RoleRequestActions requestId={r.id} name={name} roleLabel={ROLE_LABELS[r.requested_role]} />
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
               </TableBody>
             </Table>
           </CardContent>

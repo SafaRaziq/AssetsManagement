@@ -27,6 +27,8 @@ type Props = {
   defaultCollapsed: boolean;
   canManageMembers: boolean;
   canManageMasterData: boolean;
+  /** Company settings link in the profile menu (Administrators + ICT Officers). */
+  canViewCompanySettings: boolean;
   /** Managers, viewers and auditors see every asset; staff only their own ("My assets"). */
   canViewAllAssets: boolean;
   /** Disposal requests waiting for this user (to approve, or to complete). */
@@ -50,7 +52,7 @@ type Props = {
  *   you pick a page or tap outside it.
  */
 export function AppShell({
-  appName, defaultCollapsed, canManageMembers, canManageMasterData, canViewAllAssets, disposalsWaiting, notifications, organization, brandColor, user, children,
+  appName, defaultCollapsed, canManageMembers, canManageMasterData, canViewCompanySettings, canViewAllAssets, disposalsWaiting, notifications, organization, brandColor, user, children,
 }: Props) {
   const [collapsed, setCollapsed] = useState(defaultCollapsed);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -169,7 +171,7 @@ export function AppShell({
             {canManageMasterData && <MasterDataMenu />}
             <NotificationBell latest={notifications.latest} unread={notifications.unread} />
             <ThemeToggle />
-            <UserMenu name={user.name} email={user.email} roleLabel={user.roleLabel} />
+            <UserMenu name={user.name} email={user.email} roleLabel={user.roleLabel} showCompanySettings={canViewCompanySettings} />
           </div>
         </header>
         <main className="flex-1 p-4 md:p-6">{children}</main>
