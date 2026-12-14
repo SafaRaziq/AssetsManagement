@@ -139,6 +139,8 @@ The password is typed only in your terminal, never stored in the repository.
 - Supabase → Authentication → URL Configuration: Site URL = the address above, Redirect URLs = `<address>/**`.
 - Changing the address later? Update `NEXT_PUBLIC_SITE_URL` and Supabase, redeploy, and re-print QR labels.
 - Vercel accepts at most 4.5 MB per request, so asset photos are limited to 4 MB.
+- `vercel.json` runs the server code in Tokyo (`hnd1`), next to the Supabase database (ap-northeast-1).
+  Every page makes several database calls; from Vercel's default US region pages took 4–8 seconds.
 
 ## Documentation
 
