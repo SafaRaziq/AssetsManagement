@@ -203,4 +203,7 @@ Any asset type (IT, vehicles, furniture, office equipment, machinery…).
   Bell `components/notifications/notification-bell.tsx`, page /notifications (Inbox/Archived, archive/restore/delete).
   `asset_requests` (Staff requesting assets, proposed in DATABASE_DESIGN 3.14) is NOT built: ask first.
   pgTAP 09_access_requests (26) + 11_notifications (24): 290 total. 17 browser checks.
+- Deployed (2026-12-14): https://nexus-asset-management.vercel.app (Vercel project `nexus-asset-management`, Hobby,
+  connected to GitHub: every push to main deploys). `vercel.json` regions = hnd1 (Tokyo, next to Supabase).
+  Supabase Auth URL Configuration must point to that address (student sets it in the dashboard).
 - Next: Phase 9 (bulk import from Excel/CSV), Phase 10 (audit log).
