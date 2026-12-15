@@ -173,8 +173,8 @@ export default async function AssetDetailPage({ params, searchParams }: PageProp
         </Alert>
       )}
 
-      <div className="grid gap-6 md:grid-cols-[280px_1fr]">
-        <Card className="h-fit overflow-hidden py-0">
+      <div className="grid gap-6 lg:grid-cols-[280px_minmax(0,1fr)]">
+        <Card className="h-fit w-full max-w-xs overflow-hidden py-0 lg:max-w-none">
           {photoUrl ? (
             // eslint-disable-next-line @next/next/no-img-element -- signed URL that expires; no image optimizer needed
             <img src={photoUrl} alt={asset.name} className="aspect-square w-full object-cover" />
@@ -223,58 +223,60 @@ export default async function AssetDetailPage({ params, searchParams }: PageProp
               <CardContent><Facts rows={customRows.map((r) => [r.label, r.value])} /></CardContent>
             </Card>
           )}
-
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between gap-2">
-              <CardTitle>Maintenance</CardTitle>
-              {isManager && asset.status !== "disposed" && (
-                <Button size="sm" variant="outline" asChild>
-                  <Link href={`/maintenance/new?asset=${asset.id}`}><Wrench /> Add maintenance</Link>
-                </Button>
-              )}
-            </CardHeader>
-            <CardContent>
-              <MaintenanceTable records={maintenance ?? []} currency={organization.currency}
-                canEdit={isManager} canDelete={can(role, "deleteAssets")} />
-            </CardContent>
-          </Card>
-
-          {can(role, "viewAssetHistory") && (
-            <Card>
-              <CardHeader><CardTitle>Relocation history</CardTitle></CardHeader>
-              <CardContent>
-                <MovementHistory movements={movements ?? []} locationPath={pathOf} />
-              </CardContent>
-            </Card>
-          )}
-
-          {(disposals?.length ?? 0) > 0 && (
-            <Card>
-              <CardHeader><CardTitle>Disposal</CardTitle></CardHeader>
-              <CardContent>
-                <ul className="grid gap-2 text-sm">
-                  {disposals!.map((d) => (
-                    <li key={d.id} className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                      <Link href={`/disposals/${d.id}`} className="hover:underline">
-                        {formatDate(d.created_at)} · {DISPOSAL_METHOD_LABELS[d.method]}
-                      </Link>
-                      <DisposalStatusBadge status={d.status} />
-                      {d.disposed_on && <span className="text-muted-foreground">disposed on {formatDate(d.disposed_on)}</span>}
-                    </li>
-                  ))}
-                </ul>
-              </CardContent>
-            </Card>
-          )}
-
-          <p className="text-xs text-muted-foreground">
-            Created {formatDateTime(asset.created_at)}
-            {asset.creator?.full_name && ` by ${asset.creator.full_name}`} · Last changed{" "}
-            {formatDateTime(asset.updated_at)}
-            {asset.editor?.full_name && ` by ${asset.editor.full_name}`}
-          </p>
         </div>
       </div>
+
+      {/* History tables use the FULL width (in the narrow right column their
+          columns were squeezed and the text overlapped). */}
+      <Card>
+        <CardHeader className="flex flex-row items-center justify-between gap-2">
+          <CardTitle>Maintenance</CardTitle>
+          {isManager && asset.status !== "disposed" && (
+            <Button size="sm" variant="outline" asChild>
+              <Link href={`/maintenance/new?asset=${asset.id}`}><Wrench /> Add maintenance</Link>
+            </Button>
+          )}
+        </CardHeader>
+        <CardContent>
+          <MaintenanceTable records={maintenance ?? []} currency={organization.currency}
+            canEdit={isManager} canDelete={can(role, "deleteAssets")} />
+        </CardContent>
+      </Card>
+
+      {can(role, "viewAssetHistory") && (
+        <Card>
+          <CardHeader><CardTitle>Relocation history</CardTitle></CardHeader>
+          <CardContent>
+            <MovementHistory movements={movements ?? []} locationPath={pathOf} />
+          </CardContent>
+        </Card>
+      )}
+
+      {(disposals?.length ?? 0) > 0 && (
+        <Card>
+          <CardHeader><CardTitle>Disposal</CardTitle></CardHeader>
+          <CardContent>
+            <ul className="grid gap-2 text-sm">
+              {disposals!.map((d) => (
+                <li key={d.id} className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <Link href={`/disposals/${d.id}`} className="hover:underline">
+                    {formatDate(d.created_at)} · {DISPOSAL_METHOD_LABELS[d.method]}
+                  </Link>
+                  <DisposalStatusBadge status={d.status} />
+                  {d.disposed_on && <span className="text-muted-foreground">disposed on {formatDate(d.disposed_on)}</span>}
+                </li>
+              ))}
+            </ul>
+          </CardContent>
+        </Card>
+      )}
+
+      <p className="text-xs text-muted-foreground">
+        Created {formatDateTime(asset.created_at)}
+        {asset.creator?.full_name && ` by ${asset.creator.full_name}`} · Last changed{" "}
+        {formatDateTime(asset.updated_at)}
+        {asset.editor?.full_name && ` by ${asset.editor.full_name}`}
+      </p>
     </div>
   );
 }
@@ -282,11 +284,11 @@ export default async function AssetDetailPage({ params, searchParams }: PageProp
 /** A simple two-column list of "label: value"; empty values show as a dash. */
 function Facts({ rows }: { rows: [string, string | null | undefined][] }) {
   return (
-    <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-[160px_1fr]">
+    <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-[minmax(0,10rem)_minmax(0,1fr)]">
       {rows.map(([label, value]) => (
         <div key={label} className="contents">
           <dt className="text-sm text-muted-foreground">{label}</dt>
-          <dd className="text-sm whitespace-pre-wrap">{value || "—"}</dd>
+          <dd className="min-w-0 text-sm break-words whitespace-pre-wrap">{value || "—"}</dd>
         </div>
       ))}
     </dl>

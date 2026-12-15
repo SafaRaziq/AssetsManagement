@@ -70,7 +70,7 @@ function FromTo({ from, to }: { from: string; to: string }) {
   if (from === to) return <span className="text-sm">{to} <span className="text-muted-foreground">(no change)</span></span>;
   // Two labelled lines instead of an arrow: easier to read and prints cleanly.
   return (
-    <dl className="grid min-w-40 grid-cols-[auto_1fr] items-baseline gap-x-2 pr-4 text-sm whitespace-normal">
+    <dl className="grid min-w-44 grid-cols-[auto_1fr] items-baseline gap-x-2 pr-4 text-sm whitespace-normal">
       <dt className="text-[11px] font-medium uppercase text-muted-foreground">From</dt>
       <dd className="text-muted-foreground">{from}</dd>
       <dt className="text-[11px] font-medium uppercase text-muted-foreground">To</dt>

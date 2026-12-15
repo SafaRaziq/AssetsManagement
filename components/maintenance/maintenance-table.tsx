@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Fragment } from "react";
 import { Pencil } from "lucide-react";
 import { deleteMaintenance } from "@/app/(app)/maintenance/actions";
 import { DeleteButton } from "@/components/master-data/delete-button";
@@ -80,7 +81,7 @@ export function MaintenanceTable({ records, currency, showAsset = false, canEdit
                 ) : "—"}
               </TableCell>
             )}
-            <TableCell className="max-w-72 whitespace-normal">
+            <TableCell className="max-w-72 min-w-44 whitespace-normal">
               <span className="font-medium">{r.title}</span>
               <span className="block text-xs text-muted-foreground">
                 {[MAINTENANCE_TYPE_LABELS[r.type], r.vendor].filter(Boolean).join(" · ")}
@@ -123,10 +124,15 @@ function Dates({ row }: { row: MaintenanceRow }) {
     ["Finished", row.completed_on],
   ].filter(([, date]) => date);
   if (lines.length === 0) return <>—</>;
+  // Two columns (label | date) and w-max: the cell is never narrower than its dates,
+  // so they cannot run into the Cost column (the table scrolls sideways instead).
   return (
-    <span className="grid gap-0.5">
+    <span className="grid w-max grid-cols-[auto_auto] gap-x-2 gap-y-0.5">
       {lines.map(([label, date]) => (
-        <span key={label}><span className="text-muted-foreground">{label}</span> {formatDate(date)}</span>
+        <Fragment key={label}>
+          <span className="text-muted-foreground">{label}</span>
+          <span>{formatDate(date)}</span>
+        </Fragment>
       ))}
     </span>
   );
