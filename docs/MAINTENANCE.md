@@ -93,6 +93,7 @@ friendly UI. The real rules are the RLS policies in `supabase/migrations/`, test
 | Role change requests | My profile form `components/profile/self-service-forms.tsx`; approve/decline `components/members/role-request-actions.tsx`; RPCs `request_role()` / `decide_role_request()` |
 | Register my staff record | My profile (`RegisterEmployeeForm`), RPC `register_my_employee()` |
 | Brand logos | `lib/brands.ts` (bucket, size/type), `saveBrand` in `app/(app)/master-data/actions.ts`, slot in `app/(app)/master-data/brands/page.tsx` |
+| Employees search / staff no. picker | `components/master-data/employee-table.tsx` (live search), `components/master-data/staff-no-field.tsx` (scrollable list, next free number) |
 | Who sees Company settings | `viewCompanySettings` in `lib/permissions.ts` (Owner, Admin, ICT Officer read-only) |
 | A master data page link | `components/app/master-data-menu.tsx` (`MASTER_DATA_PAGES`): the "Master data" drop-down in the top bar |
 | Profile menu (top right: My profile, Settings, Log out + "Log out?" pop-up) | `components/app/user-menu.tsx` |

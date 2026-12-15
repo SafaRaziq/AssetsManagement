@@ -1,0 +1,111 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { AlertTriangle, Check, Sparkles } from "lucide-react";
+import { FieldError } from "@/components/forms/form-message";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import type { FormState } from "@/lib/form";
+
+/** A staff number already given to someone. */
+export type UsedStaffNo = { staffNo: string; name: string };
+
+/**
+ * Next free number after the highest one, keeping the same style:
+ * EMP-001 … EMP-030 → "EMP-031". Null when no number ends in digits.
+ */
+export function nextStaffNo(used: UsedStaffNo[]): string | null {
+  let best: { prefix: string; num: number; width: number } | null = null;
+  for (const { staffNo } of used) {
+    const match = /^(.*?)(\d+)$/.exec(staffNo.trim());
+    if (!match) continue;
+    const num = Number(match[2]);
+    if (!best || num > best.num) best = { prefix: match[1], num, width: match[2].length };
+  }
+  if (!best) return null;
+  return best.prefix + String(best.num + 1).padStart(best.width, "0");
+}
+
+/**
+ * "Staff no." in the employee form: a text box with a scrollable list under it.
+ * - Typing filters the list (search by number OR by name).
+ * - The first line suggests the next free number; click it to use it.
+ * - The other lines are numbers already in use (with the person), so you can
+ *   check a number before giving it. Picking a used one is not possible.
+ */
+export function StaffNoField({ state, defaultValue, used }: {
+  state: FormState;
+  defaultValue: string;
+  /** Numbers in use by OTHER employees (when editing, the person's own number is left out). */
+  used: UsedStaffNo[];
+}) {
+  const [value, setValue] = useState(state?.values?.staffNo ?? defaultValue);
+  const [open, setOpen] = useState(false);
+
+  const suggestion = useMemo(() => nextStaffNo(used), [used]);
+  const query = value.trim().toLowerCase();
+  const matches = used
+    .filter((u) => !query || u.staffNo.toLowerCase().includes(query) || u.name.toLowerCase().includes(query))
+    .sort((a, b) => a.staffNo.localeCompare(b.staffNo, undefined, { numeric: true }));
+  // The same number (ignoring upper/lower case) is already someone else's.
+  const taken = used.find((u) => u.staffNo.toLowerCase() === query);
+
+  return (
+    <div className="relative grid gap-2">
+      <Label htmlFor="f-staffNo">Staff no. (optional)</Label>
+      <Input
+        id="f-staffNo"
+        name="staffNo"
+        value={value}
+        autoComplete="off"
+        placeholder={suggestion ? `e.g. ${suggestion}` : "e.g. EMP-001"}
+        onChange={(e) => { setValue(e.target.value); setOpen(true); }}
+        onFocus={() => setOpen(true)}
+        // Delay so a click on the list still counts before it closes.
+        onBlur={() => setTimeout(() => setOpen(false), 150)}
+        onKeyDown={(e) => { if (e.key === "Escape") setOpen(false); }}
+        aria-invalid={Boolean(taken)}
+      />
+
+      {open && (
+        <div className="absolute top-full z-50 mt-1 w-full rounded-md border bg-popover text-sm shadow-md">
+          {suggestion && !used.some((u) => u.staffNo === suggestion) && (
+            <button type="button" onMouseDown={(e) => e.preventDefault()}
+              onClick={() => { setValue(suggestion); setOpen(false); }}
+              className="flex w-full items-center gap-2 border-b px-3 py-2 text-left hover:bg-accent">
+              <Sparkles className="size-4 shrink-0 text-primary" />
+              <span className="font-mono font-medium whitespace-nowrap">{suggestion}</span>
+              <span className="truncate text-muted-foreground">next free</span>
+            </button>
+          )}
+          {/* Scrolls inside the box: about 6 lines are visible at once. */}
+          <div className="max-h-52 overflow-y-auto py-1">
+            {matches.length === 0 ? (
+              <p className="flex items-center gap-2 px-3 py-2 text-muted-foreground">
+                <Check className="size-4 text-emerald-600" /> No one has this number yet.
+              </p>
+            ) : (
+              matches.map((u) => (
+                <div key={u.staffNo} className="flex items-center gap-3 px-3 py-1.5">
+                  <span className="shrink-0 font-mono whitespace-nowrap">{u.staffNo}</span>
+                  <span className="min-w-0 truncate text-xs text-muted-foreground" title={u.name}>{u.name}</span>
+                </div>
+              ))
+            )}
+          </div>
+          <p className="border-t px-3 py-1.5 text-xs text-muted-foreground">
+            {used.length} number{used.length === 1 ? "" : "s"} in use · type to search by number or name
+          </p>
+        </div>
+      )}
+
+      {taken ? (
+        <p className="flex items-center gap-1 text-sm text-destructive">
+          <AlertTriangle className="size-4" /> {taken.staffNo} already belongs to {taken.name}.
+        </p>
+      ) : (
+        <FieldError state={state} name="staffNo" />
+      )}
+    </div>
+  );
+}

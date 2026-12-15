@@ -1,11 +1,8 @@
-import { deleteEmployee } from "@/app/(app)/master-data/actions";
-import { DeleteButton } from "@/components/master-data/delete-button";
 import { EmployeeDialog } from "@/components/master-data/employee-dialog";
-import { Badge } from "@/components/ui/badge";
+import { EmployeeTable } from "@/components/master-data/employee-table";
 import { Card, CardContent } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { buildLocationTree } from "@/lib/locations";
-import { activeLabel, requireMasterDataAccess } from "@/lib/master-data";
+import { requireMasterDataAccess } from "@/lib/master-data";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata = { title: "Employees" };
@@ -14,6 +11,7 @@ export const metadata = { title: "Employees" };
  * Employees: the people who can hold assets. Most of them never log in, so
  * they are a separate list from "Users & members" (login accounts). A login
  * can be linked to an employee so that person sees their own assets.
+ * The list has a search box (components/master-data/employee-table.tsx).
  */
 export default async function EmployeesPage() {
   const { organization } = await requireMasterDataAccess();
@@ -40,6 +38,10 @@ export default async function EmployeesPage() {
       value: m.user_id,
       label: m.profile?.full_name ? `${m.profile.full_name} (${m.profile.email})` : (m.profile?.email ?? "Unknown"),
     })),
+    // Every staff number in use, for the searchable list in the Add / Edit form.
+    usedStaffNos: (employees ?? [])
+      .filter((e) => e.staff_no)
+      .map((e) => ({ staffNo: e.staff_no as string, name: e.full_name })),
   };
   const loginName = new Map(options.logins.map((l) => [l.value, l.label]));
 
@@ -56,42 +58,13 @@ export default async function EmployeesPage() {
       <Card>
         <CardContent>
           {employees?.length ? (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Name</TableHead>
-                  <TableHead>Job title</TableHead>
-                  <TableHead>Department</TableHead>
-                  <TableHead>Location</TableHead>
-                  <TableHead>Login</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {employees.map((e) => (
-                  <TableRow key={e.id}>
-                    <TableCell>
-                      <div className="font-medium">{e.full_name}</div>
-                      <div className="text-xs text-muted-foreground">{[e.staff_no, e.email, e.phone].filter(Boolean).join(" · ")}</div>
-                    </TableCell>
-                    <TableCell>{e.job_title ?? "—"}</TableCell>
-                    <TableCell>{e.department?.name ?? "—"}</TableCell>
-                    <TableCell className="max-w-48 truncate">{locationPath.get(e.location_id ?? "") ?? "—"}</TableCell>
-                    <TableCell className="max-w-48 truncate text-sm">{e.user_id ? loginName.get(e.user_id) : "—"}</TableCell>
-                    <TableCell>
-                      <Badge variant={e.is_active ? "secondary" : "outline"}>{activeLabel(e.is_active)}</Badge>
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex items-start justify-end gap-2">
-                        <EmployeeDialog employee={e} {...options} />
-                        <DeleteButton action={deleteEmployee.bind(null, e.id)} confirmMessage={`Delete ${e.full_name}?`} />
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+            // Client component: the search box filters this list while you type.
+            <EmployeeTable
+              employees={employees}
+              locationPath={Object.fromEntries(locationPath)}
+              loginName={Object.fromEntries(loginName)}
+              options={options}
+            />
           ) : (
             <p className="py-8 text-center text-muted-foreground">No employees yet. Add the people who hold assets.</p>
           )}

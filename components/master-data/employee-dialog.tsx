@@ -4,6 +4,7 @@ import { Pencil, Plus } from "lucide-react";
 import { saveEmployee } from "@/app/(app)/master-data/actions";
 import { FormDialog } from "@/components/master-data/form-dialog";
 import { CheckboxField, SelectField, TextField } from "@/components/master-data/fields";
+import { StaffNoField, type UsedStaffNo } from "@/components/master-data/staff-no-field";
 import { Button } from "@/components/ui/button";
 
 type Option = { value: string; label: string };
@@ -26,10 +27,14 @@ type Props = {
   locations: Option[];
   /** Organization members (login accounts) that can be linked. */
   logins: Option[];
+  /** Staff numbers already given (for the searchable list under "Staff no."). */
+  usedStaffNos: UsedStaffNo[];
 };
 
 /** "Add employee" (no `employee`) or "Edit" (with `employee`). */
-export function EmployeeDialog({ employee, departments, locations, logins }: Props) {
+export function EmployeeDialog({ employee, departments, locations, logins, usedStaffNos }: Props) {
+  // When editing, the person's own number is not "taken".
+  const used = usedStaffNos.filter((u) => u.staffNo !== employee?.staff_no);
   return (
     <FormDialog
       title={employee ? "Edit employee" : "Add employee"}
@@ -45,7 +50,7 @@ export function EmployeeDialog({ employee, departments, locations, logins }: Pro
           <input type="hidden" name="id" value={employee?.id ?? ""} />
           <TextField name="fullName" label="Full name" state={state} required defaultValue={employee?.full_name} />
           <div className="grid gap-4 sm:grid-cols-2">
-            <TextField name="staffNo" label="Staff no. (optional)" state={state} defaultValue={employee?.staff_no ?? ""} />
+            <StaffNoField state={state} defaultValue={employee?.staff_no ?? ""} used={used} />
             <TextField name="jobTitle" label="Job title" state={state} defaultValue={employee?.job_title ?? ""}
               placeholder="e.g. Supervisor Operation" />
             <TextField name="email" label="E-mail (optional)" type="email" state={state} defaultValue={employee?.email ?? ""} />
