@@ -379,3 +379,66 @@ async function deleteRow(
   revalidatePath(path, revalidateType);
   return {};
 }
+
+/* ------------------------------------------------------------------ */
+/* Quick add from the asset form ("+ New brand" / "+ New model")       */
+/* ------------------------------------------------------------------ */
+
+type QuickAddResult = { id?: string; name?: string; error?: string };
+const quickName = z.string().trim().min(1, "Type a name").max(100, "Maximum 100 characters");
+
+/**
+ * Add a brand without leaving the asset form. It is created for the section of
+ * the chosen category (e.g. IT assets); more sections can be ticked later under
+ * Master data → Brands & models. If the brand already exists, it is reused and
+ * the section is added to it.
+ */
+export async function quickAddBrand(rawName: string, section: string): Promise<QuickAddResult> {
+  const { organizationId, allowed } = await start();
+  if (!allowed) return { error: NO_PERMISSION };
+  const parsedName = quickName.safeParse(rawName);
+  const parsedSection = brandSchema.shape.sections.element.safeParse(section);
+  if (!parsedName.success) return { error: parsedName.error.issues[0].message };
+  if (!parsedSection.success) return { error: "Choose a category first." };
+
+  const supabase = await createClient();
+  // Same name (any upper/lower case)? Use that brand instead of failing.
+  const { data: existing } = await supabase.from("brands").select("id, name, sections")
+    .eq("organization_id", organizationId).ilike("name", parsedName.data.replace(/[%_\\]/g, "\\$&")).maybeSingle();
+  if (existing) {
+    if (!existing.sections.includes(parsedSection.data)) {
+      await supabase.from("brands").update({ sections: [...existing.sections, parsedSection.data] }).eq("id", existing.id);
+    }
+    revalidatePath("/master-data/brands");
+    return { id: existing.id, name: existing.name };
+  }
+
+  const { data, error } = await supabase.from("brands")
+    .insert({ organization_id: organizationId, name: parsedName.data, sections: [parsedSection.data] })
+    .select("id, name").single();
+  if (error) return { error: friendlyDbError(error, { unique: "This brand already exists." }) };
+  revalidatePath("/master-data/brands");
+  return { id: data.id, name: data.name };
+}
+
+/** Add a model to a brand without leaving the asset form. An existing model of that brand is reused. */
+export async function quickAddModel(brandId: string, rawName: string): Promise<QuickAddResult> {
+  const { organizationId, allowed } = await start();
+  if (!allowed) return { error: NO_PERMISSION };
+  const parsedName = quickName.safeParse(rawName);
+  if (!parsedName.success) return { error: parsedName.error.issues[0].message };
+  if (!z.uuid().safeParse(brandId).success) return { error: "Choose a brand first." };
+
+  const supabase = await createClient();
+  const { data: existing } = await supabase.from("models").select("id, name")
+    .eq("brand_id", brandId).ilike("name", parsedName.data.replace(/[%_\\]/g, "\\$&")).maybeSingle();
+  if (existing) return { id: existing.id, name: existing.name };
+
+  // The composite foreign key (organization_id, brand_id) refuses a brand of another company.
+  const { data, error } = await supabase.from("models")
+    .insert({ organization_id: organizationId, brand_id: brandId, name: parsedName.data })
+    .select("id, name").single();
+  if (error) return { error: friendlyDbError(error, { unique: "This model already exists.", foreignKey: "Brand not found." }) };
+  revalidatePath("/master-data/brands");
+  return { id: data.id, name: data.name };
+}

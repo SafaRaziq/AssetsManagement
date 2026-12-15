@@ -24,57 +24,57 @@ const pad = (n, size = 3) => String(n).padStart(size, "0");
 const addYears = (date, years) => `${Number(date.slice(0, 4)) + years}${date.slice(4)}`;
 
 /**
- * The 30 people of the company. EMP-001 … EMP-012 come from part 1; the rest
+ * The 30 people of the company. EMP-011 … EMP-022 come from part 1; the rest
  * are added here (a staff number that already exists is skipped, so a person
  * entered by hand keeps their record).
  * [staff no, name, job title, department code, room]
  */
 const NEW_PEOPLE = [
-  ["EMP-013", "Hakim Firdaus bin Azman", "IT Executive", "IT", "Open office"],
-  ["EMP-014", "Wong Jia Hui", "Network Engineer", "IT", "Server Room"],
-  ["EMP-015", "Mohd Faizal bin Rahman", "IT Support Technician", "IT", "IT Store"],
-  ["EMP-016", "Kavitha a/p Muniandy", "Senior Accountant", "FIN", "Open office"],
-  ["EMP-017", "Nor Azlina binti Ismail", "HR Manager", "HR", "Open office"],
-  ["EMP-018", "Ahmad Zulhilmi bin Hassan", "HR Assistant", "HR", "Open office"],
-  ["EMP-019", "Ong Boon Keat", "Senior Engineer", "ENG", "Open office"],
-  ["EMP-020", "Nurul Izzati binti Rosli", "Design Engineer", "ENG", "Open office"],
-  ["EMP-021", "Ravi a/l Krishnan", "Quantity Surveyor", "ENG", "Open office"],
-  ["EMP-022", "Syazwan bin Kamarudin", "Draughtsman", "ENG", "Open office"],
-  ["EMP-023", "Rosnah binti Abdullah", "Managing Director", "ADM", "Open office"],
-  ["EMP-024", "Lee Hui Min", "Receptionist", "ADM", "Reception"],
-  ["EMP-025", "Mohd Amirul bin Saad", "Logistics Executive", "OPS", "Open office"],
-  ["EMP-026", "Teo Chee Keong", "Storekeeper", "OPS", "IT Store"],
-  ["EMP-027", "Aina Sofea binti Mazlan", "Operations Executive", "OPS", "Open office"],
-  ["EMP-028", "Daniel Lim Kok Leong", "Corporate Communications Manager", "CC", "Open office"],
-  ["EMP-029", "Nabila binti Hashim", "Marketing Executive", "CC", "Open office"],
-  ["EMP-030", "Jason Tan Wei Ming", "Graphic Designer", "CC", "Open office"],
+  ["EMP-023", "Hakim Firdaus bin Azman", "IT Executive", "IT", "Open office"],
+  ["EMP-024", "Wong Jia Hui", "Network Engineer", "IT", "Server Room"],
+  ["EMP-025", "Mohd Faizal bin Rahman", "IT Support Technician", "IT", "IT Store"],
+  ["EMP-026", "Kavitha a/p Muniandy", "Senior Accountant", "FIN", "Open office"],
+  ["EMP-027", "Nor Azlina binti Ismail", "HR Manager", "HR", "Open office"],
+  ["EMP-028", "Ahmad Zulhilmi bin Hassan", "HR Assistant", "HR", "Open office"],
+  ["EMP-029", "Ong Boon Keat", "Senior Engineer", "ENG", "Open office"],
+  ["EMP-030", "Nurul Izzati binti Rosli", "Design Engineer", "ENG", "Open office"],
+  ["EMP-031", "Ravi a/l Krishnan", "Quantity Surveyor", "ENG", "Open office"],
+  ["EMP-032", "Syazwan bin Kamarudin", "Draughtsman", "ENG", "Open office"],
+  ["EMP-033", "Rosnah binti Abdullah", "Managing Director", "ADM", "Open office"],
+  ["EMP-034", "Lee Hui Min", "Receptionist", "ADM", "Reception"],
+  ["EMP-035", "Mohd Amirul bin Saad", "Logistics Executive", "OPS", "Open office"],
+  ["EMP-036", "Teo Chee Keong", "Storekeeper", "OPS", "IT Store"],
+  ["EMP-037", "Aina Sofea binti Mazlan", "Operations Executive", "OPS", "Open office"],
+  ["EMP-038", "Daniel Lim Kok Leong", "Corporate Communications Manager", "CC", "Open office"],
+  ["EMP-039", "Nabila binti Hashim", "Marketing Executive", "CC", "Open office"],
+  ["EMP-040", "Jason Tan Wei Ming", "Graphic Designer", "CC", "Open office"],
 ];
 
 /** Who gets which computer: [staff no, category, brand, model, cpu, ram GB, storage]. */
 const COMPUTERS = [
-  ["EMP-002", "Laptop", "HP", "EliteBook 840 G10", "Intel Core i7-1355U", 16, "1TB SSD"],
-  ["EMP-003", "Laptop", "Dell", "Latitude 3440", "Intel Core i5-1335U", 16, "512GB SSD"],
-  ["EMP-006", "Laptop", "Dell", "Latitude 3440", "Intel Core i5-1335U", 16, "512GB SSD"],
-  ["EMP-007", "Desktop", "Dell", "OptiPlex 7010", "Intel Core i5-13500", 16, "512GB SSD"],
-  ["EMP-011", "Laptop", "Lenovo", "ThinkPad E14 Gen 5", "AMD Ryzen 5 7530U", 16, "512GB SSD"],
-  ["EMP-013", "Laptop", "Dell", "Latitude 5440", "Intel Core i7-1365U", 32, "1TB SSD"],
-  ["EMP-014", "Laptop", "Lenovo", "ThinkPad T14 Gen 4", "Intel Core i7-1365U", 32, "1TB SSD"],
-  ["EMP-015", "Laptop", "Dell", "Latitude 3440", "Intel Core i5-1335U", 16, "512GB SSD"],
-  ["EMP-016", "Laptop", "HP", "ProBook 440 G10", "Intel Core i5-1335U", 16, "512GB SSD"],
-  ["EMP-017", "Laptop", "HP", "EliteBook 840 G10", "Intel Core i7-1355U", 16, "1TB SSD"],
-  ["EMP-018", "Desktop", "Dell", "OptiPlex 7010", "Intel Core i5-13500", 16, "512GB SSD"],
-  ["EMP-019", "Laptop", "Dell", "Latitude 5440", "Intel Core i7-1365U", 32, "1TB SSD"],
-  ["EMP-020", "Desktop", "HP", "Z2 Tower G9 Workstation", "Intel Core i7-13700", 32, "1TB SSD"],
+  ["EMP-012", "Laptop", "HP", "EliteBook 840 G10", "Intel Core i7-1355U", 16, "1TB SSD"],
+  ["EMP-013", "Laptop", "Dell", "Latitude 3440", "Intel Core i5-1335U", 16, "512GB SSD"],
+  ["EMP-016", "Laptop", "Dell", "Latitude 3440", "Intel Core i5-1335U", 16, "512GB SSD"],
+  ["EMP-017", "Desktop", "Dell", "OptiPlex 7010", "Intel Core i5-13500", 16, "512GB SSD"],
   ["EMP-021", "Laptop", "Lenovo", "ThinkPad E14 Gen 5", "AMD Ryzen 5 7530U", 16, "512GB SSD"],
-  ["EMP-022", "Desktop", "HP", "Z2 Tower G9 Workstation", "Intel Core i7-13700", 32, "1TB SSD"],
-  ["EMP-023", "Laptop", "Lenovo", "ThinkPad X1 Carbon Gen 11", "Intel Core i7-1365U", 32, "1TB SSD"],
-  ["EMP-024", "Desktop", "Dell", "OptiPlex 7010", "Intel Core i5-13500", 8, "256GB SSD"],
-  ["EMP-025", "Laptop", "HP", "ProBook 440 G10", "Intel Core i5-1335U", 16, "512GB SSD"],
-  ["EMP-026", "Desktop", "Dell", "OptiPlex 7010", "Intel Core i5-13500", 8, "256GB SSD"],
-  ["EMP-027", "Laptop", "HP", "ProBook 440 G10", "Intel Core i5-1335U", 16, "512GB SSD"],
-  ["EMP-028", "Laptop", "Dell", "Latitude 5440", "Intel Core i7-1365U", 16, "512GB SSD"],
-  ["EMP-029", "Laptop", "HP", "ProBook 440 G10", "Intel Core i5-1335U", 16, "512GB SSD"],
-  ["EMP-030", "Laptop", "Apple", "MacBook Pro 14 M3", "Apple M3 Pro", 18, "512GB SSD"],
+  ["EMP-023", "Laptop", "Dell", "Latitude 5440", "Intel Core i7-1365U", 32, "1TB SSD"],
+  ["EMP-024", "Laptop", "Lenovo", "ThinkPad T14 Gen 4", "Intel Core i7-1365U", 32, "1TB SSD"],
+  ["EMP-025", "Laptop", "Dell", "Latitude 3440", "Intel Core i5-1335U", 16, "512GB SSD"],
+  ["EMP-026", "Laptop", "HP", "ProBook 440 G10", "Intel Core i5-1335U", 16, "512GB SSD"],
+  ["EMP-027", "Laptop", "HP", "EliteBook 840 G10", "Intel Core i7-1355U", 16, "1TB SSD"],
+  ["EMP-028", "Desktop", "Dell", "OptiPlex 7010", "Intel Core i5-13500", 16, "512GB SSD"],
+  ["EMP-029", "Laptop", "Dell", "Latitude 5440", "Intel Core i7-1365U", 32, "1TB SSD"],
+  ["EMP-030", "Desktop", "HP", "Z2 Tower G9 Workstation", "Intel Core i7-13700", 32, "1TB SSD"],
+  ["EMP-031", "Laptop", "Lenovo", "ThinkPad E14 Gen 5", "AMD Ryzen 5 7530U", 16, "512GB SSD"],
+  ["EMP-032", "Desktop", "HP", "Z2 Tower G9 Workstation", "Intel Core i7-13700", 32, "1TB SSD"],
+  ["EMP-033", "Laptop", "Lenovo", "ThinkPad X1 Carbon Gen 11", "Intel Core i7-1365U", 32, "1TB SSD"],
+  ["EMP-034", "Desktop", "Dell", "OptiPlex 7010", "Intel Core i5-13500", 8, "256GB SSD"],
+  ["EMP-035", "Laptop", "HP", "ProBook 440 G10", "Intel Core i5-1335U", 16, "512GB SSD"],
+  ["EMP-036", "Desktop", "Dell", "OptiPlex 7010", "Intel Core i5-13500", 8, "256GB SSD"],
+  ["EMP-037", "Laptop", "HP", "ProBook 440 G10", "Intel Core i5-1335U", 16, "512GB SSD"],
+  ["EMP-038", "Laptop", "Dell", "Latitude 5440", "Intel Core i7-1365U", 16, "512GB SSD"],
+  ["EMP-039", "Laptop", "HP", "ProBook 440 G10", "Intel Core i5-1335U", 16, "512GB SSD"],
+  ["EMP-040", "Laptop", "Apple", "MacBook Pro 14 M3", "Apple M3 Pro", 18, "512GB SSD"],
 ];
 
 /** New categories (created only if missing). */
@@ -118,7 +118,7 @@ const BRANDS = {
 };
 
 export async function growCompany(db, orgId, must) {
-  const done = must(await db.from("employees").select("id").eq("organization_id", orgId).eq("staff_no", "EMP-030"), "check EMP-030");
+  const done = must(await db.from("employees").select("id").eq("organization_id", orgId).eq("staff_no", "EMP-040"), "check EMP-040");
   if (done.length) {
     console.log("The 30-employee company is already loaded.");
     return;
@@ -236,13 +236,13 @@ export async function growCompany(db, orgId, must) {
   // 3. Office furniture & fittings: a desk and a chair for every person.
   let desk = 0, chair = 0;
   for (const p of people.sort((a, b) => a.staff_no.localeCompare(b.staff_no))) {
-    if (!p.staff_no || p.staff_no > "EMP-030") continue;
+    if (!p.staff_no || p.staff_no > "EMP-040") continue;
     const manager = /Manager|Director/.test(p.job_title ?? "");
     desk += 1;
     add([manager ? "Executive L-shaped desk" : "Work desk 1400 x 700", "Work desk", null, null, `MC/FA/FF/2024/${pad(desk)}`, null, p.staff_no, null, null,
       "2024-03-04", manager ? 1850 : 690, "Office Furniture Hub", 2, {}, null]);
-    // Siti Hajar (EMP-007) already has the ergonomic chair from part 1.
-    if (p.staff_no === "EMP-007") continue;
+    // Siti Hajar (EMP-017) already has the ergonomic chair from part 1.
+    if (p.staff_no === "EMP-017") continue;
     chair += 1;
     add([manager ? "Ergonomic high-back chair" : "Ergonomic mesh chair", "Office chair", null, null, `MC/FA/FF/2024/${pad(100 + chair)}`, null, p.staff_no, null, null,
       "2024-03-04", manager ? 1290 : 890, "Office Furniture Hub", 5, {}, null]);

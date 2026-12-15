@@ -15,7 +15,7 @@
  *
  * It uses the server-only secret key (from .env.local), so it bypasses RLS:
  * never run code like this in the browser. Every step skips what is already
- * there (part 1: employee EMP-001; part 2: EMP-030; maintenance and disposals:
+ * there (part 1: employee EMP-011; part 2: EMP-040; maintenance and disposals:
  * any row), so running it twice is safe.
  *
  * Demo logins (password Password123!):
@@ -45,7 +45,7 @@ const byName = (rows, key = "name") => Object.fromEntries(rows.map((r) => [r[key
 
 const org = must(await db.from("organizations").select("id, name").single(), "find the company");
 const orgId = org.id;
-const already = must(await db.from("employees").select("id").eq("organization_id", orgId).eq("staff_no", "EMP-001"), "check");
+const already = must(await db.from("employees").select("id").eq("organization_id", orgId).eq("staff_no", "EMP-011"), "check");
 if (already.length) {
   console.log(`Demo assets and employees are already loaded in ${org.name}.`);
   await loadTheRest();
@@ -166,18 +166,18 @@ for (const l of logins) {
 }
 
 const people = [
-  ["EMP-001", "Aiman Hakimi bin Roslan", "IT Executive", "Information Technology", "Open office"],
-  ["EMP-002", "Nurul Huda binti Kamal", "Finance Manager", "Finance", "Open office"],
-  ["EMP-003", "Lim Wei Jie", "Internal Auditor", "Finance", "Open office"],
-  ["EMP-004", "Muhammad Danial bin Azmi", "Site Engineer", "Engineering", "Open office"],
-  ["EMP-005", "Tan Mei Ling", "Accounts Executive", "Finance", "Open office"],
-  ["EMP-006", "Priya a/p Suresh", "HR Executive", "Human Resources", "Open office"],
-  ["EMP-007", "Siti Hajar binti Osman", "Admin Assistant", "Administration", "Open office"],
-  ["EMP-008", "Arjun a/l Ramesh", "Project Manager", "Engineering", "Open office"],
-  ["EMP-009", "Farah Nadia binti Zulkifli", "Procurement Executive", "Administration", "Open office"],
-  ["EMP-010", "Hafiz Iskandar bin Yusof", "Driver", "Operations", "HQ Shah Alam"],
-  ["EMP-011", "Chong Kah Wai", "Technician", "Operations", "Open office"],
-  ["EMP-012", "Nur Syafiqah binti Hamdan", "Operations Manager", "Operations", "Open office"],
+  ["EMP-011", "Aiman Hakimi bin Roslan", "IT Executive", "Information Technology", "Open office"],
+  ["EMP-012", "Nurul Huda binti Kamal", "Finance Manager", "Finance", "Open office"],
+  ["EMP-013", "Lim Wei Jie", "Internal Auditor", "Finance", "Open office"],
+  ["EMP-014", "Muhammad Danial bin Azmi", "Site Engineer", "Engineering", "Open office"],
+  ["EMP-015", "Tan Mei Ling", "Accounts Executive", "Finance", "Open office"],
+  ["EMP-016", "Priya a/p Suresh", "HR Executive", "Human Resources", "Open office"],
+  ["EMP-017", "Siti Hajar binti Osman", "Admin Assistant", "Administration", "Open office"],
+  ["EMP-018", "Arjun a/l Ramesh", "Project Manager", "Engineering", "Open office"],
+  ["EMP-019", "Farah Nadia binti Zulkifli", "Procurement Executive", "Administration", "Open office"],
+  ["EMP-020", "Hafiz Iskandar bin Yusof", "Driver", "Operations", "HQ Shah Alam"],
+  ["EMP-021", "Chong Kah Wai", "Technician", "Operations", "Open office"],
+  ["EMP-022", "Nur Syafiqah binti Hamdan", "Operations Manager", "Operations", "Open office"],
 ];
 const emp = byName(must(await db.from("employees").insert(people.map(([staffNo, name, job, d, l], i) => ({
   organization_id: orgId,

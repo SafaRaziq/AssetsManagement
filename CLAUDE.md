@@ -106,9 +106,9 @@ Any asset type (IT, vehicles, furniture, office equipment, machinery…).
   `raw.githubusercontent.com/shadcn-ui/ui/main/apps/v4/registry/new-york-v4/ui/<name>.tsx` and
   rewrite imports (`"cn"` → `@/lib/utils`, `@/registry/new-york-v4/ui/` → `@/components/ui/`).
 - Seed users: `*@example.com`, password `Password123!` (see `supabase/seed.sql`).
-- Cloud demo data: `npm run db:demo` (`scripts/load-demo-data.mjs`) loads fictional employees EMP-001…012,
+- Cloud demo data: `npm run db:demo` (`scripts/load-demo-data.mjs`) loads fictional employees EMP-011…022,
   15 assets and 5 logins (ict.officer/management/auditor/staff/staff2 @example.com, `Password123!`)
-  into the company; it skips if EMP-001 exists. Maintenance demo jobs load separately (skip if any exist). All names are invented, none from the real spreadsheet.
+  into the company; it skips if EMP-011 exists. Maintenance demo jobs load separately (skip if any exist). All names are invented, none from the real spreadsheet.
 - `lib/supabase/admin.ts` (secret key, bypasses RLS) is ONLY for login-account work the normal client
   can't do (admin add user / set password, and creating the confirmed account in public `signUp`).
   Check permissions in code before every use (sign-up has none: it only creates the login).
@@ -184,8 +184,8 @@ Any asset type (IT, vehicles, furniture, office equipment, machinery…).
 - Asset picker (2026-12-10): `components/assets/asset-picker.tsx` (category + type-to-search suggestions), data from
   `lib/asset-picker.ts`; used by Maintenance, Relocate and Disposal forms. Replace any long asset <select> with it.
 - Demo company (2026-12-10): ONE site, HQ Shah Alam (ONE floor: rooms Open office, IT Store, Server Room, Reception, Meeting Room);
-  30 employees, 137 assets. Part 2 of the demo data is `scripts/demo-company.mjs` (skips if EMP-030 exists).
-  EMP-013 "Megat Naufal" and assets AST-00016/19/20 on the cloud were added by the student: keep them.
+  30 employees, 137 assets. Part 2 of the demo data is `scripts/demo-company.mjs` (skips if EMP-040 exists).
+  EMP-023 "Megat Naufal" (was EMP-013) and assets AST-00016/19/20 on the cloud were added by the student: keep them.
 - Phase 8 (2026-12-10): done — /reports (8 reports: register, by category/department/location, per employee, expiry
   alerts incl. custom date fields with "expiry" in the key, maintenance costs, disposals), filters in the URL, Excel
   (write-excel-file/universal) + CSV (BOM, formula-injection guard) via route handler /reports/[slug]/export, print =
@@ -210,4 +210,9 @@ Any asset type (IT, vehicles, furniture, office equipment, machinery…).
   (`role_requests`; My profile → Users & members approve/decline), "Register me as staff" on My profile
   (`register_my_employee`), brand logos (`brands.logo_path`, bucket `brand-logos`), Company settings only for
   Owner/Admin/ICT Officer (`viewCompanySettings`). pgTAP 12_self_service (42): 332 total. 13 browser checks.
+- Staff numbers (2026-12-15): EMP-001…010 are RESERVED (`RESERVED_STAFF_NOS` in lib/config.ts; the student's
+  choice): every existing number was shifted +10 on the cloud (now EMP-011…040) and in the demo scripts. The
+  "next free" suggestion skips them; the staff-no. field lists them as "Reserved · free". Employees list: live
+  search + sort (name / staff no.). Asset form: "+ New brand" / "+ New model" (`components/assets/quick-add.tsx`,
+  `quickAddBrand` / `quickAddModel`), no need to go to Master data first.
 - Next: Phase 9 (bulk import from Excel/CSV), Phase 10 (audit log).

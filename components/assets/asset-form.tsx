@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useActionState, useState } from "react";
 import { saveAsset } from "@/app/(app)/assets/actions";
+import { quickAddBrand, quickAddModel } from "@/app/(app)/master-data/actions";
+import { QuickAdd } from "@/components/assets/quick-add";
 import { FieldError, FormMessage } from "@/components/forms/form-message";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { CheckboxField, SelectField, TextAreaField, TextField, selectClass } from "@/components/master-data/fields";
@@ -49,19 +51,29 @@ type Props = {
  * every category has its own custom fields (defined in Master data → Categories).
  */
 export function AssetForm({
-  asset, categories, departments, locations, brands, models, employees, fields, currency, photoUrl,
+  asset, categories, departments, locations, brands: savedBrands, models: savedModels, employees, fields, currency, photoUrl,
 }: Props) {
   const [state, formAction] = useActionState(saveAsset, undefined);
   // The chosen category is kept in React state so the custom fields can follow it.
   const [categoryId, setCategoryId] = useState(asset?.category_id ?? (categories.length === 1 ? categories[0].value : ""));
   // Same idea for the brand: the Model list only shows the chosen brand's models.
   const [brandId, setBrandId] = useState(asset?.brand_id ?? "");
-  const brandModels = models.filter((m) => m.brandId === brandId);
+  // Brands / models added right here with "+ New brand" / "+ New model" (see QuickAdd).
+  const [addedBrands, setAddedBrands] = useState<(Option & { sections: AssetSection[] })[]>([]);
+  const [addedModels, setAddedModels] = useState<(Option & { brandId: string })[]>([]);
+  // A model just added is selected in the Model list.
+  const [pickedModelId, setPickedModelId] = useState<string | null>(null);
+  // A brand added here wins over the saved copy (it may have just got this section added).
+  const brands = [...savedBrands.filter((s) => !addedBrands.some((b) => b.value === s.value)), ...addedBrands];
+  const models = [...savedModels, ...addedModels.filter((m) => !savedModels.some((s) => s.value === m.value))];
+  const brandModels = models.filter((m) => m.brandId === brandId).sort((x, y) => x.label.localeCompare(y.label));
 
   // Only brands of the chosen category's section: a laptop (IT) never gets "Toyota".
   // The asset's current brand stays in the list when editing, even if it doesn't fit.
   const section = categories.find((c) => c.value === categoryId)?.section;
-  const sectionBrands = brands.filter((b) => (section && b.sections.includes(section)) || b.value === asset?.brand_id);
+  const sectionBrands = brands
+    .filter((b) => (section && b.sections.includes(section)) || b.value === asset?.brand_id)
+    .sort((x, y) => x.label.localeCompare(y.label));
   const brandFits = !brandId || sectionBrands.some((b) => b.value === brandId);
   // Placeholder examples that fit the chosen category's section (SECTIONS in lib/assets.ts).
   const hints = section ? sectionInfo(section).hints : NO_SECTION_HINTS;
@@ -103,6 +115,7 @@ export function AssetForm({
                 const newSection = categories.find((c) => c.value === e.target.value)?.section;
                 const keep = brands.some((b) => b.value === brandId && newSection && b.sections.includes(newSection));
                 if (!keep) setBrandId("");
+                setPickedModelId(null);
               }} className={selectClass}>
               <option value="" disabled>— Choose a category —</option>
               {categories.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
@@ -125,29 +138,52 @@ export function AssetForm({
             options={[{ value: "", label: "— None —" }, ...departments]} />
           <SelectField name="locationId" label="Location" state={state} defaultValue={asset?.location_id ?? ""}
             options={[{ value: "", label: "— None —" }, ...locations]} />
-          <div className="grid gap-2">
+          <div className="grid content-start gap-2">
             <Label htmlFor="f-brandId">Brand</Label>
             {/* key + onChange: same pattern as Category above */}
             {/* key includes the category, so the list is rebuilt when the category changes. */}
             <select key={`${categoryId}-${brandFits ? brandId : ""}`} id="f-brandId" name="brandId"
-              defaultValue={brandFits ? brandId : ""} onChange={(e) => setBrandId(e.target.value)}
+              defaultValue={brandFits ? brandId : ""} onChange={(e) => { setBrandId(e.target.value); setPickedModelId(null); }}
               disabled={!categoryId} className={selectClass}>
               <option value="">{categoryId ? "— None —" : "— Choose a category first —"}</option>
               {sectionBrands.map((b) => <option key={b.value} value={b.value}>{b.label}</option>)}
             </select>
+            {/* Not in the list? Add it here, it is selected at once. */}
+            {categoryId && section && (
+              <QuickAdd label="brand" placeholder="e.g. Lenovo" onAdd={async (name) => {
+                const result = await quickAddBrand(name, section);
+                if (result.error || !result.id) return result.error ?? "Could not add the brand.";
+                const id = result.id;
+                setAddedBrands((list) => [...list, { value: id, label: result.name ?? name, sections: [section] }]);
+                setBrandId(id);
+                setPickedModelId(null);
+              }} />
+            )}
             {categoryId && sectionBrands.length === 0 && (
               <p className="text-xs text-muted-foreground">
-                No brands for this section yet. Add one under <Link href="/master-data/brands" className="underline">Master data → Brands &amp; models</Link>.
+                No brands for this section yet. Use “+ New brand”.
               </p>
             )}
             <FieldError state={state} name="brandId" />
           </div>
-          {/* key includes the brand: choosing another brand starts the model list fresh. */}
-          <SelectField key={`model-${brandId}`} name="modelId" label="Model" state={state}
-            defaultValue={asset?.brand_id === brandId ? (asset?.model_id ?? "") : ""}
-            disabled={!brandId}
-            options={[{ value: "", label: brandId ? "— None —" : "— Choose a brand first —" },
-              ...brandModels.map((m) => ({ value: m.value, label: m.label }))]} />
+          <div className="grid content-start gap-2">
+            {/* key includes the brand: choosing another brand starts the model list fresh
+                (and the model just added, so it shows up selected). */}
+            <SelectField key={`model-${brandId}-${pickedModelId ?? ""}`} name="modelId" label="Model" state={state}
+              defaultValue={pickedModelId ?? (asset?.brand_id === brandId ? (asset?.model_id ?? "") : "")}
+              disabled={!brandId}
+              options={[{ value: "", label: brandId ? "— None —" : "— Choose a brand first —" },
+                ...brandModels.map((m) => ({ value: m.value, label: m.label }))]} />
+            {brandId && (
+              <QuickAdd label="model" placeholder="e.g. ThinkPad T14 Gen 5" onAdd={async (name) => {
+                const result = await quickAddModel(brandId, name);
+                if (result.error || !result.id) return result.error ?? "Could not add the model.";
+                const id = result.id;
+                setAddedModels((list) => [...list, { value: id, label: result.name ?? name, brandId }]);
+                setPickedModelId(id);
+              }} />
+            )}
+          </div>
           <TextField name="serialNumber" label="Serial number" state={state} defaultValue={asset?.serial_number ?? ""}
             placeholder={hints.serial} />
           <TextField name="oldTag" label="Old / company tag (optional)" state={state} defaultValue={asset?.old_tag ?? ""}

@@ -12,3 +12,10 @@ export const SIDEBAR_COOKIE = "sidebar_collapsed";
 /** Number format (money, counts) and time zone for dates and times (see lib/format.ts). */
 export const LOCALE = "en-MY";
 export const TIME_ZONE = "Asia/Kuala_Lumpur";
+
+/**
+ * Staff numbers kept free on purpose (EMP-001 … EMP-010): the "next free number"
+ * suggestion never uses them, but they can be picked from the "Reserved" list in
+ * the employee form (see components/master-data/staff-no-field.tsx).
+ */
+export const RESERVED_STAFF_NOS = Array.from({ length: 10 }, (_, i) => `EMP-${String(i + 1).padStart(3, "0")}`);
