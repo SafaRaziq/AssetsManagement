@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Search } from "lucide-react";
+import { Search, X } from "lucide-react";
 import { AssetPicture } from "@/components/asset-requests/asset-picture";
 import { RequestAssetButton } from "@/components/asset-requests/request-button";
 import { Input } from "@/components/ui/input";
@@ -9,23 +9,43 @@ import { SPEC_KEYS, type RequestableAsset } from "@/lib/asset-requests";
 import { cn } from "@/lib/utils";
 
 /**
- * The assets that can be requested right now, as picture cards. A card only
- * shows the picture and the name; the details (specs, tag, location) are in
- * the pop-up that opens with "Request". Search + category pills filter in the
- * browser (the list is short).
+ * The assets that can be requested right now, as picture cards: picture, name
+ * and short specs (CPU, RAM, storage). Clicking a spec shows only the assets
+ * with that spec. Search + category pills filter in the browser (the list is
+ * short). Tag, location and OS are in the pop-up that opens with "Request".
  */
+
+/** Short specs for a card, e.g. ["i5-1335U", "16 GB", "512GB SSD"]. */
+function cardSpecs(a: RequestableAsset): string[] {
+  const s = a.specs ?? {};
+  const out: string[] = [];
+  if (s.cpu) out.push(String(s.cpu).replace(/^(Intel Core|Intel|AMD)\s+/i, ""));
+  if (s.ram_gb !== undefined && s.ram_gb !== "") out.push(`${s.ram_gb} GB`);
+  if (s.storage) out.push(String(s.storage));
+  return out;
+}
 export function AvailableAssets({ assets }: { assets: RequestableAsset[] }) {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("");
+  // A spec chip that was clicked, e.g. "16 GB": only assets with exactly that spec.
+  const [spec, setSpec] = useState("");
   const categories = [...new Set(assets.map((a) => a.category))].sort();
 
   // Every typed word must appear somewhere (tag, name, brand, model, specs...).
-  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  // A size such as "16 GB" or "1TB" is ONE search term, matched as a whole
+  // (otherwise "16" would also find the tag AST-00160).
+  const terms = (query.toLowerCase().match(/\d+\s*(?:gb|tb)\b|\S+/g) ?? []).map((t) => {
+    const size = t.match(/^(\d+)\s*(gb|tb)$/);
+    return size ? new RegExp(`(^|[^0-9])${size[1]} ?${size[2]}\\b`) : t;
+  });
   const shown = assets.filter((a) => {
     if (category && a.category !== category) return false;
-    const text = [a.asset_tag, a.name, a.category, a.brand, a.model, a.location, ...Object.values(a.specs ?? {})]
+    if (spec && !cardSpecs(a).includes(spec)) return false;
+    // The readable specs ("16 GB RAM") are searched too, so "16 GB" finds them.
+    const readable = SPEC_KEYS.filter((k) => a.specs?.[k.key] !== undefined).map((k) => k.label(a.specs[k.key]));
+    const text = [a.asset_tag, a.name, a.category, a.brand, a.model, a.location, ...readable]
       .join(" ").toLowerCase();
-    return words.every((w) => text.includes(w));
+    return terms.every((t) => (typeof t === "string" ? text.includes(t) : t.test(text)));
   });
 
   if (assets.length === 0) {
@@ -47,9 +67,16 @@ export function AvailableAssets({ assets }: { assets: RequestableAsset[] }) {
         {categories.map((c) => pill(c, c, assets.filter((a) => a.category === c).length))}
         <div className="relative ml-auto w-full sm:w-64">
           <Search className="absolute top-2.5 left-2.5 size-4 text-muted-foreground" />
-          <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search"
+          <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search: model, i7, 16 GB…"
             className="pl-8" aria-label="Search the assets you can request" />
         </div>
+        {spec && (
+          <button type="button" onClick={() => setSpec("")}
+            className="flex w-full items-center justify-end gap-1 text-sm text-primary sm:w-auto"
+            aria-label={`Remove the filter ${spec}`}>
+            Only <span className="rounded-md bg-primary/10 px-2 py-0.5 font-medium">{spec}</span> <X className="size-4" />
+          </button>
+        )}
       </div>
 
       {shown.length === 0 ? (
@@ -70,6 +97,19 @@ export function AvailableAssets({ assets }: { assets: RequestableAsset[] }) {
                   <p className="truncate font-medium" title={title}>{title}</p>
                   <p className="text-xs text-muted-foreground">{a.category}</p>
                 </div>
+                {cardSpecs(a).length > 0 && (
+                  // Click a spec to see only the assets that have it.
+                  <div className="flex flex-wrap gap-1 px-1">
+                    {cardSpecs(a).map((v) => (
+                      <button key={v} type="button" onClick={() => setSpec(spec === v ? "" : v)}
+                        title={spec === v ? "Show all again" : `Show only ${v}`}
+                        className={cn("rounded-md px-1.5 py-0.5 text-[11px] transition-colors",
+                          spec === v ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:bg-primary/10 hover:text-primary")}>
+                        {v}
+                      </button>
+                    ))}
+                  </div>
+                )}
                 <RequestAssetButton asset={a} blockedReason={blocked} className="mt-auto w-full"
                   blockedLabel={a.requested_by_me ? "Requested" : "Reserved"}
                   details={<AssetDetails asset={a} />} />
