@@ -38,8 +38,12 @@ export type RequestableAsset = {
   brand: string | null;
   model: string | null;
   location: string | null;
+  section: Enums<"asset_section">;
   /** The category's extra fields, e.g. { cpu: "...", ram_gb: 16 } for a laptop. */
   specs: Record<string, unknown>;
+  photo_path: string | null;
+  /** Signed URL of the photo (made on the server), or null: then a picture of the category is shown. */
+  photo_url: string | null;
   /** Someone already asked: waiting for approval. */
   requested: boolean;
   requested_by_me: boolean;

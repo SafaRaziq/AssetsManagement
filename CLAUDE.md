@@ -224,5 +224,7 @@ Any asset type (IT, vehicles, furniture, office equipment, machinery…).
   lists requestable_assets() + my_asset_requests() (security definer, harmless fields). Page /asset-requests (sidebar for
   everyone, badge for Admin/ICT; button on Asset menu); "Request this asset" / "Not available" pop-up on the asset page.
   Demo part 3 `scripts/demo-request-pool.mjs`: 20 spare laptops/desktops AST-00149…168 in the IT Store (requestable).
-  pgTAP 13_asset_requests (39): 372 total. 14 browser checks. 19 tables now.
+  pgTAP 13_asset_requests (41): 374 total. 14 browser checks. 19 tables now.
+  Clean picture-card UI (2026-12-17): photo or category icon (`components/asset-requests/asset-picture.tsx`), specs only in
+  the pop-up, category pills; members may read photos of requestable assets (`is_requestable_photo()` storage policy).
 - Next: Phase 9 (bulk import from Excel/CSV), Phase 10 (audit log).

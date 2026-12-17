@@ -12,7 +12,7 @@ set search_path = public, extensions;
 -- Two organizations to prove isolation (the one-company rule comes back at ROLLBACK).
 drop index public.organizations_only_one;
 
-select plan(39);
+select plan(41);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('a1300000-0000-0000-0000-000000000001', 'p13.admin.a@test.com',   '{"full_name":"Admin A"}'),
@@ -132,6 +132,14 @@ select lives_ok($$ update assets set requestable = true where name = 'Default as
 select pg_temp.act_as(pg_temp.uid('staff'));
 select is_empty($$ update assets set requestable = false where name = 'Spare laptop 1' returning id $$,
   'Staff cannot change the tick');
+
+-- Photos: Staff may read the photo of an asset open for requests, not of other assets.
+select pg_temp.act_as(null);
+update assets set photo_path = 'org/x/photo-open.jpg' where name = 'Spare laptop 3';
+update assets set photo_path = 'org/x/photo-closed.jpg' where name = 'Server spare';
+select pg_temp.act_as(pg_temp.uid('staff'));
+select ok(is_requestable_photo('org/x/photo-open.jpg'), 'Staff may see the photo of an asset open for requests');
+select ok(not is_requestable_photo('org/x/photo-closed.jpg'), 'but not the photo of an asset that is not');
 
 -- ---------------------------------------------------------------------------
 -- 2. Asking for an asset

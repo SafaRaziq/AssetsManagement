@@ -694,6 +694,9 @@ isOneToOne: false
 "is_org_member":
 { Args: { "org_id": string }; Returns: boolean
                            },
+"is_requestable_photo":
+{ Args: { "p_path": string }; Returns: boolean
+                           },
 "my_asset_requests":
 { Args: Record<PropertyKey, never>; Returns: {
               "asset_id": string,"asset_name": string,"asset_tag": string,"created_at": string,"id": string,"reason": string,"review_notes": string,"reviewed_at": string,"status": Database["public"]['Enums']["asset_request_status"]
@@ -725,7 +728,7 @@ isOneToOne: false
                            },
 "requestable_assets":
 { Args: Record<PropertyKey, never>; Returns: {
-              "asset_tag": string,"brand": string,"category": string,"id": string,"location": string,"model": string,"name": string,"requested": boolean,"requested_by_me": boolean,"section": Database["public"]['Enums']["asset_section"],"specs": Json
+              "asset_tag": string,"brand": string,"category": string,"id": string,"location": string,"model": string,"name": string,"photo_path": string,"requested": boolean,"requested_by_me": boolean,"section": Database["public"]['Enums']["asset_section"],"specs": Json
             }[]
                            },
 "review_asset_request":

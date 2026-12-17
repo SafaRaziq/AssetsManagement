@@ -39,7 +39,7 @@ export async function requestAsset(_prev: FormState, formData: FormData): Promis
 
   revalidatePath("/asset-requests");
   revalidatePath(`/assets/${parsed.data.assetId}`);
-  return { success: "Request sent. You will get a notification when it is approved or rejected." };
+  return { success: "Request sent. You will get a notification with the answer." };
 }
 
 /** Approve or reject. A rejection needs a reason (the requester sees it). */

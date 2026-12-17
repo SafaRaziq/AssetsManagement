@@ -22,7 +22,7 @@ import {
  *   a request too, so this is only for a clear message.
  */
 export function RequestAssetButton({
-  asset, blockedReason, size = "sm", className, label = "Request",
+  asset, blockedReason, size = "sm", className, label = "Request", blockedLabel = "Not available", details,
 }: {
   asset: { id: string; asset_tag: string; name: string };
   blockedReason: string | null;
@@ -30,6 +30,10 @@ export function RequestAssetButton({
   className?: string;
   /** Text of the button when the asset can be requested. */
   label?: string;
+  /** Text of the button when it can't (the pop-up still explains why). */
+  blockedLabel?: string;
+  /** Extra content at the top of the request pop-up (picture, specs). */
+  details?: React.ReactNode;
 }) {
   // A new key = a fresh form each time the pop-up is opened again.
   const [round, setRound] = useState(0);
@@ -44,7 +48,7 @@ export function RequestAssetButton({
     }}>
       <DialogTrigger asChild>
         <Button size={size} variant={blockedReason ? "outline" : "default"} className={className}>
-          {blockedReason ? <Ban /> : <HandHelping />} {blockedReason ? "Not available" : label}
+          {blockedReason ? <Ban /> : <HandHelping />} {blockedReason ? blockedLabel : label}
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-md">
@@ -62,23 +66,22 @@ export function RequestAssetButton({
             </DialogFooter>
           </>
         ) : (
-          <RequestForm key={round} asset={asset} />
+          <RequestForm key={round} asset={asset} details={details} />
         )}
       </DialogContent>
     </Dialog>
   );
 }
 
-function RequestForm({ asset }: { asset: { id: string; asset_tag: string; name: string } }) {
+function RequestForm({ asset, details }: { asset: { id: string; asset_tag: string; name: string }; details?: React.ReactNode }) {
   const [state, formAction] = useActionState(requestAsset, undefined);
   return (
     <>
       <DialogHeader>
-        <DialogTitle>Request this asset</DialogTitle>
-        <DialogDescription>
-          <span className="font-mono">{asset.asset_tag}</span> · {asset.name}
-        </DialogDescription>
+        <DialogTitle>{asset.name}</DialogTitle>
+        <DialogDescription className="font-mono">{asset.asset_tag}</DialogDescription>
       </DialogHeader>
+      {details}
       {state?.success ? (
         <>
           <p className="flex items-start gap-2 text-sm">
@@ -93,8 +96,7 @@ function RequestForm({ asset }: { asset: { id: string; asset_tag: string; name: 
           <FormMessage state={state} />
           <input type="hidden" name="assetId" value={asset.id} />
           <TextAreaField name="reason" label="Why do you need it?" state={state} defaultValue="" required maxLength={500}
-            placeholder="e.g. My laptop broke / I am a new joiner / I need a second screen for design work."
-            hint="An Administrator or ICT Officer approves it. You get a notification with the answer." />
+            rows={2} placeholder="e.g. My laptop broke / I am a new joiner." />
           <DialogFooter>
             <DialogClose asChild><Button type="button" variant="outline">Cancel</Button></DialogClose>
             <SubmitButton pendingText="Sending…"><HandHelping /> Send request</SubmitButton>

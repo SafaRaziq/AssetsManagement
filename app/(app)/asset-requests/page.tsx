@@ -1,12 +1,11 @@
 import Link from "next/link";
-import { IdCard } from "lucide-react";
+import { ChevronRight, IdCard } from "lucide-react";
 import { AvailableAssets } from "@/components/asset-requests/available-assets";
 import { AssetRequestStatusBadge, CancelRequestButton, ReviewButtons } from "@/components/asset-requests/request-actions";
-import { StatTile } from "@/components/app/stat-tile";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { signedPhotoUrls } from "@/lib/asset-pages";
 import type { RequestableAsset } from "@/lib/asset-requests";
 import { requireUser } from "@/lib/auth";
 import { formatDate } from "@/lib/format";
@@ -17,14 +16,14 @@ import { createClient } from "@/lib/supabase/server";
 export const metadata = { title: "Asset requests" };
 
 /**
- * Asset requests. URL: /asset-requests
- * Everyone in the company may open it.
+ * Asset requests. URL: /asset-requests — everyone in the company may open it.
+ * Kept short on purpose: each block only appears when it has something to show.
  *
- *   1. (Administrator / ICT Officer) Waiting for approval: Approve / Reject.
- *   2. Available to request: assets with the "Open for asset requests" tick that
- *      are in the store (requestable_assets() in the database), as cards.
- *   3. My requests: what I asked for and the answers (my_asset_requests()).
- *   4. (Administrator / ICT Officer / Management / Auditor) Recent decisions.
+ *   1. Waiting for approval (Administrator / ICT Officer, only when there are any)
+ *   2. Available: picture cards of what can be requested (requestable_assets());
+ *      the details are in the pop-up that opens with "Request"
+ *   3. My requests (only when I asked for something; my_asset_requests())
+ *   4. History, folded away (roles that see all requests)
  */
 export default async function AssetRequestsPage() {
   const user = await requireUser();
@@ -48,7 +47,13 @@ export default async function AssetRequestsPage() {
       : Promise.resolve({ data: [] }),
   ]);
 
-  const assets = (available ?? []) as RequestableAsset[];
+  // Photos are private files: make short-lived links for the ones that exist.
+  const photos = await signedPhotoUrls((available ?? []).map((a) => a.photo_path));
+  const assets: RequestableAsset[] = (available ?? []).map((a) => ({
+    ...a,
+    specs: (a.specs ?? {}) as Record<string, unknown>,
+    photo_url: a.photo_path ? photos.get(a.photo_path) ?? null : null,
+  }));
   const requests = all ?? [];
   const waiting = requests.filter((r) => r.status === "pending");
   const decided = requests.filter((r) => r.status !== "pending").slice(0, 30);
@@ -58,194 +63,105 @@ export default async function AssetRequestsPage() {
     <div className="grid max-w-6xl gap-6">
       <div>
         <h1 className="text-2xl font-semibold">Asset requests</h1>
-        <p className="text-muted-foreground">
-          Ask for an asset that the ICT team has opened for requests. An Administrator or ICT Officer approves it,
-          and the asset is then assigned to you.
-        </p>
+        <p className="text-sm text-muted-foreground">Pick what you need. The ICT team approves it.</p>
       </div>
 
       {!myRecord && (
         <Alert>
           <IdCard />
           <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
-            <span>To request an asset you need a staff record (the asset is assigned to it).</span>
+            <span>You need a staff record before you can request.</span>
             <Button size="sm" variant="outline" asChild><Link href="/settings/profile">Register me as staff</Link></Button>
           </AlertDescription>
         </Alert>
       )}
 
-      {seesAll && (
-        <div className="grid gap-4 sm:grid-cols-3">
-          <StatTile label="Waiting for approval" value={String(waiting.length)} note="Administrator or ICT Officer decides" />
-          <StatTile label="Can be requested now" value={String(assets.length)} note="Open for requests and in the store" />
-          <StatTile label="Approved this month" value={String(requests.filter((r) =>
-            r.status === "approved" && r.reviewed_at?.slice(0, 7) === new Date().toISOString().slice(0, 7)).length)}
-            note="Assets handed out through a request" />
-        </div>
-      )}
-
-      {canReview && (
-        <Card>
+      {canReview && waiting.length > 0 && (
+        <Card className="border-amber-500/40">
           <CardHeader>
-            <CardTitle>Waiting for approval ({waiting.length})</CardTitle>
-            <CardDescription>
-              Approve to assign the asset to the person at once (it appears in the asset&apos;s relocation history).
-              You cannot decide on your own request.
-            </CardDescription>
+            <CardTitle className="flex items-center gap-2">
+              Waiting for approval
+              <span className="rounded-full bg-amber-500/15 px-2 text-sm text-amber-700 dark:text-amber-300">{waiting.length}</span>
+            </CardTitle>
           </CardHeader>
-          <CardContent>
-            {waiting.length === 0 ? (
-              <p className="py-4 text-center text-sm text-muted-foreground">No requests are waiting.</p>
-            ) : (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Requested</TableHead>
-                    <TableHead>Asset</TableHead>
-                    <TableHead>By</TableHead>
-                    <TableHead className="hidden md:table-cell">Reason</TableHead>
-                    <TableHead className="text-right">Decision</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {waiting.map((r) => (
-                    <TableRow key={r.id}>
-                      <TableCell className="whitespace-nowrap">{formatDate(r.created_at)}</TableCell>
-                      <TableCell>
-                        <Link href={`/assets/${r.asset?.id}`} className="hover:underline">
-                          <span className="font-mono text-xs text-muted-foreground">{r.asset?.asset_tag}</span>{" "}
-                          <span className="font-medium">{r.asset?.name}</span>
-                        </Link>
-                      </TableCell>
-                      <TableCell>
-                        {r.employee?.full_name}
-                        {r.employee?.staff_no && <div className="font-mono text-xs text-muted-foreground">{r.employee.staff_no}</div>}
-                      </TableCell>
-                      <TableCell className="hidden max-w-xs whitespace-normal text-muted-foreground md:table-cell">{r.reason}</TableCell>
-                      <TableCell className="text-right">
-                        {r.requested_by === user.id ? (
-                          <div className="flex flex-col items-end gap-1">
-                            <span className="text-xs text-muted-foreground">Your own request</span>
-                            <CancelRequestButton requestId={r.id} />
-                          </div>
-                        ) : (
-                          <ReviewButtons requestId={r.id} who={r.employee?.full_name ?? "this person"}
-                            asset={`${r.asset?.asset_tag ?? "the asset"}`} />
-                        )}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            )}
+          <CardContent className="grid divide-y">
+            {waiting.map((r) => (
+              <div key={r.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3 first:pt-0 last:pb-0">
+                <div className="min-w-0 flex-1">
+                  <p className="truncate">
+                    <span className="font-medium">{r.employee?.full_name}</span>
+                    <span className="text-muted-foreground"> wants </span>
+                    <Link href={`/assets/${r.asset?.id}`} className="font-medium hover:underline">{r.asset?.name}</Link>
+                  </p>
+                  <p className="truncate text-xs text-muted-foreground" title={r.reason}>
+                    {r.asset?.asset_tag} · {formatDate(r.created_at)} · “{r.reason}”
+                  </p>
+                </div>
+                {r.requested_by === user.id ? (
+                  <CancelRequestButton requestId={r.id} />
+                ) : (
+                  <ReviewButtons requestId={r.id} who={r.employee?.full_name ?? "this person"}
+                    asset={r.asset?.asset_tag ?? "the asset"} />
+                )}
+              </div>
+            ))}
           </CardContent>
         </Card>
       )}
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Available to request ({assets.length})</CardTitle>
-          <CardDescription>
-            Only assets that are in the store and opened for requests by the ICT team are listed here.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <AvailableAssets assets={assets} />
-        </CardContent>
-      </Card>
+      <section className="grid gap-4">
+        <h2 className="text-lg font-semibold">Available</h2>
+        <AvailableAssets assets={assets} />
+      </section>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>My requests</CardTitle>
-          <CardDescription>You also get a notification when a request is approved or rejected.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          {myRequests.length === 0 ? (
-            <p className="py-4 text-center text-sm text-muted-foreground">You have not requested anything yet.</p>
-          ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Requested</TableHead>
-                  <TableHead>Asset</TableHead>
-                  <TableHead className="hidden md:table-cell">Reason</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead className="text-right"><span className="sr-only">Actions</span></TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {myRequests.map((r) => (
-                  <TableRow key={r.id}>
-                    <TableCell className="whitespace-nowrap">{formatDate(r.created_at)}</TableCell>
-                    <TableCell>
-                      <span className="font-mono text-xs text-muted-foreground">{r.asset_tag}</span>{" "}
-                      {/* Approved = it is mine now, so I may open its page. */}
-                      {r.status === "approved"
-                        ? <Link href={`/assets/${r.asset_id}`} className="font-medium hover:underline">{r.asset_name}</Link>
-                        : <span className="font-medium">{r.asset_name}</span>}
-                    </TableCell>
-                    <TableCell className="hidden max-w-xs whitespace-normal text-muted-foreground md:table-cell">{r.reason}</TableCell>
-                    <TableCell className="whitespace-normal">
-                      <AssetRequestStatusBadge status={r.status} />
-                      {r.review_notes && <div className="mt-1 max-w-xs text-xs text-muted-foreground">“{r.review_notes}”</div>}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      {r.status === "pending" && <CancelRequestButton requestId={r.id} />}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          )}
-        </CardContent>
-      </Card>
+      {myRequests.length > 0 && (
+        <section className="grid gap-3">
+          <h2 className="text-lg font-semibold">My requests</h2>
+          <div className="grid divide-y rounded-xl border bg-card/70">
+            {myRequests.map((r) => (
+              <div key={r.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
+                <div className="min-w-0 flex-1">
+                  {/* Approved = it is mine now, so I may open its page. */}
+                  {r.status === "approved"
+                    ? <Link href={`/assets/${r.asset_id}`} className="font-medium hover:underline">{r.asset_name}</Link>
+                    : <p className="truncate font-medium">{r.asset_name}</p>}
+                  <p className="truncate text-xs text-muted-foreground">
+                    {r.asset_tag} · {formatDate(r.created_at)}{r.review_notes && <> · “{r.review_notes}”</>}
+                  </p>
+                </div>
+                <AssetRequestStatusBadge status={r.status} />
+                {r.status === "pending" && <CancelRequestButton requestId={r.id} />}
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
-      {seesAll && (
-        <Card>
-          <CardHeader>
-            <CardTitle>Recent decisions</CardTitle>
-            <CardDescription>The last 30 requests that were approved, rejected or cancelled.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            {decided.length === 0 ? (
-              <p className="py-4 text-center text-sm text-muted-foreground">Nothing yet.</p>
-            ) : (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Requested</TableHead>
-                    <TableHead>Asset</TableHead>
-                    <TableHead>By</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead className="hidden md:table-cell">Decided by</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {decided.map((r) => (
-                    <TableRow key={r.id}>
-                      <TableCell className="whitespace-nowrap">{formatDate(r.created_at)}</TableCell>
-                      <TableCell>
-                        <Link href={`/assets/${r.asset?.id}`} className="hover:underline">
-                          <span className="font-mono text-xs text-muted-foreground">{r.asset?.asset_tag}</span>{" "}
-                          <span className="font-medium">{r.asset?.name}</span>
-                        </Link>
-                      </TableCell>
-                      <TableCell>{r.employee?.full_name}</TableCell>
-                      <TableCell className="whitespace-normal">
-                        <AssetRequestStatusBadge status={r.status} />
-                        {r.review_notes && <div className="mt-1 max-w-xs text-xs text-muted-foreground">“{r.review_notes}”</div>}
-                      </TableCell>
-                      <TableCell className="hidden md:table-cell">
-                        {r.reviewer?.full_name ?? "—"}
-                        {r.reviewed_at && <div className="text-xs text-muted-foreground">{formatDate(r.reviewed_at)}</div>}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            )}
-          </CardContent>
-        </Card>
+      {seesAll && decided.length > 0 && (
+        // Folded away by default: open it with a click.
+        <details className="group rounded-xl border bg-card/70">
+          <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 font-medium">
+            <ChevronRight className="size-4 transition-transform group-open:rotate-90" />
+            History <span className="text-sm font-normal text-muted-foreground">({decided.length})</span>
+          </summary>
+          <div className="grid divide-y border-t">
+            {decided.map((r) => (
+              <div key={r.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2.5 text-sm">
+                <div className="min-w-0 flex-1">
+                  <span className="font-medium">{r.employee?.full_name}</span>
+                  <span className="text-muted-foreground"> · </span>
+                  <Link href={`/assets/${r.asset?.id}`} className="hover:underline">{r.asset?.name}</Link>
+                  <p className="truncate text-xs text-muted-foreground">
+                    {r.asset?.asset_tag} · {formatDate(r.created_at)}
+                    {r.reviewer?.full_name && <> · by {r.reviewer.full_name}</>}
+                    {r.review_notes && <> · “{r.review_notes}”</>}
+                  </p>
+                </div>
+                <AssetRequestStatusBadge status={r.status} />
+              </div>
+            ))}
+          </div>
+        </details>
       )}
     </div>
   );
