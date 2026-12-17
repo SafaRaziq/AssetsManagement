@@ -51,6 +51,8 @@ const PERMISSIONS = {
   viewAssetHistory: ["owner", "admin", "asset_manager", "auditor", "staff"],
   deleteAssets: ["owner", "admin"],
   approveDisposals: ["owner", "admin"],
+  /** Approve / reject asset requests and tick "Open for asset requests". (Everyone may ASK for an asset.) */
+  reviewAssetRequests: ["owner", "admin", "asset_manager"],
   viewAuditLog: ["owner", "admin", "auditor"],
 } satisfies Record<string, OrgRole[]>;
 

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { usePathname } from "next/navigation";
 import {
-  ChevronRight, FileBarChart, LayoutDashboard, LayoutGrid, Menu,
+  ChevronRight, FileBarChart, HandHelping, LayoutDashboard, LayoutGrid, Menu,
   Package, Recycle, UserCog, Users, Wrench, X,
 } from "lucide-react";
 import { NavLink } from "@/components/app/nav-link";
@@ -33,6 +33,8 @@ type Props = {
   canViewAllAssets: boolean;
   /** Disposal requests waiting for this user (to approve, or to complete). */
   disposalsWaiting: number;
+  /** Asset requests waiting for a decision (Administrators / ICT Officers; 0 for others). */
+  assetRequestsWaiting: number;
   /** The bell in the top bar: newest notifications + how many are unread. */
   notifications: { latest: NotificationItem[]; unread: number };
   organization: { id: string; name: string };
@@ -52,7 +54,7 @@ type Props = {
  *   you pick a page or tap outside it.
  */
 export function AppShell({
-  appName, defaultCollapsed, canManageMembers, canManageMasterData, canViewCompanySettings, canViewAllAssets, disposalsWaiting, notifications, organization, brandColor, user, children,
+  appName, defaultCollapsed, canManageMembers, canManageMasterData, canViewCompanySettings, canViewAllAssets, disposalsWaiting, assetRequestsWaiting, notifications, organization, brandColor, user, children,
 }: Props) {
   const [collapsed, setCollapsed] = useState(defaultCollapsed);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -77,6 +79,8 @@ export function AppShell({
     canViewAllAssets
       ? { href: "/assets", icon: Package, label: "All assets", exact: true }
       : { href: "/assets", icon: Package, label: "My assets" },
+    // Everyone may ask for an asset; the number = requests waiting for a decision.
+    { href: "/asset-requests", icon: HandHelping, label: "Asset requests", badge: assetRequestsWaiting },
     // Reports with Excel / CSV export (not for Staff).
     ...(canViewAllAssets ? [{ href: "/reports", icon: FileBarChart, label: "Reports" }] : []),
   ];

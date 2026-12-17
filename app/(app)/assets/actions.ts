@@ -117,6 +117,7 @@ export async function saveAsset(_prev: FormState, formData: FormData): Promise<F
     warranty_expiry: d.warrantyExpiry,
     notes: d.notes,
     custom_fields: customFields,
+    requestable: d.requestable,
     ...(d.status ? { status: d.status } : {}),
     ...(d.removePhoto && !newPhoto ? { photo_path: null } : {}),
   };

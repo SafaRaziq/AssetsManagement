@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { AlertCircle, CircleCheck, ImageOff, MapPinned, Pencil, Printer, QrCode, Recycle, ScanBarcode, Wrench } from "lucide-react";
+import { AlertCircle, CircleCheck, HandHelping, ImageOff, MapPinned, Pencil, Printer, QrCode, Recycle, ScanBarcode, Wrench } from "lucide-react";
 import { deleteAsset } from "@/app/(app)/assets/actions";
 import { BackLink } from "@/components/app/back-link";
+import { RequestAssetButton } from "@/components/asset-requests/request-button";
 import { MovementHistory } from "@/components/assets/movement-history";
 import { DisposalStatusBadge } from "@/components/disposals/status-badge";
 import { MaintenanceTable } from "@/components/maintenance/maintenance-table";
@@ -12,8 +13,10 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { signedPhotoUrls } from "@/lib/asset-pages";
+import { whyNotRequestable } from "@/lib/asset-requests";
 import { SECTIONS } from "@/lib/assets";
 import { DISPOSAL_METHOD_LABELS, DISPOSAL_STATUS_LABELS, OPEN_DISPOSAL_STATUSES } from "@/lib/disposal";
+import { requireUser } from "@/lib/auth";
 import { formatDate, formatDateTime, formatMoney, isExpired } from "@/lib/format";
 import { buildLocationTree } from "@/lib/locations";
 import { requireOrg } from "@/lib/org";
@@ -32,18 +35,19 @@ export const metadata = { title: "Asset" };
 export default async function AssetDetailPage({ params, searchParams }: PageProps<"/assets/[id]">) {
   const { id } = await params;
   const { notice } = await searchParams;
+  const user = await requireUser();
   const { organization, role } = await requireOrg();
   const supabase = await createClient();
 
   const { data: asset } = await supabase
     .from("assets")
-    .select("*, category:asset_categories(name, section), department:departments(name), brand:brands(name), model:models(name), holder:employees(full_name, job_title, staff_no), creator:profiles!assets_created_by_fkey(full_name), editor:profiles!assets_updated_by_fkey(full_name)")
+    .select("*, category:asset_categories(name, section), department:departments(name), brand:brands(name), model:models(name), holder:employees(full_name, job_title, staff_no, user_id), creator:profiles!assets_created_by_fkey(full_name), editor:profiles!assets_updated_by_fkey(full_name)")
     .eq("organization_id", organization.id)
     .eq("id", id)
     .maybeSingle();
   if (!asset) notFound();
 
-  const [{ data: definitions }, { data: locations }, { data: movements }, { data: maintenance }, { data: disposals }, photos] = await Promise.all([
+  const [{ data: definitions }, { data: locations }, { data: movements }, { data: maintenance }, { data: disposals }, { data: pendingRequest }, photos] = await Promise.all([
     // All field definitions of the category (also inactive ones, for their labels).
     supabase.from("custom_field_definitions").select("field_key, label, field_type")
       .eq("category_id", asset.category_id).order("sort_order"),
@@ -64,6 +68,8 @@ export default async function AssetDetailPage({ params, searchParams }: PageProp
       .select("id, status, method, created_at, disposed_on, requester:profiles!disposal_requests_requested_by_fkey(full_name)")
       .eq("asset_id", asset.id)
       .order("created_at", { ascending: false }),
+    // A waiting asset request for this asset (RLS: managers, viewers, auditors, or my own).
+    supabase.from("asset_requests").select("requested_by").eq("asset_id", asset.id).eq("status", "pending").maybeSingle(),
     signedPhotoUrls([asset.photo_path]),
   ]);
 
@@ -75,6 +81,10 @@ export default async function AssetDetailPage({ params, searchParams }: PageProp
   const money = (n: number | null) => formatMoney(n, organization.currency);
   const isManager = can(role, "manageAssets");
   const seesAll = can(role, "viewAllAssets");
+  // "Request this asset": for everyone except the person who already holds it.
+  // null = it can be requested; otherwise the reason shown in the "Not available" pop-up.
+  const heldByMe = asset.holder?.user_id === user.id;
+  const requestBlocked = whyNotRequestable(asset, pendingRequest ? { mine: pendingRequest.requested_by === user.id } : null);
   // An open (pending / approved) disposal request blocks a second one.
   const openDisposal = (disposals ?? []).find((d) => OPEN_DISPOSAL_STATUSES.includes(d.status));
   /** Print page for this asset's sticker (QR label or serial number barcode). */
@@ -130,6 +140,11 @@ export default async function AssetDetailPage({ params, searchParams }: PageProp
           </p>
           <h1 className="flex flex-wrap items-center gap-3 text-2xl font-semibold">
             {asset.name} <StatusBadge status={asset.status} />
+            {asset.requestable && asset.status !== "disposed" && (
+              <span className="inline-flex items-center gap-1 rounded-md bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
+                <HandHelping className="size-3.5" /> Open for requests
+              </span>
+            )}
           </h1>
           <p className="text-muted-foreground">
             {[section?.label, asset.category?.name, [asset.brand?.name, asset.model?.name].filter(Boolean).join(" ")]
@@ -137,6 +152,11 @@ export default async function AssetDetailPage({ params, searchParams }: PageProp
           </p>
         </div>
         <div className="flex flex-wrap items-start gap-2">
+          {/* Managers only see it on assets that are open for requests (they hand out the others directly). */}
+          {!heldByMe && asset.status !== "disposed" && (!isManager || asset.requestable) && (
+            <RequestAssetButton asset={asset} blockedReason={requestBlocked} size="default" label="Request this asset"
+              className={requestBlocked ? "text-muted-foreground" : undefined} />
+          )}
           {isManager && section && asset.status !== "disposed" && (
             <Button variant="outline" asChild>
               <Link href={`/assets/section/${section.slug}/relocate?asset=${asset.id}`}><MapPinned /> Relocate</Link>

@@ -27,6 +27,7 @@ type Props = {
     | "id" | "asset_tag" | "name" | "category_id" | "department_id" | "location_id" | "status" | "serial_number"
     | "old_tag" | "brand_id" | "model_id"
     | "purchase_date" | "purchase_cost" | "supplier" | "warranty_expiry" | "notes" | "custom_fields"
+    | "requestable"
   >;
   /** Categories with their section (IT, vehicle, ...). */
   categories: (Option & { section: AssetSection })[];
@@ -207,6 +208,22 @@ export function AssetForm({
           </CardContent>
         </Card>
       )}
+
+      {/* Restricted by default: staff can only ask for assets ticked here. */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Asset requests</CardTitle>
+          <CardDescription>
+            Staff and other users can only request assets that are ticked here AND Available (in the store).
+            Leave it unticked for spares, servers, network equipment and anything not meant to be handed out.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <CheckboxField name="requestable" label="Open for asset requests" state={state}
+            defaultChecked={asset?.requestable ?? false}
+            hint="When ticked, the asset is listed on the Asset requests page while it is Available. It stays ticked when handed out, so it is offered again when it comes back." />
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader>

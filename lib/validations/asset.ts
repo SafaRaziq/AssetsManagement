@@ -45,6 +45,8 @@ export const assetSchema = z
     warrantyExpiry: optionalDate,
     notes: optionalText(2000),
     removePhoto: z.string().optional().transform((v) => v === "on"),
+    // "Open for asset requests" tick (a checkbox sends "on" only when ticked).
+    requestable: z.string().optional().transform((v) => v === "on"),
   })
   .refine((d) => !d.modelId || d.brandId, { message: "Choose the brand first", path: ["modelId"] })
   .refine((d) => !d.purchaseDate || !d.warrantyExpiry || d.warrantyExpiry >= d.purchaseDate, {

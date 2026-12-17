@@ -22,12 +22,17 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   // Disposal requests waiting for THIS user: Administrators approve pending
   // ones, ICT Officers complete approved ones. Others see no number.
   const disposalStatus = can(role, "approveDisposals") ? "pending" : can(role, "manageAssets") ? "approved" : null;
-  const [{ data: profile }, { count: disposalsWaiting }, latestNotifications, unreadNotifications] = await Promise.all([
+  const [{ data: profile }, { count: disposalsWaiting }, { count: assetRequestsWaiting }, latestNotifications, unreadNotifications] = await Promise.all([
     supabase.from("profiles").select("full_name, email").eq("id", user.id).single(),
     // Number shown next to "Disposals". head: true = count only, no rows.
     disposalStatus
       ? supabase.from("disposal_requests").select("id", { count: "exact", head: true })
           .eq("organization_id", organization.id).eq("status", disposalStatus)
+      : Promise.resolve({ count: 0 }),
+    // Number next to "Asset requests": requests waiting for an Administrator / ICT Officer.
+    can(role, "reviewAssetRequests")
+      ? supabase.from("asset_requests").select("id", { count: "exact", head: true })
+          .eq("organization_id", organization.id).eq("status", "pending")
       : Promise.resolve({ count: 0 }),
     // The bell in the top bar: the 6 newest in the inbox + the unread number.
     loadNotifications(supabase, user.id, { limit: 6 }),
@@ -44,6 +49,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
       defaultCollapsed={collapsed}
       canManageMembers={canManageMembers}
       disposalsWaiting={disposalsWaiting ?? 0}
+      assetRequestsWaiting={assetRequestsWaiting ?? 0}
       notifications={{ latest: latestNotifications, unread: unreadNotifications }}
       canManageMasterData={can(role, "manageMasterData")}
       canViewCompanySettings={can(role, "viewCompanySettings")}

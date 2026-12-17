@@ -1,6 +1,8 @@
 import { notFound } from "next/navigation";
-import { ArrowRight, Package } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, HandHelping, Package } from "lucide-react";
 import { TiltCard } from "@/components/assets/tilt-card";
+import { Button } from "@/components/ui/button";
 import { SECTIONS, type AssetSection } from "@/lib/assets";
 import { requireOrg } from "@/lib/org";
 import { can } from "@/lib/permissions";
@@ -39,6 +41,12 @@ export default async function AssetMenuPage() {
     .eq("organization_id", organization.id)
     .neq("status", "disposed");
   const assets = data ?? [];
+  // Requests waiting for a decision (shown on the Asset requests button for those who decide).
+  const { count } = can(role, "reviewAssetRequests")
+    ? await supabase.from("asset_requests").select("id", { count: "exact", head: true })
+        .eq("organization_id", organization.id).eq("status", "pending")
+    : { count: 0 };
+  const pendingRequests = count ?? 0;
 
   const countOf = (section?: AssetSection) => {
     const rows = section ? assets.filter((a) => a.category.section === section) : assets;
@@ -56,9 +64,21 @@ export default async function AssetMenuPage() {
 
   return (
     <div className="grid max-w-6xl gap-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Asset menu</h1>
-        <p className="text-muted-foreground">Choose a group of assets. Numbers do not count disposed assets.</p>
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-semibold">Asset menu</h1>
+          <p className="text-muted-foreground">Choose a group of assets. Numbers do not count disposed assets.</p>
+        </div>
+        {/* Asset requests: ask for an asset that is open for requests (and, for
+            Administrators / ICT Officers, approve the waiting ones). */}
+        <Button asChild>
+          <Link href="/asset-requests">
+            <HandHelping /> Asset requests
+            {pendingRequests > 0 && (
+              <span className="rounded-full bg-primary-foreground/20 px-1.5 text-xs">{pendingRequests}</span>
+            )}
+          </Link>
+        </Button>
       </div>
 
       <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">

@@ -201,7 +201,7 @@ Any asset type (IT, vehicles, furniture, office equipment, machinery…).
 - Notifications + sign-up approval (2026-12-14): `notifications` table written ONLY by triggers (new sign-up → admins;
   disposal pending → admins; approved → requester + ICT Officers; rejected → requester); handled ones auto-archive.
   Bell `components/notifications/notification-bell.tsx`, page /notifications (Inbox/Archived, archive/restore/delete).
-  `asset_requests` (Staff requesting assets, proposed in DATABASE_DESIGN 3.14) is NOT built: ask first.
+  `asset_requests` was built later (2026-12-17, see below).
   pgTAP 09_access_requests (26) + 11_notifications (24): 290 total. 17 browser checks.
 - Deployed (2026-12-14): https://nexus-asset-management.vercel.app (Vercel project `nexus-asset-management`, Hobby,
   connected to GitHub: every push to main deploys). `vercel.json` regions = hnd1 (Tokyo, next to Supabase).
@@ -218,4 +218,11 @@ Any asset type (IT, vehicles, furniture, office equipment, machinery…).
 - 5 roles (2026-12-17): Administrator (Owner) merged into Administrator (migration `merge_owner_into_admin`):
   enum value `owner` kept but blocked by CHECK constraints; any Administrator can manage other Administrators
   and delete the company; trigger keeps at least one active Administrator. pgTAP 333 total.
+- Asset requests (2026-12-17): `assets.requestable` ("Open for asset requests" tick on the Edit page, default OFF:
+  Available ≠ requestable) + `asset_requests` (pending → approved/rejected/cancelled, one pending per asset; approve =
+  `relocate_asset` to the requester's staff record). RPCs request_asset / review_asset_request / cancel_asset_request,
+  lists requestable_assets() + my_asset_requests() (security definer, harmless fields). Page /asset-requests (sidebar for
+  everyone, badge for Admin/ICT; button on Asset menu); "Request this asset" / "Not available" pop-up on the asset page.
+  Demo part 3 `scripts/demo-request-pool.mjs`: 20 spare laptops/desktops AST-00149…168 in the IT Store (requestable).
+  pgTAP 13_asset_requests (39): 372 total. 14 browser checks. 19 tables now.
 - Next: Phase 9 (bulk import from Excel/CSV), Phase 10 (audit log).

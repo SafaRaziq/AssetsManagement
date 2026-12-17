@@ -351,23 +351,27 @@ the holder. Trigger `guard_disposed_status` on assets: a new asset cannot start 
 `disposed` is only reachable when a **completed** request exists, and a disposed asset never
 changes status again.
 
-### 3.14 `asset_requests` — requests submitted by Staff *(proposed addition)*
-Your spec says Staff can "submit requests". This table supports that.
+### 3.14 `asset_requests` — members ask for an asset *(built 2026-12-17)*
+Any member asks for an asset that is **open for requests** (`assets.requestable`, the tick on the
+asset's Edit page, default off) **and** Available (in the store, no holder). An Administrator or ICT
+Officer approves (the asset is handed to the requester's staff record with `relocate_asset()`, so it
+shows in the relocation history) or rejects with a reason. Clients only read; RPCs
+`request_asset`, `review_asset_request`, `cancel_asset_request`; lists via `requestable_assets()`
+(harmless fields only, staff can't read the register) and `my_asset_requests()`.
 | Column | Type | Notes |
 |---|---|---|
 | id | uuid | **PK** |
 | organization_id | uuid | FK |
-| requested_by | uuid | FK → profiles |
-| type | request_type | new_asset / repair / return / other |
-| asset_id | uuid | nullable composite FK → assets (for repair/return) |
-| category_id | uuid | nullable composite FK → asset_categories (for new_asset) |
-| title | text | not null |
-| description | text | nullable |
-| status | request_status | default `pending` |
-| reviewed_by | uuid | nullable |
-| reviewed_at | timestamptz | nullable |
-| review_notes | text | nullable |
+| asset_id | uuid | composite FK → assets |
+| requested_by | uuid | FK → profiles (the login) |
+| employee_id | uuid | composite FK → employees (the asset goes to this record) |
+| reason | text | 1–500 chars |
+| status | asset_request_status | `pending` / `approved` / `rejected` / `cancelled` |
+| reviewed_by, reviewed_at, review_notes | | reviewer ≠ requester (CHECK) |
+| cancelled_by | uuid | |
 | created_at, updated_at | timestamptz | |
+
+Only ONE `pending` request per asset (partial unique index): first come, first served.
 
 ### 3.15 `audit_logs` — who changed what, when (append-only)
 | Column | Type | Notes |
@@ -476,7 +480,7 @@ organization check, so users cannot write rows into an organization they are not
 | asset_assignments | `role(org, MGR)` OR `assigned_to = me` | — (RPC) | — (RPC) | — (history kept) |
 | maintenance_records | `member(org)` AND the asset is visible to me (assets policy: `READ`, or staff holding it) | `role(org, MGR)` | `role(org, MGR)` | `role(org, ADM)` |
 | disposal_requests | `role(org, READ)` | — (RPC `request_disposal`) | — (RPCs `review_disposal`, `complete_disposal`, `cancel_disposal`) | — |
-| asset_requests | `requested_by = me` OR `role(org, MGR)` | `member(org)` and `requested_by = me` | `role(org, MGR)` (review) OR (`requested_by = me` AND status `pending`) | — |
+| asset_requests | `requested_by = me` OR `role(org, MGR + viewer, auditor)` | — (RPC `request_asset`) | — (RPCs review / cancel) | — |
 | audit_logs | `role(org, ADM)` | — (trigger only) | — | — |
 
 ### Storage (`asset-files` bucket, **private**)
@@ -497,7 +501,7 @@ organizations with users of each role, then assert for example:
 
 ## 7. Decisions (approved)
 1. Master data is managed by Owner, Admin and Asset Manager.
-2. `asset_requests` table is included so Staff can submit requests.
+2. `asset_requests` lets any member ask for an asset that is open for requests (built 2026-12-17).
 3. Supplier / vendor are free-text columns (no separate table).
 4. Default currency `MYR`, editable per organization.
 5. Asset tags use one counter per organization: `{prefix}-00001` (prefix editable, default `AST`).
