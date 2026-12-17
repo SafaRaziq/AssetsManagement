@@ -34,7 +34,7 @@ name comes from the database (set up once on /setup), never hard-coded.
 
 ## Single company & security rules (most important)
 - The company = the ONE row in `organizations` (unique index `organizations_only_one`). The first
-  user signs up, sets up the company on `/setup` and becomes Administrator (Owner). After that,
+  user signs up, sets up the company on `/setup` and becomes Administrator. After that,
   people sign up and WAIT for an Administrator's approval (`access_requests`; removed 2026-12-11, restored
   2026-12-14), or Administrators add / invite them. NO e-mail confirmation: `signUp` creates the account
   already confirmed with the admin client, logs in, calls `request_access()` → /setup "Waiting for approval".
@@ -52,8 +52,8 @@ name comes from the database (set up once on /setup), never hard-coded.
   never point to another tenant's data. `organization_id` can never be changed on update.
 - Multi-table workflows (create org, accept invite, check-out/in, approve disposal) are
   Postgres functions (RPC) so they are atomic and permission-checked in one place.
-- Roles per organization: `owner`, `admin`, `asset_manager`, `staff`, `viewer`, `auditor`. Shown as
-  Administrator (Owner), Administrator, **ICT Officer** (student's choice, keep it), Staff,
+- 5 roles: `admin`, `asset_manager`, `staff`, `viewer`, `auditor`. Shown as
+  Administrator, **ICT Officer** (student's choice, keep it), Staff,
   Management / Viewer, Auditor (labels in `lib/permissions.ts`). Viewer/Auditor are read-only;
   Auditor also sees history/audit log. Staff can only view assets assigned to them + own staff record.
 - Secrets: only in `.env.local` (git-ignored); keep `.env.example` updated. **Never** use
@@ -215,4 +215,7 @@ Any asset type (IT, vehicles, furniture, office equipment, machinery…).
   "next free" suggestion skips them; the staff-no. field lists them as "Reserved · free". Employees list: live
   search + sort (name / staff no.). Asset form: "+ New brand" / "+ New model" (`components/assets/quick-add.tsx`,
   `quickAddBrand` / `quickAddModel`), no need to go to Master data first.
+- 5 roles (2026-12-17): Administrator (Owner) merged into Administrator (migration `merge_owner_into_admin`):
+  enum value `owner` kept but blocked by CHECK constraints; any Administrator can manage other Administrators
+  and delete the company; trigger keeps at least one active Administrator. pgTAP 333 total.
 - Next: Phase 9 (bulk import from Excel/CSV), Phase 10 (audit log).

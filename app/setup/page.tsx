@@ -17,7 +17,7 @@ export const metadata = { title: "Set up" };
 /**
  * Logged-in users who are not active members of the company end up here.
  * - The company is not set up yet (brand-new installation): set it up now;
- *   this first user becomes the Administrator (Owner).
+ *   this first user becomes the Administrator.
  * - The company exists: they signed up and wait for an Administrator's approval,
  *   were declined, are suspended, or have no access at all (then they can ask).
  */

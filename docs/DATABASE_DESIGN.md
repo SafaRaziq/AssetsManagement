@@ -427,36 +427,38 @@ Helpers and RPCs are `SECURITY DEFINER` with `set search_path = ''`, and always 
 
 ## 5. Role permission matrix
 
-Labels shown in the app (database value in brackets): **Administrator (Owner)** (`owner`),
-**Administrator** (`admin`), **ICT Officer** (`asset_manager`), **Staff** (`staff`),
+5 roles. Labels shown in the app (database value in brackets): **Administrator** (`admin`), **ICT Officer** (`asset_manager`), **Staff** (`staff`),
 **Management / Viewer** (`viewer`), **Auditor** (`auditor`). Viewer and Auditor are
 read-only: they have no INSERT/UPDATE/DELETE policy on any table.
+The old Owner role (`owner`) was merged into Administrator on 2026-12-17 (migration
+`20261217090000_merge_owner_into_admin.sql`): the value stays in the enum type, but CHECK
+constraints stop it from being stored, and every Administrator has the rights the Owner had.
 
-| Action | Owner | Admin | ICT Officer | Staff | Viewer | Auditor |
-|---|:-:|:-:|:-:|:-:|:-:|:-:|
-| Edit organization settings | ✔ | ✔ | | | | |
-| Delete organization | ✔ | | | | | |
-| Create / suspend / remove users, change roles | ✔ | ✔ (not Owners) | | | | |
-| Manage master data and staff records (employees) | ✔ | ✔ | ✔ | | | |
-| View all assets (incl. purchase cost, supplier) | ✔ | ✔ | ✔ | only assigned to them | ✔ | ✔ |
-| View employees (who holds what) | ✔ | ✔ | ✔ | own record | ✔ | ✔ |
-| View relocation history | ✔ | ✔ | ✔ | moves to them | | ✔ |
-| Create / edit assets, upload files | ✔ | ✔ | ✔ | | | |
-| Assign / relocate | ✔ | ✔ | ✔ | | | |
-| Delete asset record (mistakes only) | ✔ | ✔ | | | | |
-| Maintenance records | ✔ | ✔ | ✔ | view for own assets | view | view |
-| View disposals | ✔ | ✔ | ✔ | | ✔ | ✔ |
-| Request / complete disposal | ✔ | ✔ | ✔ | | | |
-| Approve / reject disposal (not own request) | ✔ | ✔ | | | | |
-| Submit asset requests | ✔ | ✔ | ✔ | ✔ | | |
-| View audit log | ✔ | ✔ | | | | ✔ |
-| Dashboard / reports | ✔ | ✔ | ✔ | own assets only | ✔ | ✔ |
+| Action | Admin | ICT Officer | Staff | Viewer | Auditor |
+|---|:-:|:-:|:-:|:-:|:-:|
+| Edit organization settings | ✔ | | | | |
+| Delete organization | ✔ | | | | |
+| Create / suspend / remove users, change roles | ✔ | | | | |
+| Manage master data and staff records (employees) | ✔ | ✔ | | | |
+| View all assets (incl. purchase cost, supplier) | ✔ | ✔ | only assigned to them | ✔ | ✔ |
+| View employees (who holds what) | ✔ | ✔ | own record | ✔ | ✔ |
+| View relocation history | ✔ | ✔ | moves to them | | ✔ |
+| Create / edit assets, upload files | ✔ | ✔ | | | |
+| Assign / relocate | ✔ | ✔ | | | |
+| Delete asset record (mistakes only) | ✔ | | | | |
+| Maintenance records | ✔ | ✔ | view for own assets | view | view |
+| View disposals | ✔ | ✔ | | ✔ | ✔ |
+| Request / complete disposal | ✔ | ✔ | | | |
+| Approve / reject disposal (not own request) | ✔ | | | | |
+| Submit asset requests | ✔ | ✔ | ✔ | | |
+| View audit log | ✔ | | | | ✔ |
+| Dashboard / reports | ✔ | ✔ | own assets only | ✔ | ✔ |
 
 ## 6. RLS policies (per table)
 
 Notation: `member(org)` = `is_org_member(organization_id)`;
 `role(org, …)` = `has_org_role(organization_id, array[…])`;
-`MGR` = `owner, admin, asset_manager`; `ADM` = `owner, admin`; `READ` = `MGR` + `viewer, auditor`
+`MGR` = `admin, asset_manager`; `ADM` = `admin` (old policies still list `owner` too, which never matches); `READ` = `MGR` + `viewer, auditor`
 (assets and employees SELECT use `READ`; asset_movements SELECT uses `MGR` + `auditor`);
 `me` = `(select auth.uid())`. RLS is **enabled on every table**; anything not allowed by a
 policy is denied by default. Every INSERT/UPDATE policy has a `WITH CHECK` that repeats the
@@ -465,9 +467,9 @@ organization check, so users cannot write rows into an organization they are not
 | Table | SELECT | INSERT | UPDATE | DELETE |
 |---|---|---|---|---|
 | profiles | `id = me` OR shares any organization with me | — (trigger) | `id = me` | — |
-| organizations | `member(id)` | — (RPC `create_organization`) | `role(id, ADM)` | `role(id, owner)` |
-| organization_members | `member(org)` | — (RPCs only) | `role(org, ADM)`; Admin cannot touch Owner rows | `role(org, ADM)` OR `user_id = me` (leave); last-owner trigger |
-| invitations | `role(org, ADM)` | `role(org, ADM)` and (`role <> 'owner'` OR `role(org, owner)`) | `role(org, ADM)` (revoke) | `role(org, ADM)` |
+| organizations | `member(id)` | — (RPC `create_organization`) | `role(id, ADM)` | `role(id, ADM)` |
+| organization_members | `member(org)` | — (RPCs only) | `role(org, ADM)` | `role(org, ADM)` OR `user_id = me` (leave); last-Administrator trigger |
+| invitations | `role(org, ADM)` | `role(org, ADM)` (CHECK: never `owner`) | `role(org, ADM)` (revoke) | `role(org, ADM)` |
 | departments, locations, asset_categories, custom_field_definitions | `member(org)` | `role(org, MGR)` | `role(org, MGR)` | `role(org, MGR)` |
 | assets | `role(org, MGR)` OR (`member(org)` AND `assigned_to = me`) | `role(org, MGR)` | `role(org, MGR)` | `role(org, ADM)` |
 | asset_documents | `role(org, MGR)` OR asset is assigned to me | `role(org, MGR)` | `role(org, MGR)` | `role(org, MGR)` |

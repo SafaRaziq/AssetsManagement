@@ -29,7 +29,7 @@ export const changePasswordSchema = z
     path: ["newPassword"],
   });
 
-/** "Request a different role" (My profile). The owner role can never be asked for. */
+/** "Request a different role" (My profile). */
 export const roleRequestSchema = z.object({
   role: z.enum(["admin", "asset_manager", "staff", "viewer", "auditor"], "Choose a role"),
   reason: z.string().trim().max(500, "Max 500 characters").default(""),

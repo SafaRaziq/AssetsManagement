@@ -26,7 +26,7 @@ import {
  */
 
 type ActionResult = { error?: string };
-const NO_PERMISSION = "Only Owners, Admins and Asset Managers can change master data.";
+const NO_PERMISSION = "Only Administrators and ICT Officers can change master data.";
 
 /** Common start of every action: current organization + permission check. */
 async function start() {

@@ -48,7 +48,7 @@ npm run dev                 # http://localhost:3000
 
 | E-mail | Role |
 |---|---|
-| owner@example.com | Administrator (Owner) |
+| owner@example.com | Administrator |
 | **admin@example.com** | **Administrator** |
 | manager@example.com | ICT Officer |
 | staff@example.com | Staff |
@@ -92,8 +92,7 @@ The password is typed only in your terminal, never stored in the repository.
 
 | Role (shown as) | Can do |
 |---|---|
-| Administrator (Owner) | Everything, including managing other Owners |
-| Administrator | Company settings, users, all assets and master data, approve disposals |
+| Administrator | Everything: company settings, users and roles (incl. other Administrators), all assets and master data, approve sign-ups and disposals |
 | ICT Officer | Master data, assets, relocation, maintenance, request / complete disposals, label printing |
 | Staff | See their own staff record and the assets assigned to them |
 | Management / Viewer | Read-only: dashboard, all assets, disposals, reports |

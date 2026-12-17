@@ -323,7 +323,7 @@ export async function loadDisposals(db, orgId, must) {
     return;
   }
   const members = must(await db.from("organization_members").select("user_id, role").eq("organization_id", orgId), "members");
-  const owner = members.find((m) => m.role === "owner")?.user_id ?? null;
+  const owner = members.find((m) => m.role === "admin")?.user_id ?? null;
   const ictProfile = must(await db.from("profiles").select("id").eq("email", "ict.officer@example.com"), "ICT officer");
   const ict = ictProfile[0]?.id ?? owner;
   const assets = must(await db.from("assets").select("id, name, serial_number, status, old_tag").eq("organization_id", orgId), "assets");

@@ -61,7 +61,7 @@ export async function changePassword(_prev: FormState, formData: FormData): Prom
 /**
  * Ask an Administrator for another role (e.g. Staff → ICT Officer).
  * request_role() in the database checks everything (one open request at a time,
- * no owner role, Administrators can't use it) and the Administrators get a notification.
+ * Administrators can't use it) and the Administrators get a notification.
  */
 export async function requestRole(_prev: FormState, formData: FormData): Promise<FormState> {
   await requireUser();

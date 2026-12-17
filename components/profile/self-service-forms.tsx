@@ -13,7 +13,7 @@ type Option = { value: string; label: string };
 
 /**
  * "Request a different role" on My profile. `roles` = the roles this person may
- * ask for (not the owner role, not their current role). An Administrator decides
+ * ask for (any role except their current one). An Administrator decides
  * on Users & members; the answer arrives as a notification.
  */
 export function RoleRequestForm({ roles }: { roles: OrgRole[] }) {

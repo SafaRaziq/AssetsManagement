@@ -18,7 +18,7 @@ export async function setupCompany(_prev: FormState, formData: FormData): Promis
   if (!parsed.success) return zodErrorState(parsed.error, values);
 
   const supabase = await createClient();
-  // One database function creates the company AND makes us its Administrator (Owner).
+  // One database function creates the company AND makes us its Administrator.
   const { data: orgId, error } = await supabase.rpc("create_organization", {
     p_name: parsed.data.name,
     p_currency: parsed.data.currency,

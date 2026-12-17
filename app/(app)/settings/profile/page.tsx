@@ -7,7 +7,7 @@ import { requireUser } from "@/lib/auth";
 import { formatDate } from "@/lib/format";
 import { buildLocationTree } from "@/lib/locations";
 import { requireOrg } from "@/lib/org";
-import { ROLES, ROLE_DESCRIPTIONS, ROLE_LABELS } from "@/lib/permissions";
+import { ROLES, ROLE_DESCRIPTIONS, ROLE_LABELS, can } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata = { title: "My profile" };
@@ -57,10 +57,10 @@ export default async function ProfilePage() {
     };
   }
 
-  // Administrators change roles themselves; everyone else may ask for any other role except Owner.
-  const isAdministrator = role === "owner" || role === "admin";
+  // Administrators change roles themselves; everyone else may ask for any other role.
+  const isAdministrator = can(role, "manageMembers");
   const waiting = lastRequest?.status === "pending";
-  const askable = ROLES.filter((r) => r !== "owner" && r !== role);
+  const askable = ROLES.filter((r) => r !== role);
 
   return (
     <div className="grid max-w-3xl gap-6">

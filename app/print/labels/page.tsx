@@ -18,7 +18,7 @@ const MAX_LABELS = 300;
 /**
  * Print page for asset stickers: /print/labels?ids=<id>&ids=<id>&type=qr&size=medium&layout=sheet
  * It lives outside the (app) folder, so the sidebar and top bar are not around it.
- * Owner, Admin and ICT Officer only (others get 404).
+ * Administrator and ICT Officer only (others get 404).
  *
  * How printing works: the labels are drawn at their real size in mm. The <style>
  * below tells the printer the paper size (@page): an A4 sheet, or exactly one

@@ -26,7 +26,7 @@ import type { Json, TablesInsert } from "@/lib/types";
  *   7. go to the asset's page
  */
 
-const NO_PERMISSION = "Only Owners, Admins and Asset Managers can change assets.";
+const NO_PERMISSION = "Only Administrators and ICT Officers can change assets.";
 
 export async function saveAsset(_prev: FormState, formData: FormData): Promise<FormState> {
   const { organization, role } = await requireOrg();
@@ -178,10 +178,10 @@ export async function saveAsset(_prev: FormState, formData: FormData): Promise<F
   redirect(`/assets/${assetId}${notice}`);
 }
 
-/** Delete an asset record (Owner/Admin, for mistakes) and its photo. */
+/** Delete an asset record (Administrator, for mistakes) and its photo. */
 export async function deleteAsset(id: string): Promise<{ error?: string }> {
   const { role } = await requireOrg();
-  if (!can(role, "deleteAssets")) return { error: "Only Owners and Admins can delete assets." };
+  if (!can(role, "deleteAssets")) return { error: "Only Administrators can delete assets." };
   if (!z.uuid().safeParse(id).success) return { error: "Invalid id." };
 
   const supabase = await createClient();

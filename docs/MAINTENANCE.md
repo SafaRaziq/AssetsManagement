@@ -95,7 +95,7 @@ friendly UI. The real rules are the RLS policies in `supabase/migrations/`, test
 | Brand logos | `lib/brands.ts` (bucket, size/type), `saveBrand` in `app/(app)/master-data/actions.ts`, slot in `app/(app)/master-data/brands/page.tsx` |
 | Employees search / sort / staff no. picker | `components/master-data/employee-table.tsx` (live search + sort), `components/master-data/staff-no-field.tsx` (scrollable list, next free number, reserved numbers = `RESERVED_STAFF_NOS` in `lib/config.ts`) |
 | Add a brand / model from the asset form | `components/assets/quick-add.tsx`, `quickAddBrand` / `quickAddModel` in `app/(app)/master-data/actions.ts` |
-| Who sees Company settings | `viewCompanySettings` in `lib/permissions.ts` (Owner, Admin, ICT Officer read-only) |
+| Who sees Company settings | `viewCompanySettings` in `lib/permissions.ts` (Administrator, ICT Officer read-only) |
 | A master data page link | `components/app/master-data-menu.tsx` (`MASTER_DATA_PAGES`): the "Master data" drop-down in the top bar |
 | Profile menu (top right: My profile, Settings, Log out + "Log out?" pop-up) | `components/app/user-menu.tsx` |
 | The "choose an asset" box (category + type to search) | `components/assets/asset-picker.tsx`, data from `lib/asset-picker.ts` |

@@ -16,10 +16,10 @@ set search_path = public, extensions;
 -- The one-company rule itself is tested in 06_single_company.test.sql.
 drop index public.organizations_only_one;
 
-select plan(35);
+select plan(36);
 
 -- ---------------------------------------------------------------------------
--- Test users. Org A: owner, admin, asset manager, staff. Org B: owner.
+-- Test users. Org A: two admins (the first created the org), asset manager, staff. Org B: admin.
 -- "newbie" belongs to no organization yet (will accept an invite).
 -- ---------------------------------------------------------------------------
 insert into auth.users (id, email, raw_user_meta_data) values
@@ -61,7 +61,7 @@ select is(
   (select role::text from organization_members
     where organization_id = current_setting('test.org_a')::uuid
       and user_id = 'a0000000-0000-0000-0000-000000000001'),
-  'owner', 'create_organization makes the caller the Owner'
+  'admin', 'create_organization makes the caller an Administrator'
 );
 select is(
   (select slug from organizations where id = current_setting('test.org_a')::uuid),
@@ -87,9 +87,9 @@ select is((select count(*) from profiles), 4::bigint, 'staff A sees profiles of 
 select is((select count(*) from profiles where email = 'owner.b@test.com'), 0::bigint,
   'staff A cannot see profile of a user in another organization');
 
-select pg_temp.act_as('b0000000-0000-0000-0000-000000000001');  -- owner B
-select is((select count(*) from organizations), 1::bigint, 'owner B sees only organization B');
-select is((select count(*) from organization_members), 1::bigint, 'owner B sees only their own membership');
+select pg_temp.act_as('b0000000-0000-0000-0000-000000000001');  -- admin B
+select is((select count(*) from organizations), 1::bigint, 'admin B sees only organization B');
+select is((select count(*) from organization_members), 1::bigint, 'admin B sees only their own membership');
 
 select pg_temp.act_as('c0000000-0000-0000-0000-000000000001');  -- newbie, no org
 select is((select count(*) from organizations), 0::bigint, 'a user without membership sees no organizations');
@@ -105,7 +105,7 @@ select throws_ok(
 );
 select throws_ok(
   format($$ insert into organization_members (organization_id, user_id, role)
-            values (%L, 'a0000000-0000-0000-0000-000000000004', 'owner') $$, current_setting('test.org_b')),
+            values (%L, 'a0000000-0000-0000-0000-000000000004', 'admin') $$, current_setting('test.org_b')),
   '42501', null, 'nobody can add themselves to an organization directly'
 );
 select throws_ok(
@@ -131,7 +131,7 @@ select throws_ok(
   format($$ insert into invitations (organization_id, email, role, invited_by)
             values (%L, 'boss@test.com', 'owner', 'a0000000-0000-0000-0000-000000000002') $$,
          current_setting('test.org_a')),
-  '42501', null, 'admin cannot invite an owner'
+  '23514', null, 'the old owner role can no longer be given in an invitation'
 );
 
 -- Remember the token (read as superuser) for the tests below.
@@ -147,14 +147,14 @@ select throws_ok(
 );
 select is((select count(*) from invitations), 0::bigint, 'asset manager cannot read invitations');
 
-select pg_temp.act_as('b0000000-0000-0000-0000-000000000001');  -- owner B
+select pg_temp.act_as('b0000000-0000-0000-0000-000000000001');  -- admin B
 select throws_ok(
   format($$ insert into invitations (organization_id, email, role, invited_by)
             values (%L, 'spy@test.com', 'admin', 'b0000000-0000-0000-0000-000000000001') $$,
          current_setting('test.org_a')),
-  '42501', null, 'owner of org B cannot create invitations for org A'
+  '42501', null, 'admin of org B cannot create invitations for org A'
 );
-select is((select count(*) from invitations), 0::bigint, 'owner of org B cannot read org A invitations');
+select is((select count(*) from invitations), 0::bigint, 'admin of org B cannot read org A invitations');
 select throws_ok(
   format('select accept_invitation(%L)', current_setting('test.token')),
   'P0001', 'This invitation was sent to a different e-mail address',
@@ -180,15 +180,15 @@ select throws_ok(format('select accept_invitation(%L)', current_setting('test.to
 -- Role changes
 -- ---------------------------------------------------------------------------
 select pg_temp.act_as('a0000000-0000-0000-0000-000000000002');  -- admin A
-select is_empty(
-  $$ update organization_members set role = 'staff'
+select isnt_empty(
+  $$ update organization_members set job_title = 'Director'
      where user_id = 'a0000000-0000-0000-0000-000000000001' returning id $$,
-  'admin cannot change the owner'
+  'an Administrator can manage another Administrator (no Owner any more)'
 );
 select throws_ok(
   $$ update organization_members set role = 'owner'
      where user_id = 'a0000000-0000-0000-0000-000000000004' $$,
-  '42501', null, 'admin cannot promote someone to owner'
+  '23514', null, 'nobody can be given the old owner role'
 );
 select isnt_empty(
   $$ update organization_members set role = 'asset_manager'
@@ -196,12 +196,17 @@ select isnt_empty(
   'admin can change a staff member''s role'
 );
 
-select pg_temp.act_as('a0000000-0000-0000-0000-000000000001');  -- owner A
+select pg_temp.act_as('a0000000-0000-0000-0000-000000000001');  -- first admin A
+select isnt_empty(
+  $$ update organization_members set role = 'staff'
+     where user_id = 'a0000000-0000-0000-0000-000000000002' returning id $$,
+  'an Administrator can demote another Administrator'
+);
 select throws_ok(
-  $$ update organization_members set role = 'admin'
+  $$ update organization_members set role = 'staff'
      where user_id = 'a0000000-0000-0000-0000-000000000001' $$,
-  'P0001', 'An organization must have at least one active owner',
-  'the last owner cannot demote themselves'
+  'P0001', 'The company must keep at least one active Administrator',
+  'the last Administrator cannot demote themselves'
 );
 
 -- Suspended members lose access immediately.
@@ -211,11 +216,11 @@ update organization_members set status = 'suspended'
 select pg_temp.act_as('a0000000-0000-0000-0000-000000000003');
 select is((select count(*) from organizations), 0::bigint, 'a suspended member cannot see the organization');
 
--- Deleting an organization: admin cannot, owner can (cascade passes the owner rule).
-select pg_temp.act_as('a0000000-0000-0000-0000-000000000002');
-select is_empty($$ delete from organizations returning id $$, 'admin cannot delete the organization');
+-- Deleting an organization: only an Administrator (cascade passes the "last Administrator" rule).
+select pg_temp.act_as('a0000000-0000-0000-0000-000000000002');  -- demoted to staff above
+select is_empty($$ delete from organizations returning id $$, 'a non-Administrator cannot delete the organization');
 select pg_temp.act_as('a0000000-0000-0000-0000-000000000001');
-select isnt_empty($$ delete from organizations returning id $$, 'owner can delete their organization (cascade)');
+select isnt_empty($$ delete from organizations returning id $$, 'an Administrator can delete the organization (cascade)');
 
 select * from finish();
 rollback;

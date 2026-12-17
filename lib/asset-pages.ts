@@ -10,7 +10,7 @@ import { createClient } from "@/lib/supabase/server";
  * Server helpers shared by the asset pages (Phase 3).
  */
 
-/** Pages that create or edit assets: Owner, Admin, Asset Manager only (others get 404). */
+/** Pages that create or edit assets: Administrator, ICT Officer only (others get 404). */
 export async function requireAssetManager() {
   const current = await requireOrg();
   if (!can(current.role, "manageAssets")) notFound();

@@ -2,9 +2,9 @@
 -- Demo seed data (runs automatically on `npm run db:reset`, LOCAL ONLY).
 -- Every demo user's password is:  Password123!
 --
---   owner@example.com    Owner          Demo Corporation
+--   owner@example.com    Admin          Demo Corporation
 --   admin@example.com    Admin          Demo Corporation
---   manager@example.com  Asset Manager  Demo Corporation
+--   manager@example.com  ICT Officer    Demo Corporation
 --   staff@example.com    Staff          Demo Corporation
 --   (one company only: the database allows a single organization)
 --
@@ -48,7 +48,7 @@ insert into public.organizations (id, name, slug, asset_tag_prefix, currency, cr
    'd0000000-0000-0000-0000-000000000001');
 
 insert into public.organization_members (organization_id, user_id, role, job_title) values
-  ('0d000000-0000-0000-0000-000000000001', 'd0000000-0000-0000-0000-000000000001', 'owner',         'Managing Director'),
+  ('0d000000-0000-0000-0000-000000000001', 'd0000000-0000-0000-0000-000000000001', 'admin',         'Managing Director'),
   ('0d000000-0000-0000-0000-000000000001', 'd0000000-0000-0000-0000-000000000002', 'admin',         'Operations Manager'),
   ('0d000000-0000-0000-0000-000000000001', 'd0000000-0000-0000-0000-000000000003', 'asset_manager', 'Asset Officer'),
   ('0d000000-0000-0000-0000-000000000001', 'd0000000-0000-0000-0000-000000000004', 'staff',         'Sales Executive');

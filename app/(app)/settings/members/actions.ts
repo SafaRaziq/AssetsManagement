@@ -132,8 +132,8 @@ export async function revokeInvitation(invitationId: string): Promise<{ error?: 
 
 /**
  * Approve (with a role) or reject a self sign-up. The database function
- * decide_access_request() checks that the caller is an Owner/Admin, that only
- * an Owner gives the owner role, and creates the membership in the same step.
+ * decide_access_request() checks that the caller is an Administrator and
+ * creates the membership in the same step.
  * (It also archives the "new user waiting" notifications.)
  */
 export async function decideAccessRequest(
@@ -164,7 +164,7 @@ export async function decideAccessRequest(
 /* -------------------------------------------------------------------------- */
 
 /**
- * Owner/Admin creates a login account for a colleague and adds them to the
+ * Administrator creates a login account for a colleague and adds them to the
  * current organization in one step (no e-mail needed). The admin tells the
  * colleague the first password; they can change it later in "My profile".
  */
@@ -175,7 +175,7 @@ export async function addUser(_prev: FormState, formData: FormData): Promise<For
   const safeValues = { ...values };
   delete safeValues.password; // never echo the password back to the browser
 
-  if (!can(role, "manageMembers")) return { error: "Only owners and admins can add users." };
+  if (!can(role, "manageMembers")) return { error: "Only Administrators can add users." };
   const parsed = addUserSchema.safeParse(values);
   if (!parsed.success) return zodErrorState(parsed.error, safeValues);
   if (!assignableRoles(role).includes(parsed.data.role)) {
@@ -220,7 +220,7 @@ export async function addUser(_prev: FormState, formData: FormData): Promise<For
 }
 
 /**
- * Owner/Admin edits a member: job title (always), and name/password (only if
+ * Administrator edits a member: job title (always), and name/password (only if
  * the member belongs to NO other organization: a person's login account is
  * shared by all their organizations, so an admin of one company must not be
  * able to take over an account that is also used at another company).
@@ -232,7 +232,7 @@ export async function editMember(_prev: FormState, formData: FormData): Promise<
   const safeValues = { ...values };
   delete safeValues.newPassword; // never echo the password back to the browser
 
-  if (!can(role, "manageMembers")) return { error: "Only owners and admins can edit users." };
+  if (!can(role, "manageMembers")) return { error: "Only Administrators can edit users." };
   const parsed = editMemberSchema.safeParse(values);
   if (!parsed.success) return zodErrorState(parsed.error, safeValues);
 
@@ -249,11 +249,7 @@ export async function editMember(_prev: FormState, formData: FormData): Promise<
   if (member.user_id === user.id) {
     return { error: "To edit your own account, use \"My profile\".", values: safeValues };
   }
-  if (member.role === "owner" && role !== "owner") {
-    return { error: "Only an owner can edit another owner.", values: safeValues };
-  }
-
-  // Job title belongs to this organization only: RLS allows owner/admin to update it.
+  // Job title belongs to this organization only: RLS allows Administrators to update it.
   const { error: titleError } = await supabase
     .from("organization_members")
     .update({ job_title: parsed.data.jobTitle || null })
@@ -302,7 +298,7 @@ export async function editMember(_prev: FormState, formData: FormData): Promise<
 /**
  * Approve or decline a member's request for another role ("Role change requests"
  * card). decide_role_request() in the database checks that the caller is an
- * Owner/Admin, changes the role and tells the member (notification).
+ * Administrator, changes the role and tells the member (notification).
  */
 export async function decideRoleRequest(
   requestId: string,

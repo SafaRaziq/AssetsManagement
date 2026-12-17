@@ -8,14 +8,18 @@ import type { OrgRole } from "@/lib/types";
  * the database refuses the action. Keep this table in sync with
  * docs/DATABASE_DESIGN.md §5.
  */
-export const ROLES: OrgRole[] = ["owner", "admin", "asset_manager", "staff", "viewer", "auditor"];
+export const ROLES: OrgRole[] = ["admin", "asset_manager", "staff", "viewer", "auditor"];
 
 /**
+ * The 5 roles people can have. ("owner" is an old database value from before
+ * 2026-12-17: it was merged into Administrator and can no longer be stored.
+ * It stays in the lists below only because the database type still has it.)
+ *
  * Names shown in the app. The database values stay short and technical
  * (e.g. asset_manager); only these labels are what users see.
  */
 export const ROLE_LABELS: Record<OrgRole, string> = {
-  owner: "Administrator (Owner)",
+  owner: "Administrator", // old value, see above
   admin: "Administrator",
   asset_manager: "ICT Officer",
   staff: "Staff",
@@ -24,8 +28,8 @@ export const ROLE_LABELS: Record<OrgRole, string> = {
 };
 
 export const ROLE_DESCRIPTIONS: Record<OrgRole, string> = {
-  owner: "Created the organization. Everything an Administrator can do, and can delete the organization.",
-  admin: "Overall system administration: user accounts, roles, staff records, assets and all reports.",
+  owner: "Same as Administrator.",
+  admin: "Full control of the system: company settings, user accounts and roles (including other Administrators), sign-up and disposal approvals, staff records, assets and all reports.",
   asset_manager: "Daily ICT asset management: register and update assets, assign and relocate them, record repairs.",
   staff: "View your own staff information and the equipment assigned to you.",
   viewer: "Monitor and review: dashboard, asset inventory and reports. Cannot add, edit or delete anything.",
@@ -58,7 +62,5 @@ export function can(role: OrgRole, permission: Permission): boolean {
 
 /** Roles that `actorRole` is allowed to give to other people. */
 export function assignableRoles(actorRole: OrgRole): OrgRole[] {
-  if (actorRole === "owner") return ROLES;
-  if (actorRole === "admin") return ROLES.filter((r) => r !== "owner");
-  return [];
+  return can(actorRole, "manageMembers") ? ROLES : [];
 }

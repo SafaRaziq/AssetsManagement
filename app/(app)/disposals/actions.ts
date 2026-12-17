@@ -17,10 +17,10 @@ import { isUuid } from "@/lib/utils";
  * form with Zod, then call ONE database function that does the real work and
  * the real permission check:
  *
- *   requestDisposal   -> request_disposal()   step 1 (Owner/Admin/ICT Officer)
- *   reviewDisposal    -> review_disposal()    step 2 (Owner/Admin, not the requester)
+ *   requestDisposal   -> request_disposal()   step 1 (Administrator/ICT Officer)
+ *   reviewDisposal    -> review_disposal()    step 2 (Administrator, not the requester)
  *   completeDisposal  -> complete_disposal()  step 3 (asset becomes Disposed)
- *   cancelDisposal    -> cancel_disposal()    requester or Owner/Admin
+ *   cancelDisposal    -> cancel_disposal()    requester or Administrator
  */
 
 /** Pages that show disposals or asset statuses: refresh them after every change. */

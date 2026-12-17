@@ -73,7 +73,7 @@ export async function saveMaintenance(_prev: FormState, formData: FormData): Pro
   redirect(values.back === "list" ? "/maintenance" : `/assets/${saved.asset_id}`);
 }
 
-/** Delete a record entered by mistake (Owner/Admin). Real jobs are Cancelled instead. */
+/** Delete a record entered by mistake (Administrator). Real jobs are Cancelled instead. */
 export async function deleteMaintenance(id: string): Promise<{ error?: string }> {
   const { role } = await requireOrg();
   if (!can(role, "deleteAssets")) return { error: "Only Administrators can delete maintenance records." };

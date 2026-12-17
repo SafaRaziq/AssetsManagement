@@ -9,7 +9,7 @@ export const metadata = { title: "Request disposal" };
 
 /**
  * Step 1 of the disposal workflow. URL: /disposals/new  (?asset=<id> from an asset's page)
- * Owner, Admin and ICT Officer only (others get 404).
+ * Administrator and ICT Officer only (others get 404).
  */
 export default async function NewDisposalPage({ searchParams }: PageProps<"/disposals/new">) {
   const { organization } = await requireAssetManager();

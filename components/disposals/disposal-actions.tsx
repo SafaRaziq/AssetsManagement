@@ -13,7 +13,7 @@ import { todayIso } from "@/lib/maintenance";
  * the current user sees (and the database checks the permission again).
  */
 
-/** Step 2: Owner / Admin approves or rejects. Two submit buttons, one form. */
+/** Step 2: Administrator approves or rejects. Two submit buttons, one form. */
 export function ReviewForm({ requestId }: { requestId: string }) {
   const [state, formAction] = useActionState(reviewDisposal, undefined);
   return (
@@ -53,7 +53,7 @@ export function CompleteForm({ requestId, currency, sold }: { requestId: string;
   );
 }
 
-/** Cancel a pending or approved request (requester or Owner / Admin). Asks first. */
+/** Cancel a pending or approved request (requester or Administrator). Asks first. */
 export function CancelForm({ requestId }: { requestId: string }) {
   const [state, formAction] = useActionState(cancelDisposal, undefined);
   return (

@@ -222,8 +222,8 @@ export default async function MembersPage() {
             <TableBody>
               {members?.map((m) => {
                 const isSelf = m.user_id === user.id;
-                // Admins cannot manage Owners; nobody changes their own role here.
-                const canManage = !isSelf && (role === "owner" || m.role !== "owner");
+                // Nobody changes their own role here (use "My profile").
+                const canManage = !isSelf;
                 return (
                   <TableRow key={m.id}>
                     <TableCell>

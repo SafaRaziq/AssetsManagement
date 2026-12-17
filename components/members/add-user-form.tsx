@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { ROLE_LABELS } from "@/lib/permissions";
 import type { OrgRole } from "@/lib/types";
 
-/** Owner/Admin form: create a colleague's login account directly, with a first password. */
+/** Administrator form: create a colleague's login account directly, with a first password. */
 export function AddUserForm({ roles }: { roles: OrgRole[] }) {
   const [state, formAction] = useActionState(addUser, undefined);
 

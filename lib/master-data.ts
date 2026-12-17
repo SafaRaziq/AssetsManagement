@@ -4,7 +4,7 @@ import { requireOrg } from "@/lib/org";
 import { can } from "@/lib/permissions";
 
 /**
- * Used at the top of every master-data page: the user must be Owner, Admin or
+ * Used at the top of every master-data page: the user must be Administrator or
  * Asset Manager. Others get a "404 not found" page. (The database would also
  * refuse their changes through RLS; this just keeps the UI tidy.)
  */
