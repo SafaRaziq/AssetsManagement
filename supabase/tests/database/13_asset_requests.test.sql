@@ -12,7 +12,7 @@ set search_path = public, extensions;
 -- Two organizations to prove isolation (the one-company rule comes back at ROLLBACK).
 drop index public.organizations_only_one;
 
-select plan(41);
+select plan(43);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('a1300000-0000-0000-0000-000000000001', 'p13.admin.a@test.com',   '{"full_name":"Admin A"}'),
@@ -140,6 +140,20 @@ update assets set photo_path = 'org/x/photo-closed.jpg' where name = 'Server spa
 select pg_temp.act_as(pg_temp.uid('staff'));
 select ok(is_requestable_photo('org/x/photo-open.jpg'), 'Staff may see the photo of an asset open for requests');
 select ok(not is_requestable_photo('org/x/photo-closed.jpg'), 'but not the photo of an asset that is not');
+
+-- No photo of its own? It borrows the photo of another asset of the same model.
+select pg_temp.act_as(null);
+insert into brands (organization_id, name) values (current_setting('test.org_a')::uuid, 'P13 Dell');
+insert into models (organization_id, brand_id, name)
+  select current_setting('test.org_a')::uuid, id, 'P13 Latitude' from brands
+  where name = 'P13 Dell' and organization_id = current_setting('test.org_a')::uuid;
+update assets set brand_id = m.brand_id, model_id = m.id, photo_path = case when assets.name = 'Server spare' then 'org/x/model-photo.jpg' end
+  from models m where m.name = 'P13 Latitude' and m.organization_id = current_setting('test.org_a')::uuid
+  and assets.name in ('Spare laptop 2', 'Server spare');
+select pg_temp.act_as(pg_temp.uid('staff'));
+select is((select photo_path from requestable_assets() where name = 'Spare laptop 2'), 'org/x/model-photo.jpg',
+  'an asset without a photo shows the photo of the same model');
+select ok(is_requestable_photo('org/x/model-photo.jpg'), 'and Staff may read that photo');
 
 -- ---------------------------------------------------------------------------
 -- 2. Asking for an asset

@@ -3,9 +3,11 @@ import { SECTIONS, type AssetSection } from "@/lib/assets";
 import { cn } from "@/lib/utils";
 
 /**
- * The picture of an asset on the Asset requests page: its photo when it has
- * one, otherwise a soft tile with an icon of its category (laptop, desktop,
- * car, ...), in the colour of its section.
+ * The picture of an asset on the Asset requests page: its photo, or the photo
+ * of another asset of the same model (chosen in the database:
+ * asset_display_photo()). With no photo at all: a soft tile with an icon of its
+ * category (laptop, desktop, car, ...), in the colour of its section.
+ * Photos are shown whole (object-contain) on white, like a product picture.
  */
 export function AssetPicture({
   photoUrl, category, section, className,
@@ -13,7 +15,7 @@ export function AssetPicture({
   if (photoUrl) {
     return (
       // eslint-disable-next-line @next/next/no-img-element -- signed URL that expires; no image optimizer needed
-      <img src={photoUrl} alt="" className={cn("aspect-[4/3] w-full rounded-lg object-cover", className)} />
+      <img src={photoUrl} alt="" className={cn("aspect-[4/3] w-full rounded-lg bg-white object-contain p-2", className)} />
     );
   }
   const info = SECTIONS.find((s) => s.value === section);

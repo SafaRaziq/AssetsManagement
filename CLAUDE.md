@@ -227,4 +227,5 @@ Any asset type (IT, vehicles, furniture, office equipment, machinery…).
   pgTAP 13_asset_requests (41): 374 total. 14 browser checks. 19 tables now.
   Clean picture-card UI (2026-12-17): photo or category icon (`components/asset-requests/asset-picture.tsx`), specs only in
   the pop-up, category pills; members may read photos of requestable assets (`is_requestable_photo()` storage policy).
+  No own photo → photo of another asset of the same model (`asset_display_photo()`), else the icon. pgTAP 376 total.
 - Next: Phase 9 (bulk import from Excel/CSV), Phase 10 (audit log).
