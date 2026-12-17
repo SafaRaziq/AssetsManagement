@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Search, X } from "lucide-react";
-import { AssetPicture } from "@/components/asset-requests/asset-picture";
+import { AssetPicture } from "@/components/assets/asset-picture";
 import { RequestAssetButton } from "@/components/asset-requests/request-button";
 import { Input } from "@/components/ui/input";
 import { SPEC_KEYS, type RequestableAsset } from "@/lib/asset-requests";

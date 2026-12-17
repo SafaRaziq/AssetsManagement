@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { ModelGroups, SectionHeader } from "@/components/assets/section-folders";
+import { displayPhotoUrls } from "@/lib/asset-pages";
 import { sectionBySlug } from "@/lib/assets";
 import { buildLocationTree } from "@/lib/locations";
 import { requireOrg } from "@/lib/org";
@@ -41,6 +42,8 @@ export default async function BrandFolderPage({ params }: PageProps<"/assets/sec
     supabase.from("locations").select("id, parent_id, name, address, is_active").eq("organization_id", organization.id),
   ]);
   const locationPath = new Map(buildLocationTree(locations ?? []).map((l) => [l.id, l.path]));
+  // Own photo, else a photo of the same model.
+  const photos = await displayPhotoUrls((assets ?? []).map((a) => a.id));
 
   return (
     <div className="grid max-w-6xl gap-6">
@@ -50,7 +53,8 @@ export default async function BrandFolderPage({ params }: PageProps<"/assets/sec
         description={`${assets?.length ?? 0} assets, grouped by model.`} />
 
       {assets?.length ? (
-        <ModelGroups assets={assets} locationPath={locationPath} />
+        <ModelGroups assets={assets} locationPath={locationPath} photos={photos}
+          category={{ name: category.name, section: section.value }} />
       ) : (
         <p className="rounded-lg border p-8 text-center text-muted-foreground">No assets in this folder.</p>
       )}

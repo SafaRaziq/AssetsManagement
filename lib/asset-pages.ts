@@ -99,3 +99,26 @@ export async function signedPhotoUrls(paths: (string | null)[]): Promise<Map<str
   }
   return urls;
 }
+
+/** The picture of one asset: a signed URL, and whether it is the asset's OWN photo. */
+export type DisplayPhoto = { url: string; own: boolean };
+
+/**
+ * The picture of each asset in a list: its own photo, or else a photo of
+ * another asset of the same model (the database picks it:
+ * asset_display_photos()). Assets without either are missing from the map:
+ * the page then shows an icon of the category (<AssetPicture>).
+ * Returns asset id -> picture.
+ */
+export async function displayPhotoUrls(assetIds: string[]): Promise<Map<string, DisplayPhoto>> {
+  const result = new Map<string, DisplayPhoto>();
+  if (assetIds.length === 0) return result;
+  const supabase = await createClient();
+  const { data } = await supabase.rpc("asset_display_photos", { p_ids: assetIds });
+  const urls = await signedPhotoUrls((data ?? []).map((r) => r.photo_path));
+  for (const row of data ?? []) {
+    const url = urls.get(row.photo_path);
+    if (url) result.set(row.asset_id, { url, own: row.own });
+  }
+  return result;
+}

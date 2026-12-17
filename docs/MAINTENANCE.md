@@ -105,6 +105,7 @@ friendly UI. The real rules are the RLS policies in `supabase/migrations/`, test
 | A report's columns, totals or headline numbers | its function in `lib/report-data.ts` (e.g. `registerReport`) |
 | A report's title, description or filters | `REPORTS` in `lib/reports.ts` |
 | How book value is calculated | `bookValue()` in `lib/report-data.ts` (straight-line over the category's useful life) |
+| An asset's picture (own photo → same-model photo → category icon) | `<AssetPicture>` in `components/assets/asset-picture.tsx`, `displayPhotoUrls()` in `lib/asset-pages.ts`, SQL `asset_display_photo()` (20261217120000) and `asset_display_photos()` (20261217130000) |
 | Asset requests (who may ask, approve, the pop-up texts) | page `app/(app)/asset-requests/` (page + actions), `components/asset-requests/`, texts + `whyNotRequestable()` in `lib/asset-requests.ts`, rules in `supabase/migrations/20261217100100_asset_requests.sql`; the "Open for asset requests" tick is in `components/assets/asset-form.tsx` |
 | Demo data (30 employees, 157 assets) | `scripts/load-demo-data.mjs` (part 1), `scripts/demo-company.mjs` (part 2), `scripts/demo-request-pool.mjs` (part 3: 20 spare computers open for requests) |
 | The logo | `components/brand/brand-mark.tsx` |

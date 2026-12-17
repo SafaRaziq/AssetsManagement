@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { ChevronRight, Folder, List, MapPinned, Plus, Search } from "lucide-react";
+import { AssetPicture } from "@/components/assets/asset-picture";
 import { StatusBadge } from "@/components/assets/status-badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import type { AssetStatus, SECTIONS } from "@/lib/assets";
+import type { DisplayPhoto } from "@/lib/asset-pages";
+import type { AssetSection, AssetStatus, SECTIONS } from "@/lib/assets";
 import { cn } from "@/lib/utils";
 
 /**
@@ -115,10 +117,14 @@ export type FolderAsset = {
 };
 
 /** The assets of one brand folder, grouped by model: one card with a table per model. */
-export function ModelGroups({ assets, locationPath }: {
+export function ModelGroups({ assets, locationPath, photos, category }: {
   assets: FolderAsset[];
   /** location id -> "HQ › Open office" */
   locationPath: Map<string, string>;
+  /** asset id -> its picture (own photo or a photo of the same model), see displayPhotoUrls(). */
+  photos: Map<string, DisplayPhoto>;
+  /** The folder's category: its icon is shown for assets without any picture. */
+  category: { name: string; section: AssetSection };
 }) {
   // Group by model name; assets without a model go last under "No model".
   const groups = new Map<string, FolderAsset[]>();
@@ -133,7 +139,10 @@ export function ModelGroups({ assets, locationPath }: {
       {ordered.map(([model, rows]) => (
         <Card key={model || "none"}>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
+            <CardTitle className="flex items-center gap-3">
+              {/* The model's picture: the first asset of the group that has one. */}
+              <AssetPicture photoUrl={rows.map((r) => photos.get(r.id)?.url).find(Boolean)}
+                category={category.name} section={category.section} className="size-14 p-1" iconClassName="size-7" />
               {model || "No model"}
               <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
                 {rows.length} {rows.length === 1 ? "asset" : "assets"}
@@ -155,9 +164,15 @@ export function ModelGroups({ assets, locationPath }: {
                 {rows.map((a) => (
                   <TableRow key={a.id}>
                     <TableCell>
-                      <Link href={`/assets/${a.id}`} className="font-medium hover:underline">{a.name}</Link>
-                      <div className="font-mono text-xs text-muted-foreground">
-                        {a.asset_tag}{a.old_tag && <> · {a.old_tag}</>}
+                      <div className="flex items-center gap-3">
+                        <AssetPicture photoUrl={photos.get(a.id)?.url} category={category.name} section={category.section}
+                          className="size-10 shrink-0 rounded-md p-0.5" iconClassName="size-5" />
+                        <div>
+                          <Link href={`/assets/${a.id}`} className="font-medium hover:underline">{a.name}</Link>
+                          <div className="font-mono text-xs text-muted-foreground">
+                            {a.asset_tag}{a.old_tag && <> · {a.old_tag}</>}
+                          </div>
+                        </div>
                       </div>
                     </TableCell>
                     <TableCell className="font-mono text-xs">{a.serial_number ?? "—"}</TableCell>

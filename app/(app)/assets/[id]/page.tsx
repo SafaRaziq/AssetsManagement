@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { AlertCircle, CircleCheck, HandHelping, ImageOff, MapPinned, Pencil, Printer, QrCode, Recycle, ScanBarcode, Wrench } from "lucide-react";
+import { AlertCircle, CircleCheck, HandHelping, MapPinned, Pencil, Printer, QrCode, Recycle, ScanBarcode, Wrench } from "lucide-react";
 import { deleteAsset } from "@/app/(app)/assets/actions";
 import { BackLink } from "@/components/app/back-link";
 import { RequestAssetButton } from "@/components/asset-requests/request-button";
+import { AssetPicture } from "@/components/assets/asset-picture";
 import { MovementHistory } from "@/components/assets/movement-history";
 import { DisposalStatusBadge } from "@/components/disposals/status-badge";
 import { MaintenanceTable } from "@/components/maintenance/maintenance-table";
@@ -12,7 +13,7 @@ import { DeleteButton } from "@/components/master-data/delete-button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { signedPhotoUrls } from "@/lib/asset-pages";
+import { displayPhotoUrls } from "@/lib/asset-pages";
 import { whyNotRequestable } from "@/lib/asset-requests";
 import { SECTIONS } from "@/lib/assets";
 import { DISPOSAL_METHOD_LABELS, DISPOSAL_STATUS_LABELS, OPEN_DISPOSAL_STATUSES } from "@/lib/disposal";
@@ -70,14 +71,15 @@ export default async function AssetDetailPage({ params, searchParams }: PageProp
       .order("created_at", { ascending: false }),
     // A waiting asset request for this asset (RLS: managers, viewers, auditors, or my own).
     supabase.from("asset_requests").select("requested_by").eq("asset_id", asset.id).eq("status", "pending").maybeSingle(),
-    signedPhotoUrls([asset.photo_path]),
+    // Own photo, else a photo of another asset of the same model.
+    displayPhotoUrls([asset.id]),
   ]);
 
   const tree = buildLocationTree(locations ?? []);
   const pathOf = new Map(tree.map((l) => [l.id, l.path]));
   const locationPath = asset.location_id ? pathOf.get(asset.location_id) : undefined;
   const section = asset.category ? SECTIONS.find((sec) => sec.value === asset.category!.section) : undefined;
-  const photoUrl = asset.photo_path ? photos.get(asset.photo_path) : undefined;
+  const photo = photos.get(asset.id);
   const money = (n: number | null) => formatMoney(n, organization.currency);
   const isManager = can(role, "manageAssets");
   const seesAll = can(role, "viewAllAssets");
@@ -195,12 +197,19 @@ export default async function AssetDetailPage({ params, searchParams }: PageProp
 
       <div className="grid gap-6 lg:grid-cols-[280px_minmax(0,1fr)]">
         <Card className="h-fit w-full max-w-xs overflow-hidden py-0 lg:max-w-none">
-          {photoUrl ? (
+          {photo?.own ? (
             // eslint-disable-next-line @next/next/no-img-element -- signed URL that expires; no image optimizer needed
-            <img src={photoUrl} alt={asset.name} className="aspect-square w-full object-cover" />
+            <img src={photo.url} alt={asset.name} className="aspect-square w-full object-cover" />
           ) : (
-            <div className="flex aspect-square flex-col items-center justify-center gap-2 text-muted-foreground">
-              <ImageOff className="size-8" /> <span className="text-sm">No photo</span>
+            // No photo of its own: the photo of the same model (labelled), or the category's icon.
+            <div className="relative">
+              <AssetPicture photoUrl={photo?.url} category={asset.category?.name} section={asset.category?.section}
+                className="aspect-square rounded-none p-4" iconClassName="size-20" />
+              {photo && (
+                <span className="absolute bottom-2 left-2 rounded-md bg-background/85 px-2 py-0.5 text-xs text-muted-foreground">
+                  Photo of the same model
+                </span>
+              )}
             </div>
           )}
         </Card>

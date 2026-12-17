@@ -182,9 +182,9 @@ isOneToOne: false
                   ]
                 },"assets": {
                   Row: {
-                    "asset_tag": string,"assigned_employee_id": string | null,"brand_id": string | null,"category_id": string,"created_at": string,"created_by": string | null,"custom_fields": NonNullable<Json>,"department_id": string | null,"id": string,"location_id": string | null,"model_id": string | null,"name": string,"notes": string | null,"old_tag": string | null,"organization_id": string,"photo_path": string | null,"purchase_cost": number | null,"purchase_date": string | null,"requestable": boolean,"serial_number": string | null,"status": Database["public"]['Enums']["asset_status"],"supplier": string | null,"updated_at": string,"updated_by": string | null,"warranty_expiry": string | null
+                    "asset_tag": string,"assigned_employee_id": string | null,"brand_id": string | null,"category_id": string,"created_at": string,"created_by": string | null,"custom_fields": NonNullable<Json>,"department_id": string | null,"id": string,"location_id": string | null,"model_id": string | null,"name": string,"notes": string | null,"old_tag": string | null,"organization_id": string,"photo_path": string | null,"purchase_cost": number | null,"purchase_date": string | null,"requestable": boolean,"serial_number": string | null,"status": Database["public"]['Enums']["asset_status"],"supplier": string | null,"updated_at": string,"updated_by": string | null,"warranty_expiry": string | null,"can_see_asset": boolean | null
                   }
-                  ComputedFields: never
+                  ComputedFields: "can_see_asset"
                   Insert: {
                     "asset_tag": string,"assigned_employee_id"?: string | null,"brand_id"?: string | null,"category_id": string,"created_at"?: string,"created_by"?: string | null,"custom_fields"?: NonNullable<Json>,"department_id"?: string | null,"id"?: string,"location_id"?: string | null,"model_id"?: string | null,"name": string,"notes"?: string | null,"old_tag"?: string | null,"organization_id": string,"photo_path"?: string | null,"purchase_cost"?: number | null,"purchase_date"?: string | null,"requestable"?: boolean,"serial_number"?: string | null,"status"?: Database["public"]['Enums']["asset_status"],"supplier"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"warranty_expiry"?: string | null
                   }
@@ -654,6 +654,17 @@ isOneToOne: false
 "archive_notifications":
 { Args: { "p_kinds": (Database["public"]['Enums']["notification_kind"])[],"p_source": string }; Returns: undefined
                            },
+"asset_display_photo":
+{ Args: { "p_asset_id": string }; Returns: string
+                           },
+"asset_display_photos":
+{ Args: { "p_ids": (string)[] }; Returns: {
+              "asset_id": string,"own": boolean,"photo_path": string
+            }[]
+                           },
+"can_see_asset":
+{ Args: { "p_asset": Omit<Database["public"]['Tables']["assets"]['Row'], Database["public"]['Tables']["assets"]['ComputedFields']> }; Returns: boolean
+                           },
 "cancel_asset_request":
 { Args: { "p_request_id": string }; Returns: undefined
                            },
@@ -694,7 +705,7 @@ isOneToOne: false
 "is_org_member":
 { Args: { "org_id": string }; Returns: boolean
                            },
-"is_requestable_photo":
+"is_visible_display_photo":
 { Args: { "p_path": string }; Returns: boolean
                            },
 "my_asset_requests":

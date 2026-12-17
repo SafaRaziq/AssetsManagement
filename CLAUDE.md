@@ -227,5 +227,9 @@ Any asset type (IT, vehicles, furniture, office equipment, machinery…).
   pgTAP 13_asset_requests (41): 374 total. 14 browser checks. 19 tables now.
   Clean picture-card UI (2026-12-17): photo or category icon (`components/asset-requests/asset-picture.tsx`), specs only in
   the pop-up, category pills; members may read photos of requestable assets (`is_requestable_photo()` storage policy).
-  No own photo → photo of another asset of the same model (`asset_display_photo()`), else the icon. pgTAP 376 total.
+  No own photo → photo of another asset of the same model (`asset_display_photo()`), else the icon.
+- Pictures everywhere (2026-12-17): asset list, model folders and the asset page use the same rule via RPC
+  `asset_display_photos(ids)` + `displayPhotoUrls()` (lib/asset-pages.ts) and `<AssetPicture>` (components/assets/);
+  storage policy `is_visible_display_photo()` (replaces is_requestable_photo) lets Staff read the borrowed model photo of
+  assets they hold. Asset page labels it "Photo of the same model". pgTAP 377 total.
 - Next: Phase 9 (bulk import from Excel/CSV), Phase 10 (audit log).

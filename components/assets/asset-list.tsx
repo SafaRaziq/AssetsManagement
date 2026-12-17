@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, Folder, ImageOff, MapPinned, Plus, Printer, Search } from "lucide-react";
+import { ChevronLeft, ChevronRight, Folder, MapPinned, Plus, Printer, Search } from "lucide-react";
+import { AssetPicture } from "@/components/assets/asset-picture";
 import { StatusBadge } from "@/components/assets/status-badge";
 import { SelectAllCheckbox } from "@/components/labels/select-all-checkbox";
 import { selectClass } from "@/components/master-data/fields";
@@ -7,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { signedPhotoUrls } from "@/lib/asset-pages";
+import { displayPhotoUrls } from "@/lib/asset-pages";
 import { ASSET_STATUSES, PAGE_SIZE, SECTIONS, STATUS_LABELS, type AssetStatus } from "@/lib/assets";
 import { buildLocationTree } from "@/lib/locations";
 import { requireOrg } from "@/lib/org";
@@ -92,7 +93,8 @@ export async function AssetList({ params, section }: Props) {
       : null,
     seesAll ? supabase.from("departments").select("id, name").eq("organization_id", organization.id).order("name") : null,
     supabase.from("locations").select("id, parent_id, name, address, is_active").eq("organization_id", organization.id),
-    signedPhotoUrls((assets ?? []).map((a) => a.photo_path)),
+    // Own photo, else a photo of the same model (see displayPhotoUrls).
+    displayPhotoUrls((assets ?? []).map((a) => a.id)),
   ]);
   const locationTree = buildLocationTree(locations.data ?? []);
   const locationPath = new Map(locationTree.map((l) => [l.id, l.path]));
@@ -203,7 +205,7 @@ export async function AssetList({ params, section }: Props) {
               </TableHeader>
               <TableBody>
                 {assets.map((a) => {
-                  const photo = a.photo_path ? photos.get(a.photo_path) : undefined;
+                  const photo = photos.get(a.id);
                   return (
                     <TableRow key={a.id}>
                       {isManager && (
@@ -213,14 +215,8 @@ export async function AssetList({ params, section }: Props) {
                         </TableCell>
                       )}
                       <TableCell>
-                        {photo ? (
-                          // eslint-disable-next-line @next/next/no-img-element -- signed URL that expires
-                          <img src={photo} alt="" className="size-10 rounded object-cover" />
-                        ) : (
-                          <div className="flex size-10 items-center justify-center rounded bg-muted text-muted-foreground">
-                            <ImageOff className="size-4" />
-                          </div>
-                        )}
+                        <AssetPicture photoUrl={photo?.url} category={a.category?.name} section={a.category?.section}
+                          className="size-10 rounded-md p-0.5" iconClassName="size-5" />
                       </TableCell>
                       <TableCell>
                         <Link href={`/assets/${a.id}`} className="font-medium hover:underline">{a.name}</Link>
