@@ -34,9 +34,10 @@ friendly UI. The real rules are the RLS policies in `supabase/migrations/`, test
 |---|---|
 | `app/page.tsx` | Public landing page |
 | `app/(auth)/` | Login and sign-up pages + their Server Actions (`actions.ts`) |
-| `app/setup/` | First-time company setup, and "Waiting for approval" for new accounts |
+| `app/setup/` | First-time company setup, and "Join" / suspended / declined screens for non-members |
 | `app/invite/[token]/` | Accept an invitation link |
 | `app/(app)/` | Everything after login. `layout.tsx` = sidebar + top bar for all of them |
+| `app/(app)/dashboard/` | Dashboard: filters in the URL (`?year=&section=&category=`), counted in `page.tsx`; filter bar `components/dashboard/dashboard-filters.tsx`, charts `components/dashboard/charts.tsx` |
 | `app/(app)/assets/` | Asset register: list, detail `[id]`, new, edit, sections, Asset menu |
 | `app/(app)/maintenance/` | Repairs and scheduled services |
 | `app/(app)/master-data/` | Departments, locations, categories, brands & models, employees |

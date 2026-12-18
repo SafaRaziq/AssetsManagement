@@ -11,7 +11,7 @@ import {
  * The three dashboard charts, drawn with Chart.js on a <canvas>:
  *   StatusDoughnut     - doughnut: share of assets per status
  *   DepartmentColumns  - column chart: number of assets per department
- *   ValueByYearLine    - line + shaded area: purchase value per year
+ *   ValueByYearLine    - line + shaded area: purchase value per year (or per month)
  * The dashboard page (server) counts the assets and passes the totals in; these
  * components only draw them, and redraw when the user switches light/dark mode.
  */
@@ -230,16 +230,17 @@ export function DepartmentColumns({ labels, values }: { labels: string[]; values
 }
 
 // ---------------------------------------------------------------------------
-// 3. Line with shaded area: purchase value per year
+// 3. Line with shaded area: purchase value per year, or per month when the
+//    dashboard is filtered on one year (labels = "2024"… or "Jan"…)
 // ---------------------------------------------------------------------------
-export function ValueByYearLine({ years, values, currency }: { years: string[]; values: number[]; currency: string }) {
-  // Only the latest year gets a label; the tooltip and the table show the rest.
+export function ValueByYearLine({ labels, values, currency }: { labels: string[]; values: number[]; currency: string }) {
+  // Only the last point gets a label; the tooltip and the table show the rest.
   const lastLabel = (m: Mode): Plugin<"line"> => ({
     id: "lastLabel",
     afterDatasetsDraw(chart) {
       const points = chart.getDatasetMeta(0).data;
       const last = points.at(-1);
-      if (!last) return;
+      if (!last || !values.at(-1)) return; // nothing to say about an empty last month
       const { ctx } = chart;
       ctx.save();
       ctx.font = `600 12px ${FONT}`;
@@ -253,7 +254,7 @@ export function ValueByYearLine({ years, values, currency }: { years: string[]; 
   const canvasRef = useChart((m) => ({
     type: "line",
     data: {
-      labels: years,
+      labels,
       datasets: [{
         data: values,
         borderColor: VIOLET[m],
@@ -285,14 +286,14 @@ export function ValueByYearLine({ years, values, currency }: { years: string[]; 
       },
     },
     plugins: [lastLabel(m) as Plugin],
-  }), [years, values, currency]);
+  }), [labels, values, currency]);
 
   return (
     <div>
       <div className="h-[260px]">
-        <canvas ref={canvasRef} role="img" aria-label="Line chart: purchase value per year" />
+        <canvas ref={canvasRef} role="img" aria-label="Line chart: purchase value over time" />
       </div>
-      <TableView rows={years.map((y, i) => [y, formatMoney(values[i], currency)])} />
+      <TableView rows={labels.map((l, i) => [l, formatMoney(values[i], currency)])} />
     </div>
   );
 }

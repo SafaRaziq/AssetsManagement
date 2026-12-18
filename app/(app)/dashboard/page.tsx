@@ -1,64 +1,105 @@
 import Link from "next/link";
-import { CalendarClock } from "lucide-react";
+import {
+  ArrowRight, CalendarClock, CircleCheck, type LucideIcon, Package, Sparkles, UserCheck, Wallet,
+} from "lucide-react";
+import { AssetPicture } from "@/components/assets/asset-picture";
 import { DepartmentColumns, StatusDoughnut, ValueByYearLine } from "@/components/dashboard/charts";
+import { DashboardFilters, type DashboardFilterValues } from "@/components/dashboard/dashboard-filters";
 import { StatTile } from "@/components/app/stat-tile";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { ASSET_STATUSES, STATUS_LABELS } from "@/lib/assets";
-import { formatDate, formatMoney, formatNumber, isExpired } from "@/lib/format";
+import { displayPhotoUrls } from "@/lib/asset-pages";
+import { ASSET_STATUSES, SECTIONS, STATUS_LABELS, type AssetSection } from "@/lib/assets";
+import { formatDate, formatMoney, formatNumber, formatTimeAgo } from "@/lib/format";
+import { requireUser } from "@/lib/auth";
+import { TIME_ZONE } from "@/lib/config";
 import { requireOrg } from "@/lib/org";
 import { ROLE_DESCRIPTIONS, ROLE_LABELS, can } from "@/lib/permissions";
-import { buildReport } from "@/lib/report-data";
+import { buildReport, fetchAll } from "@/lib/report-data";
 import { parseFilters } from "@/lib/reports";
 import { createClient } from "@/lib/supabase/server";
+import { cn, isUuid } from "@/lib/utils";
 
 export const metadata = { title: "Dashboard" };
 
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
 /**
- * Dashboard: four numbers and three charts (doughnut, columns, line) about the asset register.
+ * Dashboard: headline numbers, a tile per section and charts about the asset register.
  *
- * The page (a Server Component) loads the assets once and counts them in
- * JavaScript; the charts (components/dashboard/charts.tsx, Chart.js) only
- * draw the totals. RLS decides which assets are counted: managers, viewers and
- * auditors see the whole company, staff only their own assets.
- * Fine for a few thousand assets (Supabase returns at most 1,000 rows per query
- * by default; Phase 8 reports can count inside the database instead).
+ * Filters (in the URL, set by components/dashboard/dashboard-filters.tsx):
+ *   ?year=2025       only assets BOUGHT in that year (purchase_date)
+ *   ?section=it      only one section of the Asset menu (IT, vehicles…)
+ *   ?category=<id>   only one category
+ * The page (a Server Component) loads the assets once, keeps the ones that match
+ * the filters and counts them in JavaScript; the charts (components/dashboard/
+ * charts.tsx, Chart.js) only draw the totals. RLS decides which assets are
+ * counted: managers, viewers and auditors see the whole company, staff only
+ * their own assets.
  */
-export default async function DashboardPage() {
+export default async function DashboardPage({ searchParams }: PageProps<"/dashboard">) {
   const { organization, role } = await requireOrg();
+  const user = await requireUser();
   const seesAll = can(role, "viewAllAssets");
   const supabase = await createClient();
+  const params = await searchParams;
 
-  // Expiry alerts (warranty, road tax…) for the next 30 days: the same data as
-  // the "Warranty & expiry alerts" report (lib/report-data.ts).
-  const expiry = seesAll
-    ? await buildReport("expiry", parseFilters({ days: "30" }),
-        { supabase, organizationId: organization.id, currency: organization.currency })
-    : null;
-  // Coming up first (soonest first), then what already expired (most recent first).
-  const expiryList = expiry
-    ? [...expiry.rows.filter((r) => (r[2] as number) >= 0), ...expiry.rows.filter((r) => (r[2] as number) < 0).reverse()]
-    : [];
-  const expiredCount = expiryList.filter((r) => (r[2] as number) < 0).length;
+  // ---- 1. Read the filters from the URL (anything strange counts as "all").
+  const one = (name: string) => (typeof params[name] === "string" ? (params[name] as string) : "");
+  const filters: DashboardFilterValues = {
+    year: /^\d{4}$/.test(one("year")) ? one("year") : "",
+    section: SECTIONS.some((s) => s.value === one("section")) ? one("section") : "",
+    category: isUuid(one("category")) ? one("category") : "",
+  };
 
-  const { data } = await supabase
-    .from("assets")
-    .select("status, purchase_cost, purchase_date, warranty_expiry, department:departments(name)")
-    .eq("organization_id", organization.id);
-  const assets = data ?? [];
+  // ---- 2. Load the data: all assets (page by page past 1,000 rows), categories, my name.
+  const [assets, { data: categoryRows }, { data: profile }] = await Promise.all([
+    fetchAll((from, to) => supabase.from("assets")
+      .select("id, asset_tag, name, status, purchase_cost, purchase_date, warranty_expiry, created_at, category_id, category:asset_categories(name, section), department:departments(name)")
+      .eq("organization_id", organization.id)
+      .order("created_at", { ascending: false })
+      .range(from, to)),
+    supabase.from("asset_categories").select("id, name, section").eq("organization_id", organization.id).order("name"),
+    supabase.from("profiles").select("full_name").eq("id", user.id).maybeSingle(),
+  ]);
+  const categories = categoryRows ?? [];
+  const firstName = (profile?.full_name ?? "").trim().split(" ")[0] || "there";
+
+  // Years that have purchases (for the year filter), newest first.
+  const purchaseYears = [...new Set(assets.flatMap((a) => (a.purchase_date ? [a.purchase_date.slice(0, 4)] : [])))]
+    .sort().reverse();
+
+  // ---- 3. Keep only the assets that match the filters.
+  //   inYear: filtered on year only (used for the section tiles, so all 5 stay visible).
+  const inYear = assets.filter((a) => !filters.year || a.purchase_date?.startsWith(filters.year));
+  const shown = inYear.filter((a) =>
+    (!filters.section || a.category?.section === filters.section) &&
+    (!filters.category || a.category_id === filters.category));
   // Disposed assets are history: they don't count towards what the company owns now.
-  const active = assets.filter((a) => a.status !== "disposed");
+  const active = shown.filter((a) => a.status !== "disposed");
 
+  // ---- 4. Headline numbers.
   const totalValue = active.reduce((sum, a) => sum + Number(a.purchase_cost ?? 0), 0);
   const inUse = active.filter((a) => a.status === "in_use").length;
-  const warrantyExpired = active.filter((a) => a.warranty_expiry && isExpired(a.warranty_expiry)).length;
+  const available = active.filter((a) => a.status === "available").length;
+  const inRepair = active.filter((a) => a.status === "under_maintenance").length;
+  const percent = (n: number) => (active.length ? Math.round((n / active.length) * 100) : 0);
+  const money = (n: number) => formatMoney(n, organization.currency);
 
-  // Chart 1 (doughnut): every status, in the fixed order, including disposed.
+  // ---- 5. Section tiles: count and value per section (year filter applied).
+  const sectionStats = SECTIONS.map((s) => {
+    const list = inYear.filter((a) => a.status !== "disposed" && a.category?.section === s.value);
+    return { ...s, count: list.length, worth: list.reduce((sum, a) => sum + Number(a.purchase_cost ?? 0), 0) };
+  });
+  const biggestSection = Math.max(1, ...sectionStats.map((s) => s.count));
+
+  // ---- 6. Chart data.
+  // Doughnut: every status in the fixed order, including disposed.
   const statusSlices = ASSET_STATUSES.map((st) => ({
-    key: st, label: STATUS_LABELS[st], count: assets.filter((a) => a.status === st).length,
+    key: st, label: STATUS_LABELS[st], count: shown.filter((a) => a.status === st).length,
   }));
 
-  // Chart 2 (columns): current assets per department, biggest first. More than 8
-  // departments would need more than 8 colours, so the smallest are joined as "Other".
+  // Columns: assets per department, biggest first. More than 8 departments would
+  // need more than 8 colours, so the smallest are joined as "Other".
   const deptCounts = new Map<string, number>();
   for (const a of active) {
     const name = a.department?.name ?? "No department";
@@ -70,43 +111,127 @@ export default async function DashboardPage() {
     byDepartment = [...byDepartment.slice(0, 7), ["Other", other]];
   }
 
-  // Chart 3 (line): purchase value per year, every year from the first purchase to the
-  // last (years without purchases show 0). Disposed assets count: they were bought.
-  const valueByYear = new Map<number, number>();
-  for (const a of assets) {
-    if (!a.purchase_date) continue;
-    const year = Number(a.purchase_date.slice(0, 4));
-    valueByYear.set(year, (valueByYear.get(year) ?? 0) + Number(a.purchase_cost ?? 0));
+  // Line: purchase value per YEAR (every year from first to last), or per MONTH
+  // when one year is chosen. Disposed assets count here: they were bought.
+  let timeLabels: string[] = [];
+  let timeValues: number[] = [];
+  if (filters.year) {
+    timeLabels = MONTHS;
+    timeValues = MONTHS.map((_, i) => shown
+      .filter((a) => Number(a.purchase_date?.slice(5, 7)) === i + 1)
+      .reduce((sum, a) => sum + Number(a.purchase_cost ?? 0), 0));
+  } else {
+    const valueByYear = new Map<number, number>();
+    for (const a of shown) {
+      if (!a.purchase_date) continue;
+      const year = Number(a.purchase_date.slice(0, 4));
+      valueByYear.set(year, (valueByYear.get(year) ?? 0) + Number(a.purchase_cost ?? 0));
+    }
+    const sorted = [...valueByYear.keys()].sort();
+    for (let y = sorted[0]; y <= sorted.at(-1)!; y++) {
+      timeLabels.push(String(y));
+      timeValues.push(valueByYear.get(y) ?? 0);
+    }
   }
-  const yearList = [...valueByYear.keys()].sort();
-  const years: number[] = [];
-  for (let y = yearList[0]; y <= yearList.at(-1)!; y++) years.push(y);
 
-  const money = (n: number) => formatMoney(n, organization.currency);
+  // Top categories: the 6 categories with the most current assets (a simple bar list).
+  const catCounts = new Map<string, { id: string; name: string; count: number }>();
+  for (const a of active) {
+    if (!a.category_id) continue;
+    const entry = catCounts.get(a.category_id) ?? { id: a.category_id, name: a.category?.name ?? "?", count: 0 };
+    entry.count++;
+    catCounts.set(a.category_id, entry);
+  }
+  const topCategories = [...catCounts.values()].sort((x, y) => y.count - x.count).slice(0, 6);
+  const topMax = Math.max(1, ...topCategories.map((c) => c.count));
+
+  // Recently added: the 5 newest assets (the query is sorted by created_at), with pictures.
+  const recent = shown.slice(0, 5);
+  const photos = await displayPhotoUrls(recent.map((a) => a.id));
+
+  // Expiry alerts (warranty, road tax…) for the next 30 days: the same data as the
+  // "Warranty & expiry alerts" report, then only the assets that match the filters.
+  const shownTags = new Set(shown.map((a) => a.asset_tag));
+  const expiry = seesAll
+    ? await buildReport("expiry", parseFilters({ days: "30" }),
+        { supabase, organizationId: organization.id, currency: organization.currency })
+    : null;
+  const expiryRows = (expiry?.rows ?? []).filter((r) => shownTags.has(r[4] as string));
+  // Coming up first (soonest first), then what already expired (most recent first).
+  const expiryList = [...expiryRows.filter((r) => (r[2] as number) >= 0), ...expiryRows.filter((r) => (r[2] as number) < 0).reverse()];
+  const expiredCount = expiryList.filter((r) => (r[2] as number) < 0).length;
+
+  // A sentence that says what is being shown, e.g. "IT assets · Laptop · bought in 2025".
+  const filterText = [
+    filters.section && SECTIONS.find((s) => s.value === filters.section)?.label,
+    filters.category && categories.find((c) => c.id === filters.category)?.name,
+    filters.year && `bought in ${filters.year}`,
+  ].filter(Boolean).join(" · ") || "All assets, all years";
 
   return (
     <div className="grid gap-6">
-      <div>
-        <h1 className="text-2xl font-semibold">{organization.name}</h1>
-        <p className="text-muted-foreground" title={ROLE_DESCRIPTIONS[role]}>
-          Dashboard · signed in as {ROLE_LABELS[role]}
-        </p>
+      {/* ---- Welcome banner with the filters ---- */}
+      <div className="relative overflow-hidden rounded-2xl border bg-gradient-to-br from-primary/15 via-primary/5 to-transparent p-6">
+        <Sparkles className="pointer-events-none absolute -right-4 -top-4 size-32 text-primary/10" aria-hidden />
+        <div className="relative grid gap-5">
+          <div>
+            <p className="text-sm text-muted-foreground" title={ROLE_DESCRIPTIONS[role]}>
+              {organization.name} · {ROLE_LABELS[role]}
+            </p>
+            <h1 className="text-2xl font-semibold sm:text-3xl">{greeting()}, {firstName}</h1>
+            {seesAll && <p className="mt-1 text-sm text-muted-foreground">Showing: <b className="text-foreground">{filterText}</b></p>}
+          </div>
+          {seesAll && <DashboardFilters values={filters} years={purchaseYears} categories={categories} />}
+        </div>
       </div>
 
       {seesAll ? (
         <>
+          {/* ---- Headline numbers ---- */}
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <StatTile label="Total assets" value={formatNumber(active.length)} note="Not counting disposed" />
-            <StatTile label="Total purchase value" value={money(totalValue)} note="Not counting disposed" />
-            <StatTile label="In use" value={formatNumber(inUse)} note="Assigned to an employee" />
-            <StatTile label="Warranty expired" value={formatNumber(warrantyExpired)} note="Still in the company" />
+            <KpiTile icon={Package} tone="bg-sky-500/15 text-sky-700 dark:text-sky-300"
+              label="Total assets" value={formatNumber(active.length)} note="Not counting disposed" />
+            <KpiTile icon={Wallet} tone="bg-violet-500/15 text-violet-700 dark:text-violet-300"
+              label="Purchase value" value={money(totalValue)}
+              note={active.length ? `Average ${money(totalValue / active.length)} per asset` : "No assets"} />
+            <KpiTile icon={UserCheck} tone="bg-blue-500/15 text-blue-700 dark:text-blue-300"
+              label="In use" value={formatNumber(inUse)} note={`${percent(inUse)}% of assets are with an employee`}
+              bar={percent(inUse)} barClass="bg-blue-500" />
+            <KpiTile icon={CircleCheck} tone="bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+              label="Available" value={formatNumber(available)}
+              note={inRepair ? `${inRepair} under maintenance` : "None under maintenance"}
+              bar={percent(available)} barClass="bg-emerald-500" />
+          </div>
+
+          {/* ---- One tile per section (click = filter on it) ---- */}
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+            {sectionStats.map((s) => {
+              const activeTile = filters.section === s.value;
+              const query = new URLSearchParams({ ...(filters.year && { year: filters.year }), ...(!activeTile && { section: s.value }) });
+              return (
+                <Link key={s.value} href={query.size ? `/dashboard?${query}` : "/dashboard"} scroll={false}
+                  className={cn("group rounded-xl border bg-gradient-to-br to-transparent p-4 transition hover:-translate-y-0.5 hover:shadow-md",
+                    s.tint, activeTile && "ring-2 ring-primary")}>
+                  <div className="flex items-center justify-between">
+                    <span className={cn("flex size-9 items-center justify-center rounded-lg", s.tile)}><s.icon className="size-4" /></span>
+                    <span className="text-2xl font-semibold tabular-nums">{s.count}</span>
+                  </div>
+                  <p className="mt-3 text-sm font-medium">{s.label}</p>
+                  <p className="text-xs text-muted-foreground">{money(s.worth)}</p>
+                  {/* Share of the biggest section, as a small bar. */}
+                  <div className="mt-2 h-1.5 rounded-full bg-muted">
+                    <div className={cn("h-full rounded-full", s.tile)} style={{ width: `${(s.count / biggestSection) * 100}%` }} />
+                  </div>
+                </Link>
+              );
+            })}
           </div>
 
           <div className="grid gap-6 lg:grid-cols-2">
             <Card>
               <CardHeader>
                 <CardTitle>Assets by status</CardTitle>
-                <CardDescription>Share of all assets, including disposed</CardDescription>
+                <CardDescription>Share of the assets shown, including disposed</CardDescription>
               </CardHeader>
               <CardContent><StatusDoughnut slices={statusSlices} /></CardContent>
             </Card>
@@ -118,62 +243,130 @@ export default async function DashboardPage() {
               <CardContent>
                 {byDepartment.length ? (
                   <DepartmentColumns labels={byDepartment.map(([name]) => name)} values={byDepartment.map(([, n]) => n)} />
-                ) : <p className="text-sm text-muted-foreground">No assets yet.</p>}
+                ) : <p className="text-sm text-muted-foreground">No assets match these filters.</p>}
               </CardContent>
             </Card>
           </div>
 
-          {expiry && (
+          <div className="grid gap-6 lg:grid-cols-[2fr_1fr]">
             <Card>
-              <CardHeader className="flex flex-row items-start justify-between gap-3">
-                <div className="grid gap-1.5">
-                  <CardTitle className="flex items-center gap-2">
-                    <CalendarClock className="size-4 text-amber-600 dark:text-amber-400" /> Expired or expiring within 30 days
-                  </CardTitle>
-                  <CardDescription>
-                    Warranties and other expiry dates such as road tax: {expiryList.length - expiredCount} coming up,{" "}
-                    {expiredCount} already expired
-                  </CardDescription>
-                </div>
-                <Link href="/reports/expiry" className="shrink-0 text-sm text-primary hover:underline">Full report</Link>
+              <CardHeader>
+                <CardTitle>{filters.year ? `Purchases per month in ${filters.year}` : "Purchase value by year"}</CardTitle>
+                <CardDescription>Total purchase cost of the assets bought, in {organization.currency}</CardDescription>
               </CardHeader>
               <CardContent>
-                {expiryList.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">Nothing expires in the next 30 days.</p>
+                {timeLabels.length ? (
+                  <ValueByYearLine labels={timeLabels} values={timeValues} currency={organization.currency} />
+                ) : <p className="text-sm text-muted-foreground">No purchase dates yet.</p>}
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader>
+                <CardTitle>Top categories</CardTitle>
+                <CardDescription>Most assets, not counting disposed. Click one to filter.</CardDescription>
+              </CardHeader>
+              <CardContent>
+                {topCategories.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">No assets match these filters.</p>
                 ) : (
-                  <ul className="grid gap-2 text-sm">
-                    {/* Row columns: alert, date, days left, what, tag, asset, … (see expiryReport). */}
-                    {expiryList.slice(0, 6).map(([, date, left, what, tag, name]) => (
-                      <li key={`${tag}-${what}`} className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                        <span className="font-mono text-xs text-muted-foreground">{tag}</span>
-                        <span>{name}</span>
-                        <span className="text-muted-foreground">{what}</span>
-                        <span className={(left as number) < 0 ? "font-medium text-destructive" : "text-amber-700 dark:text-amber-400"}>
-                          {(left as number) < 0 ? `expired ${formatDate(date as string)}` : `${formatDate(date as string)} (${left} days)`}
-                        </span>
-                      </li>
-                    ))}
-                    {expiryList.length > 6 && (
-                      <li className="text-muted-foreground">and {expiryList.length - 6} more…</li>
-                    )}
+                  <ul className="grid gap-3 text-sm">
+                    {topCategories.map((c) => {
+                      const query = new URLSearchParams({
+                        ...(filters.year && { year: filters.year }),
+                        ...(filters.section && { section: filters.section }),
+                        category: c.id,
+                      });
+                      return (
+                        <li key={c.id}>
+                          <Link href={`/dashboard?${query}`} scroll={false} className="group grid gap-1" title={`${c.name}: ${c.count} assets`}>
+                            <span className="flex justify-between gap-2">
+                              <span className="truncate group-hover:underline">{c.name}</span>
+                              <span className="font-medium tabular-nums">{c.count}</span>
+                            </span>
+                            <span className="h-2 rounded-full bg-muted">
+                              <span className="block h-full rounded-full bg-primary" style={{ width: `${(c.count / topMax) * 100}%` }} />
+                            </span>
+                          </Link>
+                        </li>
+                      );
+                    })}
                   </ul>
                 )}
               </CardContent>
             </Card>
-          )}
+          </div>
 
-          <Card>
-            <CardHeader>
-              <CardTitle>Purchase value by year</CardTitle>
-              <CardDescription>Total purchase cost of the assets bought each year, in {organization.currency}</CardDescription>
-            </CardHeader>
-            <CardContent>
-              {years.length ? (
-                <ValueByYearLine years={years.map(String)} values={years.map((y) => valueByYear.get(y) ?? 0)}
-                  currency={organization.currency} />
-              ) : <p className="text-sm text-muted-foreground">No purchase dates yet.</p>}
-            </CardContent>
-          </Card>
+          <div className="grid gap-6 lg:grid-cols-2">
+            {expiry && (
+              <Card>
+                <CardHeader className="flex flex-row items-start justify-between gap-3">
+                  <div className="grid gap-1.5">
+                    <CardTitle className="flex items-center gap-2">
+                      <CalendarClock className="size-4 text-amber-600 dark:text-amber-400" /> Expired or expiring within 30 days
+                    </CardTitle>
+                    <CardDescription>
+                      Warranties, road tax and other dates: {expiryList.length - expiredCount} coming up, {expiredCount} already expired
+                    </CardDescription>
+                  </div>
+                  <Link href="/reports/expiry" className="shrink-0 text-sm text-primary hover:underline">Full report</Link>
+                </CardHeader>
+                <CardContent>
+                  {expiryList.length === 0 ? (
+                    <p className="text-sm text-muted-foreground">Nothing expires in the next 30 days.</p>
+                  ) : (
+                    <ul className="grid gap-2 text-sm">
+                      {/* Row columns: alert, date, days left, what, tag, asset, … (see expiryReport). */}
+                      {expiryList.slice(0, 6).map(([, date, left, what, tag, name]) => (
+                        <li key={`${tag}-${what}`} className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                          <span className="font-mono text-xs text-muted-foreground">{tag}</span>
+                          <span>{name}</span>
+                          <span className="text-muted-foreground">{what}</span>
+                          <span className={(left as number) < 0 ? "font-medium text-destructive" : "text-amber-700 dark:text-amber-400"}>
+                            {(left as number) < 0 ? `expired ${formatDate(date as string)}` : `${formatDate(date as string)} (${left} days)`}
+                          </span>
+                        </li>
+                      ))}
+                      {expiryList.length > 6 && <li className="text-muted-foreground">and {expiryList.length - 6} more…</li>}
+                    </ul>
+                  )}
+                </CardContent>
+              </Card>
+            )}
+
+            <Card>
+              <CardHeader className="flex flex-row items-start justify-between gap-3">
+                <div className="grid gap-1.5">
+                  <CardTitle>Recently added</CardTitle>
+                  <CardDescription>The newest assets in the register</CardDescription>
+                </div>
+                <Link href="/assets" className="inline-flex shrink-0 items-center gap-1 text-sm text-primary hover:underline">
+                  All assets <ArrowRight className="size-3.5" />
+                </Link>
+              </CardHeader>
+              <CardContent>
+                {recent.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">No assets match these filters.</p>
+                ) : (
+                  <ul className="grid gap-2">
+                    {recent.map((a) => (
+                      <li key={a.id}>
+                        <Link href={`/assets/${a.id}`} className="flex items-center gap-3 rounded-lg p-1.5 hover:bg-accent">
+                          <AssetPicture photoUrl={photos.get(a.id)?.url} category={a.category?.name}
+                            section={a.category?.section as AssetSection | undefined}
+                            className="size-10 shrink-0 rounded-md p-0.5" iconClassName="size-5" />
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-sm font-medium">{a.name}</span>
+                            <span className="block font-mono text-xs text-muted-foreground">{a.asset_tag}</span>
+                          </span>
+                          <span className="shrink-0 text-xs text-muted-foreground">{formatTimeAgo(a.created_at)}</span>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </CardContent>
+            </Card>
+          </div>
         </>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -182,5 +375,34 @@ export default async function DashboardPage() {
         </div>
       )}
     </div>
+  );
+}
+
+/** "Good morning" / "Good afternoon" / "Good evening" in the company time zone. */
+function greeting() {
+  const hour = Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hourCycle: "h23", timeZone: TIME_ZONE }).format(new Date()));
+  return hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+}
+
+/** A headline number with a coloured icon, a note and (optionally) a percentage bar. */
+function KpiTile({ icon: Icon, tone, label, value, note, bar, barClass }: {
+  icon: LucideIcon; tone: string; label: string; value: string; note: string; bar?: number; barClass?: string;
+}) {
+  return (
+    <Card className="gap-3 py-5">
+      <CardContent className="grid gap-3">
+        <div className="flex items-center justify-between">
+          <span className="text-sm text-muted-foreground">{label}</span>
+          <span className={cn("flex size-9 items-center justify-center rounded-lg", tone)}><Icon className="size-4" /></span>
+        </div>
+        <span className="text-2xl font-semibold tabular-nums">{value}</span>
+        {bar !== undefined && (
+          <div className="h-1.5 rounded-full bg-muted" role="img" aria-label={`${bar}%`}>
+            <div className={cn("h-full rounded-full", barClass)} style={{ width: `${bar}%` }} />
+          </div>
+        )}
+        <span className="text-xs text-muted-foreground">{note}</span>
+      </CardContent>
+    </Card>
   );
 }

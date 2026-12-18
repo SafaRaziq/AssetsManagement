@@ -35,9 +35,10 @@ name comes from the database (set up once on /setup), never hard-coded.
 ## Single company & security rules (most important)
 - The company = the ONE row in `organizations` (unique index `organizations_only_one`). The first
   user signs up, sets up the company on `/setup` and becomes Administrator. After that,
-  people sign up and WAIT for an Administrator's approval (`access_requests`; removed 2026-12-11, restored
-  2026-12-14), or Administrators add / invite them. NO e-mail confirmation: `signUp` creates the account
-  already confirmed with the admin client, logs in, calls `request_access()` → /setup "Waiting for approval".
+  people sign up and JOIN AS STAFF STRAIGHT AWAY (2026-12-18, student's choice: no approval; `join_company()`
+  notifies the Administrators), or Administrators add / invite them. NO e-mail confirmation: `signUp` creates
+  the account already confirmed with the admin client, logs in, calls `join_company()` → /dashboard.
+  Suspended or rejected (old `access_requests`) people cannot join again.
   `get_company_info()` gives logged-out pages the name, "set up?" and `brand_color`.
 - `lib/org.ts`: `getCompanyInfo()`, `getCurrentOrg()`, `requireOrg()` (non-members → `/setup`,
   which shows "No access yet"). No org switcher / current-org cookie any more.
@@ -232,4 +233,9 @@ Any asset type (IT, vehicles, furniture, office equipment, machinery…).
   `asset_display_photos(ids)` + `displayPhotoUrls()` (lib/asset-pages.ts) and `<AssetPicture>` (components/assets/);
   storage policy `is_visible_display_photo()` (replaces is_requestable_photo) lets Staff read the borrowed model photo of
   assets they hold. Asset page labels it "Photo of the same model". pgTAP 377 total.
+- Self sign-up without approval (2026-12-18): migration `self_signup_no_approval` (`join_company()`), /setup shows
+  "Join <company>" instead of "Waiting for approval". pgTAP 14_self_signup (9): 386 total.
+- Dashboard (2026-12-18): greeting banner, filters in the URL (bought in year, section pills, category), KPI tiles with
+  icons, a clickable tile per section, top categories, purchases per month when a year is chosen, recently added
+  (with pictures). 15 browser checks.
 - Next: Phase 9 (bulk import from Excel/CSV), Phase 10 (audit log).

@@ -26,7 +26,7 @@ type Context = { supabase: Supabase; organizationId: string; currency: string };
  * Supabase returns at most 1,000 rows per request. This asks again for the next
  * 1,000 until everything is loaded. (The query must have a fixed order.)
  */
-async function fetchAll<T>(
+export async function fetchAll<T>(
   page: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>,
 ): Promise<T[]> {
   const size = 1000;
