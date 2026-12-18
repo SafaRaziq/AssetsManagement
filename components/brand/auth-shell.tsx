@@ -34,7 +34,7 @@ export function AuthShell({ companyName, color, children }: {
             {[
               { icon: ClipboardList, text: "Register, tag and find assets in seconds" },
               { icon: Wrench, text: "Track repairs, services and who holds what" },
-              { icon: ShieldCheck, text: "Access approved by your administrator" },
+              { icon: ShieldCheck, text: "Roles decide who can see and change what" },
             ].map((item) => (
               <li key={item.text} className="glass-panel flex items-center gap-3 rounded-xl px-4 py-3">
                 <item.icon className="size-4 text-primary" /> {item.text}

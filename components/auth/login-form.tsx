@@ -11,7 +11,7 @@ import { Label } from "@/components/ui/label";
 
 /**
  * companySetUp: before the company exists, "Sign up" creates the Administrator account;
- * afterwards it creates an account that waits for an Administrator's approval
+ * afterwards it creates an account that joins the company straight away as Staff
  * (or, from an invitation link, one that joins with the invited role).
  */
 export function LoginForm({ next, email, companySetUp }: { next?: string; email?: string; companySetUp: boolean }) {
@@ -41,7 +41,7 @@ export function LoginForm({ next, email, companySetUp }: { next?: string; email?
           Sign up
         </Link>
         {companySetUp && !next?.startsWith("/invite/") && (
-          <span className="mt-1 block text-xs">An administrator approves new accounts.</span>
+          <span className="mt-1 block text-xs">New accounts start as Staff.</span>
         )}
       </p>
     </form>

@@ -1,8 +1,7 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Ban, Clock, UserPlus } from "lucide-react";
+import { Ban, UserPlus } from "lucide-react";
 import { logout } from "@/app/(auth)/actions";
-import { askForAccess, setupCompany } from "@/app/setup/actions";
+import { joinCompany, setupCompany } from "@/app/setup/actions";
 import { AuthShell } from "@/components/brand/auth-shell";
 import { OrganizationForm } from "@/components/organization/organization-form";
 import { Button } from "@/components/ui/button";
@@ -18,8 +17,9 @@ export const metadata = { title: "Set up" };
  * Logged-in users who are not active members of the company end up here.
  * - The company is not set up yet (brand-new installation): set it up now;
  *   this first user becomes the Administrator.
- * - The company exists: they signed up and wait for an Administrator's approval,
- *   were declined, are suspended, or have no access at all (then they can ask).
+ * - The company exists: sign-up normally joins them straight away, so they only
+ *   land here when they are suspended, were declined earlier, or are not a
+ *   member yet (then they can press "Join" — no approval needed).
  */
 export default async function SetupPage() {
   const user = await requireUser();
@@ -60,22 +60,16 @@ export default async function SetupPage() {
         icon: Ban, title: "Account suspended", canAsk: false,
         text: <>Your account <b>{user.email}</b> is suspended in {companyName}. Ask an administrator to reactivate it.</>,
       }
-    : request?.status === "pending"
+    : request?.status === "rejected"
       ? {
-          icon: Clock, title: "Waiting for approval", canAsk: false,
-          text: <>Thank you for signing up. An administrator of {companyName} will check your account <b>{user.email}</b> and
-            choose your role. Log in again later, or press &quot;Check again&quot;.</>,
+          icon: Ban, title: "Access declined", canAsk: false,
+          text: <>An administrator of {companyName} declined access for <b>{user.email}</b>. Contact them if this is a mistake.</>,
         }
-      : request?.status === "rejected"
-        ? {
-            icon: Ban, title: "Request declined", canAsk: false,
-            text: <>An administrator of {companyName} declined access for <b>{user.email}</b>. Contact them if this is a mistake.</>,
-          }
-        : {
-            icon: UserPlus, title: "No access yet", canAsk: true,
-            text: <>Your account <b>{user.email}</b> is not a user of {companyName} yet. Ask for access, or open the
-              invitation link you received.</>,
-          };
+      : {
+          icon: UserPlus, title: `Join ${companyName}`, canAsk: true,
+          text: <>Your account <b>{user.email}</b> is not a user of {companyName} yet. Join now: you start as Staff and
+            an administrator can change your role later.</>,
+        };
 
   return (
     <AuthShell companyName={companyName} color={company.brandColor}>
@@ -89,11 +83,7 @@ export default async function SetupPage() {
         </CardHeader>
         <CardContent className="grid gap-2">
           {content.canAsk && (
-            <form action={askForAccess}><Button type="submit" className="w-full">Ask for access</Button></form>
-          )}
-          {request?.status === "pending" && (
-            // Opening /setup again sends an approved user on to the dashboard.
-            <Button asChild className="w-full"><Link href="/dashboard">Check again</Link></Button>
+            <form action={joinCompany}><Button type="submit" className="w-full">Join {companyName}</Button></form>
           )}
           <form action={logout}><Button variant="outline" type="submit" className="w-full">Log out</Button></form>
         </CardContent>

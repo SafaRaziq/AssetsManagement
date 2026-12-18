@@ -10,7 +10,8 @@ export const metadata = { title: "Sign up" };
  * Three kinds of sign-up (the Server Action signUp() handles each one):
  * 1. The company is not set up yet: this first user sets it up and becomes Administrator.
  * 2. They came from an invitation link (next=/invite/...): they accept it and get its role.
- * 3. Anyone else: the account waits until an Administrator approves it and chooses a role.
+ * 3. Anyone else: joins the company straight away as Staff (no approval needed);
+ *    an Administrator can change the role later.
  * There is never a confirmation e-mail.
  */
 export default async function SignUpPage({ searchParams }: PageProps<"/signup">) {
@@ -23,7 +24,7 @@ export default async function SignUpPage({ searchParams }: PageProps<"/signup">)
     ? { title: "Create the administrator account", description: "First time here: create your account, then set up your company." }
     : fromInvite
       ? { title: "Create your account", description: `Then accept your invitation to ${company.name}.` }
-      : { title: "Request an account", description: `An administrator of ${company.name} approves new accounts. You can use the system as soon as they do.` };
+      : { title: "Create your account", description: `Join ${company.name} and start right away. You begin as Staff; an administrator can change your role.` };
 
   return (
     <Card>
@@ -35,7 +36,6 @@ export default async function SignUpPage({ searchParams }: PageProps<"/signup">)
         <SignUpForm
           next={typeof next === "string" ? next : undefined}
           email={typeof email === "string" ? email : undefined}
-          submitLabel={company.isSetUp && !fromInvite ? "Request account" : "Create account"}
         />
       </CardContent>
     </Card>

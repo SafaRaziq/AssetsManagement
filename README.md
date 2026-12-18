@@ -85,8 +85,8 @@ The password is typed only in your terminal, never stored in the repository.
 2. Create your account (no e-mail confirmation needed) and set up the company.
    You automatically become its **Owner** (highest role).
 3. After that, colleagues get in one of three ways:
-   - **Sign up** on the login page: no e-mail step; they wait until an Administrator approves them
-     (the bell 🔔 in the top bar tells the Administrators) and chooses their role in Settings → Users & members.
+   - **Sign up** on the login page: no e-mail step and no approval; they join straight away as
+     **Staff** (the bell 🔔 tells the Administrators, who can change the role in Settings → Users & members).
    - **Add user** (Settings → Users & members): you create their login and first password.
    - **Invite by link**: they open the link, create their own password, and get the role you chose.
 
@@ -102,11 +102,11 @@ The password is typed only in your terminal, never stored in the repository.
 
 - **Every user:** *My profile* in the menu under your name (top right) to change
   your name and password. Changing the password asks for the current one first.
-- **Notifications:** the bell 🔔 in the top bar shows important messages only (new users waiting
-  for approval, disposals waiting / approved / rejected). Click one to open it; on *See all
+- **Notifications:** the bell 🔔 in the top bar shows important messages only (new users who
+  joined, disposals waiting / approved / rejected). Click one to open it; on *See all
   notifications* you can archive, restore or delete them. Handled requests archive themselves.
 - **Owner / Admin:** *Settings → Users & members* (sidebar)
-  - **Waiting for approval:** people who signed up themselves; choose a role and Approve, or Reject.
+  - **New users:** people who signed up themselves start as Staff; change their role with Edit.
   - **Add a user:** creates their login straight away with a first password you choose.
   - **Edit:** change name, job title, role or set a new password; suspend or remove.
   - **Remove:** takes the user out of the company (they lose access immediately).

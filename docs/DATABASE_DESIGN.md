@@ -8,7 +8,7 @@
 
 > **Update 2026-12-08: single company.** The system now serves ONE company. A unique index
 > (`organizations_only_one`) allows only one row in `organizations`; the first user creates it
-> on `/setup`. After that people sign up and wait for an Administrator's approval, or an
+> on `/setup`. After that people sign up and join as Staff straight away (since 2026-12-18), or an
 > Administrator adds / invites them. The `organization_id` columns,
 > composite foreign keys and RLS below were kept: they still decide *who* may see or change
 > each row (by role), and they keep the design safe if a second company is ever needed.
@@ -111,7 +111,11 @@ least one active `owner`.
 
 Partial **UK** `(organization_id, email) where status = 'pending'`.
 
-### 3.4b `access_requests` — self sign-up waiting for approval
+### 3.4b `access_requests` — old sign-up approvals (kept for history)
+> **2026-12-18:** self sign-up no longer needs approval (migration `20261218090000_self_signup_no_approval.sql`).
+> `join_company()` makes the new account a **Staff** member at once and notifies the Administrators
+> ("New user joined"). The table stays for history and for *rejected* people, who cannot join again.
+
 Removed 2026-12-11, restored 2026-12-14 (migration `20261214090000_signup_approval_notifications.sql`).
 Anyone may sign up on `/signup`. The account is created **already confirmed** by the server (no
 e-mail step) and has NO access until an Owner/Admin approves it and chooses the role.
@@ -415,7 +419,8 @@ buggy server action) can change data without being logged. Index
 | `complete_disposal(request, disposed_on, value, notes)` | RPC | Owner/Admin/ICT Officer: request completed + asset `disposed` |
 | `cancel_disposal(request)` | RPC | requester or Owner/Admin cancels a pending/approved request |
 | `guard_disposed_status()` | trigger on assets | `disposed` only via a completed request, and final |
-| `request_access()` | RPC | a logged-in non-member asks for access (pending request) |
+| `join_company()` | RPC | a logged-in non-member joins as Staff (not if suspended or rejected); notifies Administrators |
+| `request_access()` | RPC | old flow (before 2026-12-18): a non-member asks for access (pending request) |
 | `decide_access_request(request, approve, role)` | RPC | Owner/Admin approves (creates membership) or rejects |
 | `notify_access_request()` / `notify_disposal()` | triggers | write notifications; archive them once handled |
 | `notify_roles()` / `notify_user()` / `archive_notifications()` | helpers (triggers only) | not callable from the app |

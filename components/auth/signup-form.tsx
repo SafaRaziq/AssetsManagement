@@ -9,7 +9,7 @@ import { SubmitButton } from "@/components/forms/submit-button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
-/** submitLabel: "Create account", or "Request account" when an Administrator must approve it. */
+/** submitLabel: the text on the button (default "Create account"). */
 export function SignUpForm({ next, email, submitLabel = "Create account" }: {
   next?: string;
   email?: string;

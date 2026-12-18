@@ -32,13 +32,15 @@ export async function setupCompany(_prev: FormState, formData: FormData): Promis
 }
 
 /**
- * "Ask for access" on /setup: for a logged-in account that is not a member
- * (e.g. someone removed earlier). request_access() checks everything and
- * notifies the Administrators.
+ * "Join" on /setup: for a logged-in account that is not a member yet (e.g. the
+ * join step failed during sign-up). join_company() checks everything, adds the
+ * user as Staff and notifies the Administrators. No approval needed.
  */
-export async function askForAccess() {
+export async function joinCompany() {
   await requireUser();
   const supabase = await createClient();
-  await supabase.rpc("request_access");
-  revalidatePath("/setup");
+  const { error } = await supabase.rpc("join_company");
+  revalidatePath("/", "layout");
+  // On error stay on /setup: it shows why (suspended / declined / removed).
+  redirect(error ? "/setup" : "/dashboard");
 }

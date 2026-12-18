@@ -94,7 +94,7 @@ export default async function Home() {
               )}
             </div>
             {company.isSetUp && (
-              <p className="mt-4 text-sm text-foreground/70">New here? Sign up and an administrator will approve you.</p>
+              <p className="mt-4 text-sm text-foreground/70">New here? Sign up and start right away.</p>
             )}
           </div>
 

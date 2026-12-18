@@ -71,8 +71,9 @@ export async function login(_prev: FormState, formData: FormData): Promise<FormS
  * confirmation e-mail) and the person is logged in straight away. Then:
  * 1. Company not set up yet → this first user goes to /setup and becomes Administrator.
  * 2. Came from an invitation link (next=/invite/...) → they accept it and get its role.
- * 3. Otherwise → an access request is made; they wait on /setup ("Waiting for
- *    approval") until an Administrator approves them and chooses their role.
+ * 3. Otherwise → they join the company straight away as Staff (join_company();
+ *    no approval needed). Administrators get a "New user joined" notification
+ *    and can change the role later on Users & members.
  */
 export async function signUp(_prev: FormState, formData: FormData): Promise<FormState> {
   const values = formValues(formData);
@@ -115,11 +116,12 @@ export async function signUp(_prev: FormState, formData: FormData): Promise<Form
   });
   if (loginError) return { success: "Your account was created. Please log in." };
 
-  // 3. Self sign-up: ask the Administrators for access (this also notifies them).
+  // 3. Self sign-up: join the company as Staff straight away (this also
+  //    notifies the Administrators). If it fails, /setup explains why.
   if (company.isSetUp && !inviteToken) {
-    await supabase.rpc("request_access");
+    const { error: joinError } = await supabase.rpc("join_company");
     revalidatePath("/", "layout");
-    redirect("/setup"); // shows "Waiting for approval"
+    redirect(joinError ? "/setup" : "/dashboard");
   }
 
   revalidatePath("/", "layout");
