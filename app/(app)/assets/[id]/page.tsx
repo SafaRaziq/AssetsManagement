@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { AlertCircle, CircleCheck, HandHelping, MapPinned, Pencil, Printer, QrCode, Recycle, ScanBarcode, Wrench } from "lucide-react";
 import { deleteAsset } from "@/app/(app)/assets/actions";
 import { BackLink } from "@/components/app/back-link";
+import { ReturnAssetButton } from "@/components/asset-returns/return-button";
 import { RequestAssetButton } from "@/components/asset-requests/request-button";
 import { AssetPicture } from "@/components/assets/asset-picture";
 import { MovementHistory } from "@/components/assets/movement-history";
@@ -48,7 +49,7 @@ export default async function AssetDetailPage({ params, searchParams }: PageProp
     .maybeSingle();
   if (!asset) notFound();
 
-  const [{ data: definitions }, { data: locations }, { data: movements }, { data: maintenance }, { data: disposals }, { data: pendingRequest }, photos] = await Promise.all([
+  const [{ data: definitions }, { data: locations }, { data: movements }, { data: maintenance }, { data: disposals }, { data: pendingRequest }, { data: pendingReturn }, photos] = await Promise.all([
     // All field definitions of the category (also inactive ones, for their labels).
     supabase.from("custom_field_definitions").select("field_key, label, field_type")
       .eq("category_id", asset.category_id).order("sort_order"),
@@ -71,6 +72,8 @@ export default async function AssetDetailPage({ params, searchParams }: PageProp
       .order("created_at", { ascending: false }),
     // A waiting asset request for this asset (RLS: managers, viewers, auditors, or my own).
     supabase.from("asset_requests").select("requested_by").eq("asset_id", asset.id).eq("status", "pending").maybeSingle(),
+    // A waiting return of this asset (RLS: my own, or managers, viewers, auditors).
+    supabase.from("asset_returns").select("id").eq("asset_id", asset.id).eq("status", "pending").maybeSingle(),
     // Own photo, else a photo of another asset of the same model.
     displayPhotoUrls([asset.id]),
   ]);
@@ -158,6 +161,10 @@ export default async function AssetDetailPage({ params, searchParams }: PageProp
           {!heldByMe && asset.status !== "disposed" && (!isManager || asset.requestable) && (
             <RequestAssetButton asset={asset} blockedReason={requestBlocked} size="default" label="Request this asset"
               className={requestBlocked ? "text-muted-foreground" : undefined} />
+          )}
+          {/* The holder can send it back to HQ (needs repair, upgrade, no longer needed...). */}
+          {heldByMe && (asset.status === "in_use" || asset.status === "damaged") && (
+            <ReturnAssetButton asset={asset} waiting={!!pendingReturn} size="default" />
           )}
           {isManager && section && asset.status !== "disposed" && (
             <Button variant="outline" asChild>

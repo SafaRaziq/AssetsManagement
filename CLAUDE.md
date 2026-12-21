@@ -262,4 +262,10 @@ Any asset type (IT, vehicles, furniture, office equipment, machinery…).
   Samsung/LG, room "Command Center" (video wall, 75" displays, operator monitors + workstations), TVs in Meeting Room /
   Reception, 4 requestable spare monitors, a 24" monitor per desktop user (AST-00169…195); `fixDemoDetails()` corrected
   AST-00016 (Bezza RM 400,000 → 49,980), AST-00019/20 details, motorcycle road fields, Laptop life 48, Motorcycle 60.
+- Asset returns (2026-12-23): `asset_returns` (21 tables now). The holder returns an asset (In use / Damaged) to HQ with a
+  reason (repair / upgrade / not needed / leaving / other + details); Admin/ICT confirm "Received" (choose room, IT Store
+  first → `relocate_asset` to no holder; repair → Damaged) or reject (reason). On /asset-requests (Returns waiting,
+  My assets with Return button, My returns, Return history) and the asset page; sidebar badge counts returns too;
+  notification kinds asset_return / asset_return_decided. `ReturnAssetButton` stays mounted when waiting (else the
+  success message vanishes on refresh). pgTAP 18_asset_returns (27): 452 total. 12 browser checks.
 - Next: Phase 9 (bulk import from Excel/CSV), Phase 10 (audit log).

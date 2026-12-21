@@ -180,6 +180,56 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"asset_returns": {
+                  Row: {
+                    "asset_id": string,"cancelled_by": string | null,"created_at": string,"details": string | null,"employee_id": string,"id": string,"organization_id": string,"reason": Database["public"]['Enums']["asset_return_reason"],"requested_by": string | null,"review_notes": string | null,"reviewed_at": string | null,"reviewed_by": string | null,"status": Database["public"]['Enums']["asset_return_status"],"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "asset_id": string,"cancelled_by"?: string | null,"created_at"?: string,"details"?: string | null,"employee_id": string,"id"?: string,"organization_id": string,"reason": Database["public"]['Enums']["asset_return_reason"],"requested_by"?: string | null,"review_notes"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"status"?: Database["public"]['Enums']["asset_return_status"],"updated_at"?: string
+                  }
+                  Update: {
+                    "asset_id"?: string,"cancelled_by"?: string | null,"created_at"?: string,"details"?: string | null,"employee_id"?: string,"id"?: string,"organization_id"?: string,"reason"?: Database["public"]['Enums']["asset_return_reason"],"requested_by"?: string | null,"review_notes"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"status"?: Database["public"]['Enums']["asset_return_status"],"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "asset_returns_cancelled_by_fkey"
+      columns: ["cancelled_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "asset_returns_organization_id_asset_id_fkey"
+      columns: ["organization_id","asset_id"]
+isOneToOne: false
+      referencedRelation: "assets"
+      referencedColumns: ["organization_id","id"]
+    },{
+      foreignKeyName: "asset_returns_organization_id_employee_id_fkey"
+      columns: ["organization_id","employee_id"]
+isOneToOne: false
+      referencedRelation: "employees"
+      referencedColumns: ["organization_id","id"]
+    },{
+      foreignKeyName: "asset_returns_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "asset_returns_requested_by_fkey"
+      columns: ["requested_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "asset_returns_reviewed_by_fkey"
+      columns: ["reviewed_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"assets": {
                   Row: {
                     "asset_tag": string,"assigned_employee_id": string | null,"brand_id": string | null,"category_id": string,"created_at": string,"created_by": string | null,"custom_fields": NonNullable<Json>,"department_id": string | null,"id": string,"location_id": string | null,"model_id": string | null,"name": string,"notes": string | null,"old_tag": string | null,"organization_id": string,"photo_path": string | null,"purchase_cost": number | null,"purchase_date": string | null,"requestable": boolean,"serial_number": string | null,"status": Database["public"]['Enums']["asset_status"],"supplier": string | null,"updated_at": string,"updated_by": string | null,"warranty_expiry": string | null,"can_see_asset": boolean | null
@@ -705,6 +755,9 @@ isOneToOne: false
 "cancel_asset_request":
 { Args: { "p_request_id": string }; Returns: undefined
                            },
+"cancel_asset_return":
+{ Args: { "p_return_id": string }; Returns: undefined
+                           },
 "cancel_disposal":
 { Args: { "p_request_id": string }; Returns: undefined
                            },
@@ -756,6 +809,11 @@ isOneToOne: false
               "asset_id": string,"asset_name": string,"asset_tag": string,"created_at": string,"id": string,"reason": string,"review_notes": string,"reviewed_at": string,"status": Database["public"]['Enums']["asset_request_status"]
             }[]
                            },
+"my_asset_returns":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "asset_id": string,"asset_name": string,"asset_tag": string,"created_at": string,"details": string,"id": string,"reason": Database["public"]['Enums']["asset_return_reason"],"review_notes": string,"reviewed_at": string,"status": Database["public"]['Enums']["asset_return_status"]
+            }[]
+                           },
 "notify_roles":
 { Args: { "p_body": string,"p_kind": Database["public"]['Enums']["notification_kind"],"p_link": string,"p_org": string,"p_roles": (Database["public"]['Enums']["org_role"])[],"p_skip": (string)[],"p_source": string,"p_title": string }; Returns: undefined
                            },
@@ -774,6 +832,9 @@ isOneToOne: false
 "request_asset":
 { Args: { "p_asset_id": string,"p_reason": string }; Returns: string
                            },
+"request_asset_return":
+{ Args: { "p_asset_id": string,"p_details"?: string,"p_reason": Database["public"]['Enums']["asset_return_reason"] }; Returns: string
+                           },
 "request_disposal":
 { Args: { "p_asset_id": string,"p_estimated_value"?: number,"p_method": Database["public"]['Enums']["disposal_method"],"p_reason": string }; Returns: string
                            },
@@ -787,6 +848,9 @@ isOneToOne: false
                            },
 "review_asset_request":
 { Args: { "p_approve": boolean,"p_notes"?: string,"p_request_id": string }; Returns: undefined
+                           },
+"review_asset_return":
+{ Args: { "p_location_id"?: string,"p_notes"?: string,"p_receive": boolean,"p_return_id": string }; Returns: undefined
                            },
 "review_disposal":
 { Args: { "p_approve": boolean,"p_notes"?: string,"p_request_id": string }; Returns: undefined
@@ -802,7 +866,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "access_request_status": "pending"|"approved"|"rejected","asset_request_status": "pending"|"approved"|"rejected"|"cancelled","asset_section": "it"|"vehicle"|"machinery"|"furniture"|"office_equipment","asset_status": "available"|"in_use"|"under_maintenance"|"damaged"|"lost"|"disposed","custom_field_type": "text"|"number"|"date"|"boolean"|"select","disposal_method": "sold"|"donated"|"recycled"|"scrapped"|"written_off","disposal_status": "pending"|"approved"|"rejected"|"completed"|"cancelled","invitation_status": "pending"|"accepted"|"revoked"|"expired","maintenance_photo_stage": "before"|"during"|"after","maintenance_status": "scheduled"|"in_progress"|"completed"|"cancelled","maintenance_type": "scheduled"|"repair","member_status": "active"|"suspended","notification_kind": "access_request"|"disposal_pending"|"disposal_approved"|"disposal_rejected"|"message"|"role_request"|"role_request_decided"|"employee_registered"|"asset_request"|"asset_request_decided","org_role": "owner"|"admin"|"asset_manager"|"staff"|"viewer"|"auditor"
+            "access_request_status": "pending"|"approved"|"rejected","asset_request_status": "pending"|"approved"|"rejected"|"cancelled","asset_return_reason": "repair"|"upgrade"|"not_needed"|"leaving"|"other","asset_return_status": "pending"|"received"|"rejected"|"cancelled","asset_section": "it"|"vehicle"|"machinery"|"furniture"|"office_equipment","asset_status": "available"|"in_use"|"under_maintenance"|"damaged"|"lost"|"disposed","custom_field_type": "text"|"number"|"date"|"boolean"|"select","disposal_method": "sold"|"donated"|"recycled"|"scrapped"|"written_off","disposal_status": "pending"|"approved"|"rejected"|"completed"|"cancelled","invitation_status": "pending"|"accepted"|"revoked"|"expired","maintenance_photo_stage": "before"|"during"|"after","maintenance_status": "scheduled"|"in_progress"|"completed"|"cancelled","maintenance_type": "scheduled"|"repair","member_status": "active"|"suspended","notification_kind": "access_request"|"disposal_pending"|"disposal_approved"|"disposal_rejected"|"message"|"role_request"|"role_request_decided"|"employee_registered"|"asset_request"|"asset_request_decided"|"asset_return"|"asset_return_decided","org_role": "owner"|"admin"|"asset_manager"|"staff"|"viewer"|"auditor"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -922,7 +986,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "access_request_status": ["pending", "approved", "rejected"],"asset_request_status": ["pending", "approved", "rejected", "cancelled"],"asset_section": ["it", "vehicle", "machinery", "furniture", "office_equipment"],"asset_status": ["available", "in_use", "under_maintenance", "damaged", "lost", "disposed"],"custom_field_type": ["text", "number", "date", "boolean", "select"],"disposal_method": ["sold", "donated", "recycled", "scrapped", "written_off"],"disposal_status": ["pending", "approved", "rejected", "completed", "cancelled"],"invitation_status": ["pending", "accepted", "revoked", "expired"],"maintenance_photo_stage": ["before", "during", "after"],"maintenance_status": ["scheduled", "in_progress", "completed", "cancelled"],"maintenance_type": ["scheduled", "repair"],"member_status": ["active", "suspended"],"notification_kind": ["access_request", "disposal_pending", "disposal_approved", "disposal_rejected", "message", "role_request", "role_request_decided", "employee_registered", "asset_request", "asset_request_decided"],"org_role": ["owner", "admin", "asset_manager", "staff", "viewer", "auditor"]
+            "access_request_status": ["pending", "approved", "rejected"],"asset_request_status": ["pending", "approved", "rejected", "cancelled"],"asset_return_reason": ["repair", "upgrade", "not_needed", "leaving", "other"],"asset_return_status": ["pending", "received", "rejected", "cancelled"],"asset_section": ["it", "vehicle", "machinery", "furniture", "office_equipment"],"asset_status": ["available", "in_use", "under_maintenance", "damaged", "lost", "disposed"],"custom_field_type": ["text", "number", "date", "boolean", "select"],"disposal_method": ["sold", "donated", "recycled", "scrapped", "written_off"],"disposal_status": ["pending", "approved", "rejected", "completed", "cancelled"],"invitation_status": ["pending", "accepted", "revoked", "expired"],"maintenance_photo_stage": ["before", "during", "after"],"maintenance_status": ["scheduled", "in_progress", "completed", "cancelled"],"maintenance_type": ["scheduled", "repair"],"member_status": ["active", "suspended"],"notification_kind": ["access_request", "disposal_pending", "disposal_approved", "disposal_rejected", "message", "role_request", "role_request_decided", "employee_registered", "asset_request", "asset_request_decided", "asset_return", "asset_return_decided"],"org_role": ["owner", "admin", "asset_manager", "staff", "viewer", "auditor"]
           }
         }
 } as const

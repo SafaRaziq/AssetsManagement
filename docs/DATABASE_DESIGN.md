@@ -400,6 +400,31 @@ Cancelled the photos are **evidence** and only an Administrator may delete them.
 applies to the files (RESTRICTIVE storage policy using `maintenance_file_deletable(path)`).
 The browser shrinks photos (longest side 1600 px, JPG) before upload.
 
+### 3.14c `asset_returns` — the holder sends an asset back to HQ *(built 2026-12-23)*
+The person who holds an asset asks to return it and says why; an Administrator / ICT Officer confirms
+when it is back. Migrations `20261223100000_asset_return_notification_kinds.sql` and
+`20261223100100_asset_returns.sql`.
+| Column | Type | Notes |
+|---|---|---|
+| id | uuid | **PK** |
+| organization_id | uuid | FK |
+| asset_id | uuid | composite FK → assets |
+| requested_by | uuid | FK → profiles (the login who asked) |
+| employee_id | uuid | composite FK → employees (the holder at that time) |
+| reason | asset_return_reason | `repair` / `upgrade` / `not_needed` / `leaving` / `other` |
+| details | text | optional, required for `other`; max 500 |
+| status | asset_return_status | `pending` → `received` / `rejected` / `cancelled` |
+| reviewed_by, reviewed_at, review_notes | | who confirmed / rejected (not the requester), when, why |
+| cancelled_by | uuid | FK → profiles |
+| created_at, updated_at | timestamptz | |
+
+One pending return per asset (partial unique index). Clients only read (own rows, or Admin / ICT
+Officer / Management / Auditor); changes go through `request_asset_return()` (holder only, asset In use
+or Damaged), `review_asset_return()` (receive = `relocate_asset` to no holder + the chosen room, so it
+is in the history; reason `repair` → status `damaged`) and `cancel_asset_return()`. `my_asset_returns()`
+lists my returns with the asset's tag and name. Trigger `notify_asset_return` tells Admins / ICT
+Officers about new returns and the person about the decision.
+
 ### 3.15 `audit_logs` — who changed what, when (append-only)
 | Column | Type | Notes |
 |---|---|---|

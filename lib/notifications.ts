@@ -1,5 +1,5 @@
 import {
-  CircleCheck, CircleX, HandHelping, IdCard, Mail, PackageCheck, Recycle, ShieldCheck, ShieldQuestion, UserPlus, type LucideIcon,
+  CircleCheck, CircleX, HandHelping, IdCard, Mail, PackageCheck, Recycle, ShieldCheck, ShieldQuestion, UserPlus, type LucideIcon, PackageOpen, Undo2,
 } from "lucide-react";
 import { formatTimeAgo } from "@/lib/format";
 import type { Database } from "@/lib/supabase/database.types";
@@ -46,6 +46,8 @@ export const NOTIFICATION_STYLE: Record<NotificationKind, { icon: LucideIcon; cl
   employee_registered: { icon: IdCard,    className: "bg-teal-500/15 text-teal-600 dark:text-teal-400" },
   asset_request:     { icon: HandHelping, className: "bg-amber-500/15 text-amber-600 dark:text-amber-400" },
   asset_request_decided: { icon: PackageCheck, className: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400" },
+  asset_return:      { icon: Undo2,       className: "bg-amber-500/15 text-amber-600 dark:text-amber-400" },
+  asset_return_decided: { icon: PackageOpen, className: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400" },
 };
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;

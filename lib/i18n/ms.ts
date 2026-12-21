@@ -190,7 +190,8 @@ export const MS: Record<string, string> = {
     "Pilih kumpulan aset. Bilangan tidak termasuk aset yang dilupuskan.",
 
   // ---- Asset requests ----
-  "Pick what you need. The ICT team approves it.": "Pilih apa yang anda perlukan. Pasukan ICT akan meluluskannya.",
+  "Pick what you need, or return what you hold. The ICT team approves it.":
+    "Pilih apa yang anda perlukan, atau pulangkan aset yang anda pegang. Pasukan ICT akan meluluskannya.",
   "You need a staff record before you can request.": "Anda perlukan rekod kakitangan sebelum boleh memohon.",
   "Register me as staff": "Daftar saya sebagai kakitangan",
   "wants": "mahu",
@@ -229,6 +230,40 @@ export const MS: Record<string, string> = {
   "A reason is required to reject.": "Sebab diperlukan untuk menolak.",
   "Cancel this request?": "Batalkan permohonan ini?",
   "Only Administrators and ICT Officers can decide.": "Hanya Pentadbir dan Pegawai ICT boleh membuat keputusan.",
+
+  // ---- Asset returns ----
+  "Return": "Pulangkan",
+  "Return {name}": "Pulangkan {name}",
+  "Send it back to the ICT team at HQ.": "Hantar semula kepada pasukan ICT di HQ.",
+  "Why are you returning it?": "Mengapa anda memulangkannya?",
+  "Details (optional for most reasons)": "Butiran (pilihan bagi kebanyakan sebab)",
+  "e.g. The screen flickers / I need a faster laptop.": "cth. Skrin berkelip / Saya perlukan komputer riba yang lebih laju.",
+  "Send return": "Hantar pemulangan",
+  "Needs repair": "Perlu dibaiki",
+  "Upgrade / replacement": "Naik taraf / penggantian",
+  "No longer needed": "Tidak diperlukan lagi",
+  "Leaving the company / changing job": "Berhenti kerja / bertukar jawatan",
+  "Other reason": "Sebab lain",
+  "Waiting for ICT": "Menunggu ICT",
+  "Received": "Diterima",
+  "Returns waiting": "Pemulangan menunggu",
+  "returns": "memulangkan",
+  "My returns": "Pemulangan saya",
+  "Return history": "Sejarah pemulangan",
+  "Need a repair, an upgrade, or no longer need it? Return it to HQ.":
+    "Perlu dibaiki, dinaik taraf, atau tidak diperlukan lagi? Pulangkan ke HQ.",
+  "Asset received": "Aset diterima",
+  "{asset} is back from {who}.": "{asset} telah dipulangkan oleh {who}.",
+  "Where is it kept now?": "Di mana aset ini disimpan sekarang?",
+  "Note (optional)": "Catatan (pilihan)",
+  "e.g. Charger missing": "cth. Pengecas tiada",
+  "Confirm": "Sahkan",
+  "Reject the return of {who}? Give a short reason (required):": "Tolak pemulangan {who}? Berikan sebab ringkas (wajib):",
+  "Cancel this return?": "Batalkan pemulangan ini?",
+  "Return sent. Bring the asset to the ICT team at HQ; they confirm when they have it.":
+    "Pemulangan dihantar. Bawa aset kepada pasukan ICT di HQ; mereka akan mengesahkan apabila menerimanya.",
+  "Say in a few words why you are returning the asset": "Nyatakan secara ringkas mengapa anda memulangkan aset ini",
+  "Choose where the asset is kept now.": "Pilih di mana aset ini disimpan sekarang.",
 
   // ---- Undertaking form (printed) ----
   "Asset Undertaking Form": "Borang Akuan Penerimaan Aset",
