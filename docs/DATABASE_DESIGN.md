@@ -41,7 +41,7 @@
 | `org_role` | `owner`, `admin`, `asset_manager`, `staff`, `viewer`, `auditor` |
 | `member_status` | `active`, `suspended` |
 | `invitation_status` | `pending`, `accepted`, `revoked`, `expired` |
-| `asset_status` | `available`, `in_use`, `under_maintenance`, `broken`, `lost`, `disposed` (`broken` added 2026-12-22: set by hand, also on held assets) |
+| `asset_status` | `available`, `in_use`, `under_maintenance`, `damaged`, `lost`, `disposed` (added 2026-12-22 as `broken`, renamed `damaged` 2026-12-23: set by hand, also on held assets) |
 | `custom_field_type` | `text`, `number`, `date`, `boolean`, `select` |
 | `maintenance_type` | `scheduled`, `repair` |
 | `maintenance_status` | `scheduled`, `in_progress`, `completed`, `cancelled` |
@@ -321,8 +321,9 @@ Partial **UK** `(asset_id) where checked_in_at is null` → an asset can only ha
 *Built in Phase 5* (`20261208120000_phase5_maintenance.sql`). Trigger
 `sync_asset_maintenance_status`: when a record enters `in_progress` the asset becomes
 `under_maintenance`; when the last in-progress record ends (completed / cancelled / deleted) it
-goes back to `in_use` if an employee holds it, else `available`. A `broken` asset also goes to
-`under_maintenance` when a repair starts (migration `20261222090100_broken_status_rules.sql`).
+goes back to `in_use` if an employee holds it, else `available`. A `damaged` asset also goes to
+`under_maintenance` when a repair starts (migrations `20261222090100_broken_status_rules.sql`,
+`20261223090000_rename_broken_to_damaged.sql`).
 Lost and disposed assets keep their status. Trigger `check_maintenance_asset` refuses new records for disposed assets.
 `asset_id` cannot be changed on update.
 

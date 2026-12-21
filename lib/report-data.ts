@@ -151,7 +151,7 @@ async function groupedReport(
   const { assets, locationRows, pathOf } = await loadAssets(ctx);
   // Grouped reports are about what the company owns NOW: never disposed.
   const list = assets.filter(assetFilter({ ...filters, status: "" }, locationRows));
-  const statuses: AssetStatus[] = ["in_use", "available", "under_maintenance", "broken", "lost"];
+  const statuses: AssetStatus[] = ["in_use", "available", "under_maintenance", "damaged", "lost"];
 
   const groups = new Map<string, { extra: string; assets: LoadedAsset[] }>();
   for (const a of list) {

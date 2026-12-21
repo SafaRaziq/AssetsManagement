@@ -9,7 +9,7 @@ const COLORS: Record<AssetStatus, string> = {
   in_use: "bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300",
   under_maintenance: "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300",
   // Violet (not orange): an orange next to Lost's red is too hard to tell apart.
-  broken: "bg-violet-100 text-violet-800 dark:bg-violet-950 dark:text-violet-300",
+  damaged: "bg-violet-100 text-violet-800 dark:bg-violet-950 dark:text-violet-300",
   lost: "bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300",
   disposed: "bg-zinc-200 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300",
 };

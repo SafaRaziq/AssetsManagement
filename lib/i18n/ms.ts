@@ -64,7 +64,7 @@ export const MS: Record<string, string> = {
   "Available": "Tersedia",
   "In use": "Sedang Digunakan",
   "Under maintenance": "Dalam Penyelenggaraan",
-  "Broken": "Rosak",
+  "Damaged": "Rosak",
   "Lost": "Hilang",
   "Disposed": "Dilupuskan",
 
@@ -149,7 +149,7 @@ export const MS: Record<string, string> = {
   "Purchase value": "Nilai pembelian",
   "Average {amount} per asset": "Purata {amount} setiap aset",
   "{n}% of assets are with an employee": "{n}% aset dipegang oleh pekerja",
-  "{a} under maintenance · {b} broken": "{a} dalam penyelenggaraan · {b} rosak",
+  "{a} under maintenance · {b} damaged": "{a} dalam penyelenggaraan · {b} rosak",
   "Assets assigned to you": "Aset yang diserahkan kepada anda",
   "See my assets": "Lihat aset saya",
   "Bought in year": "Dibeli pada tahun",

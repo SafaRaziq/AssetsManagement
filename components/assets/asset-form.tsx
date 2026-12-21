@@ -129,7 +129,7 @@ export function AssetForm({
             <SelectField name="status" label="Status" state={state} defaultValue={asset?.status ?? "available"}
               options={choices.map((s) => ({ value: s, label: STATUS_LABELS[s] }))}
               hint={asset?.assigned_employee_id
-                ? "Broken / Lost keep the holder. To take it back, use Relocate."
+                ? "Damaged / Lost keep the holder. To take it back, use Relocate."
                 : "“In use” is set by Relocate, “Disposed” by the disposal workflow."} />
           ) : (
             <div className="grid gap-2">

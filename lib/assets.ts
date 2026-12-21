@@ -13,17 +13,17 @@ export type AssetStatus = Enums<"asset_status">;
  *   Available          in the store, nobody holds it, it works
  *   In use             an employee holds it
  *   Under maintenance  a repair / service job is In progress (set by the job)
- *   Broken             does not work and is not being repaired yet
+ *   Damaged            does not work and is not being repaired yet
  *   Lost               cannot be found
  *   Disposed           gone for good (only through the disposal workflow)
  */
-export const ASSET_STATUSES: AssetStatus[] = ["available", "in_use", "under_maintenance", "broken", "lost", "disposed"];
+export const ASSET_STATUSES: AssetStatus[] = ["available", "in_use", "under_maintenance", "damaged", "lost", "disposed"];
 
 export const STATUS_LABELS: Record<AssetStatus, string> = {
   available: "Available",
   in_use: "In use",
   under_maintenance: "Under maintenance",
-  broken: "Broken",
+  damaged: "Damaged",
   lost: "Lost",
   disposed: "Disposed",
 };
@@ -34,17 +34,17 @@ export const STATUS_LABELS: Record<AssetStatus, string> = {
  * (statusChoices below); the database refuses the impossible ones anyway:
  * "In use" without a holder, "Available" with a holder.
  */
-export const EDITABLE_STATUSES = ["available", "in_use", "under_maintenance", "broken", "lost"] as const satisfies AssetStatus[];
+export const EDITABLE_STATUSES = ["available", "in_use", "under_maintenance", "damaged", "lost"] as const satisfies AssetStatus[];
 
 /**
  * The statuses the form offers. Someone holds the asset -> it can stay In use or
- * become Broken / Lost (the holder is kept). Nobody holds it -> Available instead
+ * become Damaged / Lost (the holder is kept). Nobody holds it -> Available instead
  * of In use ("In use" is set by Relocate, when it is given to someone).
  */
 export function statusChoices(hasHolder: boolean): AssetStatus[] {
   return hasHolder
-    ? ["in_use", "under_maintenance", "broken", "lost"]
-    : ["available", "under_maintenance", "broken", "lost"];
+    ? ["in_use", "under_maintenance", "damaged", "lost"]
+    : ["available", "under_maintenance", "damaged", "lost"];
 }
 
 /** Storage bucket for asset photos/documents (private, see the Phase 3 migration). */

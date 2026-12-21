@@ -1,5 +1,5 @@
 -- =============================================================================
--- Tests for the "Broken" asset status.  Run with: npm run db:test:remote
+-- Tests for the "Damaged" asset status.  Run with: npm run db:test:remote
 -- =============================================================================
 begin;
 create extension if not exists pgtap with schema extensions;
@@ -32,7 +32,7 @@ $$;
 grant execute on function pg_temp.status_of(text) to authenticated, anon;
 
 select pg_temp.act_as('a1600000-0000-0000-0000-000000000001');
-select set_config('test.org', create_organization('Broken Test')::text, true);
+select set_config('test.org', create_organization('Damaged Test')::text, true);
 select pg_temp.act_as(null);
 insert into organization_members (organization_id, user_id, role) values
   (current_setting('test.org')::uuid, 'a1600000-0000-0000-0000-000000000002', 'asset_manager'),
@@ -49,22 +49,22 @@ select pg_temp.act_as('a1600000-0000-0000-0000-000000000002');
 select relocate_asset(current_setting('test.held')::uuid,
   (select id from employees where organization_id = current_setting('test.org')::uuid), null);
 
--- Setting Broken by hand
-update assets set status = 'broken' where id = current_setting('test.store')::uuid;
-select is(pg_temp.status_of(current_setting('test.store')), 'broken', 'an ICT Officer can mark a store asset Broken');
-update assets set status = 'broken' where id = current_setting('test.held')::uuid;
-select is(pg_temp.status_of(current_setting('test.held')), 'broken', 'a held asset can be Broken (holder kept)');
+-- Setting Damaged by hand
+update assets set status = 'damaged' where id = current_setting('test.store')::uuid;
+select is(pg_temp.status_of(current_setting('test.store')), 'damaged', 'an ICT Officer can mark a store asset Damaged');
+update assets set status = 'damaged' where id = current_setting('test.held')::uuid;
+select is(pg_temp.status_of(current_setting('test.held')), 'damaged', 'a held asset can be Damaged (holder kept)');
 select isnt((select assigned_employee_id from assets where id = current_setting('test.held')::uuid), null, '... and keeps its holder');
 
 select pg_temp.act_as('a1600000-0000-0000-0000-000000000003');
 update assets set status = 'available' where id = current_setting('test.store')::uuid;
-select is(pg_temp.status_of(current_setting('test.store')), 'broken', 'Management / Viewer cannot change the status');
+select is(pg_temp.status_of(current_setting('test.store')), 'damaged', 'Management / Viewer cannot change the status');
 
--- Repair: Broken -> Under maintenance -> back in service
+-- Repair: Damaged -> Under maintenance -> back in service
 select pg_temp.act_as('a1600000-0000-0000-0000-000000000002');
 insert into maintenance_records (organization_id, asset_id, title, status, started_on)
   values (current_setting('test.org')::uuid, current_setting('test.held')::uuid, 'Fix screen', 'in_progress', current_date);
-select is(pg_temp.status_of(current_setting('test.held')), 'under_maintenance', 'a repair In progress: Broken becomes Under maintenance');
+select is(pg_temp.status_of(current_setting('test.held')), 'under_maintenance', 'a repair In progress: Damaged becomes Under maintenance');
 update maintenance_records set status = 'completed', completed_on = current_date where title = 'Fix screen';
 select is(pg_temp.status_of(current_setting('test.held')), 'in_use', 'repair completed: back In use for the same holder');
 

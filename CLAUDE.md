@@ -249,8 +249,8 @@ Any asset type (IT, vehicles, furniture, office equipment, machinery…).
   Roles: add/move = Admin + ICT Officer; delete = ICT only while the job is open, Admin always (finished = evidence,
   also locked on the files by a RESTRICTIVE storage policy); everyone who sees the job sees its photos.
   pgTAP 15_maintenance_photos (22): 408 total. 17 browser checks. 20 tables now.
-- Broken status (2026-12-22): `asset_status` value `broken` (violet), set by hand (also on held assets); a repair in
-  progress → under_maintenance → back to in_use/available (a cancelled repair does NOT restore Broken). pgTAP 16 (9).
+- Damaged status (2026-12-22 as "Broken", renamed 2026-12-23: enum value `damaged`, violet), set by hand (also on held
+  assets); a repair in progress → under_maintenance → back to in_use/available (a cancelled repair does NOT restore Damaged). pgTAP 16 (9).
 - Undertaking form (2026-12-22): `/print/undertaking/[id]` (A4, one page, signatures), data from RPC
   `asset_request_form()` (requester or Admin/ICT; no cost). Offered after "Send request" and in the request lists. pgTAP 17 (8).
 - English ⇄ Malay (2026-12-22): BM / EN button (top bar + login pages), cookie `lang`, `html lang`. `t()` from

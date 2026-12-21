@@ -85,7 +85,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
   const inUse = active.filter((a) => a.status === "in_use").length;
   const available = active.filter((a) => a.status === "available").length;
   const inRepair = active.filter((a) => a.status === "under_maintenance").length;
-  const broken = active.filter((a) => a.status === "broken").length;
+  const damaged = active.filter((a) => a.status === "damaged").length;
   const percent = (n: number) => (active.length ? Math.round((n / active.length) * 100) : 0);
   const money = (n: number) => formatMoney(n, organization.currency);
 
@@ -204,7 +204,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
               bar={percent(inUse)} barClass="bg-blue-500" />
             <KpiTile i={4} icon={CircleCheck} tone="bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
               label={t("Available")} value={<CountUp value={available} />}
-              note={t("{a} under maintenance · {b} broken", { a: inRepair, b: broken })}
+              note={t("{a} under maintenance · {b} damaged", { a: inRepair, b: damaged })}
               bar={percent(available)} barClass="bg-emerald-500" />
           </div>
 
