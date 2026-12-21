@@ -1,7 +1,7 @@
 "use client";
 
 import { useTransition } from "react";
-import { Languages } from "lucide-react";
+import { MalaysiaFlag, UkFlag } from "@/components/i18n/flags";
 import { useLang } from "@/components/i18n/language-provider";
 import { Button } from "@/components/ui/button";
 import { setLanguage } from "@/lib/i18n/actions";
@@ -9,7 +9,8 @@ import { cn } from "@/lib/utils";
 
 /**
  * ONE button that switches English <-> Malay. It shows the language you will
- * switch TO: "BM" while the page is in English, "EN" while it is in Malay.
+ * switch TO: Malaysian flag + "BM" while the page is in English, UK flag + "EN"
+ * while it is in Malay.
  */
 export function LanguageToggle({ className }: { className?: string }) {
   const lang = useLang();
@@ -27,7 +28,7 @@ export function LanguageToggle({ className }: { className?: string }) {
       disabled={pending}
       onClick={() => startTransition(() => setLanguage(next))}
     >
-      <Languages className="size-4" />
+      {next === "ms" ? <MalaysiaFlag /> : <UkFlag />}
       {next === "ms" ? "BM" : "EN"}
     </Button>
   );
