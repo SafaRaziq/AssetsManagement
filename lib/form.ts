@@ -10,6 +10,8 @@ export type FormState = {
   fieldErrors?: Record<string, string[] | undefined>;
   /** Echo back what the user typed so the form keeps its values after an error. */
   values?: Record<string, string>;
+  /** Id of the row that was just created (e.g. to link to its page). */
+  createdId?: string;
 } | undefined;
 
 export function zodErrorState(error: z.ZodError, values?: Record<string, string>): FormState {

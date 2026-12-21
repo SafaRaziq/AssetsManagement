@@ -31,7 +31,7 @@ export async function requestAsset(_prev: FormState, formData: FormData): Promis
   if (!parsed.success) return zodErrorState(parsed.error, values);
 
   const supabase = await createClient();
-  const { error } = await supabase.rpc("request_asset", {
+  const { data: requestId, error } = await supabase.rpc("request_asset", {
     p_asset_id: parsed.data.assetId,
     p_reason: parsed.data.reason,
   });
@@ -39,7 +39,11 @@ export async function requestAsset(_prev: FormState, formData: FormData): Promis
 
   revalidatePath("/asset-requests");
   revalidatePath(`/assets/${parsed.data.assetId}`);
-  return { success: "Request sent. You will get a notification with the answer." };
+  // The id lets the pop-up offer the undertaking form straight away.
+  return {
+    success: "Request sent. Now print the undertaking form, sign it and hand it to the ICT Officer or an Administrator.",
+    createdId: requestId ?? undefined,
+  };
 }
 
 /** Approve or reject. A rejection needs a reason (the requester sees it). */

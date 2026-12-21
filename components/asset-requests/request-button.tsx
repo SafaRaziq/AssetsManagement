@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { Ban, CircleCheck, HandHelping } from "lucide-react";
+import { Ban, CircleCheck, FileSignature, HandHelping } from "lucide-react";
 import { requestAsset } from "@/app/(app)/asset-requests/actions";
 import { FormMessage } from "@/components/forms/form-message";
 import { SubmitButton } from "@/components/forms/submit-button";
@@ -88,7 +88,15 @@ function RequestForm({ asset, details }: { asset: { id: string; asset_tag: strin
             <CircleCheck className="mt-0.5 size-4 shrink-0 text-emerald-600" /> {state.success}
           </p>
           <DialogFooter>
-            <DialogClose asChild><Button>Done</Button></DialogClose>
+            <DialogClose asChild><Button variant="outline">Done</Button></DialogClose>
+            {/* Opens the printable form in a new tab, so this page stays as it is. */}
+            {state.createdId && (
+              <Button asChild>
+                <a href={`/print/undertaking/${state.createdId}`} target="_blank" rel="noopener">
+                  <FileSignature /> Print undertaking form
+                </a>
+              </Button>
+            )}
           </DialogFooter>
         </>
       ) : (

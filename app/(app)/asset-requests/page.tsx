@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ChevronRight, IdCard } from "lucide-react";
+import { ChevronRight, FileSignature, IdCard } from "lucide-react";
 import { AvailableAssets } from "@/components/asset-requests/available-assets";
 import { AssetRequestStatusBadge, CancelRequestButton, ReviewButtons } from "@/components/asset-requests/request-actions";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -97,6 +97,7 @@ export default async function AssetRequestsPage() {
                     {r.asset?.asset_tag} · {formatDate(r.created_at)} · “{r.reason}”
                   </p>
                 </div>
+                <FormLink requestId={r.id} />
                 {r.requested_by === user.id ? (
                   <CancelRequestButton requestId={r.id} />
                 ) : (
@@ -130,6 +131,8 @@ export default async function AssetRequestsPage() {
                   </p>
                 </div>
                 <AssetRequestStatusBadge status={r.status} />
+                {/* The form is only useful while the request is waiting or was approved. */}
+                {(r.status === "pending" || r.status === "approved") && <FormLink requestId={r.id} />}
                 {r.status === "pending" && <CancelRequestButton requestId={r.id} />}
               </div>
             ))}
@@ -164,5 +167,16 @@ export default async function AssetRequestsPage() {
         </details>
       )}
     </div>
+  );
+}
+
+/** "Undertaking form": the printable form of a request, in a new tab. */
+function FormLink({ requestId }: { requestId: string }) {
+  return (
+    <Button size="sm" variant="outline" asChild>
+      <a href={`/print/undertaking/${requestId}`} target="_blank" rel="noopener" title="Print, sign and hand in">
+        <FileSignature /> Undertaking form
+      </a>
+    </Button>
   );
 }

@@ -694,6 +694,11 @@ isOneToOne: false
               "asset_id": string,"own": boolean,"photo_path": string
             }[]
                            },
+"asset_request_form":
+{ Args: { "p_request_id": string }; Returns: {
+              "asset_name": string,"asset_tag": string,"brand": string,"category": string,"company_name": string,"created_at": string,"custom_fields": Json,"department": string,"email": string,"employee_name": string,"job_title": string,"model": string,"old_tag": string,"reason": string,"request_id": string,"reviewed_at": string,"reviewer_name": string,"serial_number": string,"staff_no": string,"status": Database["public"]['Enums']["asset_request_status"]
+            }[]
+                           },
 "can_see_asset":
 { Args: { "p_asset": Omit<Database["public"]['Tables']["assets"]['Row'], Database["public"]['Tables']["assets"]['ComputedFields']> }; Returns: boolean
                            },
