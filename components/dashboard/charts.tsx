@@ -44,6 +44,9 @@ export const STATUS_COLORS: Record<string, { light: string; dark: string }> = {
   available: { light: "#0aac23", dark: "#0aac23" },
   in_use: { light: "#257de0", dark: "#338ced" },
   under_maintenance: { light: "#fbb315", dark: "#fbb315" },
+  // Broken sits between amber and red; violet is the shade that stays easy to tell
+  // apart from both (checked with the palette validator, incl. colour blindness).
+  broken: { light: "#8b5cf6", dark: "#a855f7" },
   lost: { light: "#dc3c3d", dark: "#dc3c3d" },
   disposed: { light: "#a3a3a3", dark: "#6b6b6b" },
 };

@@ -11,7 +11,7 @@ import { CheckboxField, SelectField, TextAreaField, TextField, selectClass } fro
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
-import { EDITABLE_STATUSES, NO_SECTION_HINTS, STATUS_LABELS, sectionInfo, type AssetSection, type AssetStatus } from "@/lib/assets";
+import { EDITABLE_STATUSES, NO_SECTION_HINTS, STATUS_LABELS, sectionInfo, statusChoices, type AssetSection, type AssetStatus } from "@/lib/assets";
 import type { Json, Tables } from "@/lib/types";
 
 export type FieldDefinition = Pick<
@@ -27,7 +27,7 @@ type Props = {
     | "id" | "asset_tag" | "name" | "category_id" | "department_id" | "location_id" | "status" | "serial_number"
     | "old_tag" | "brand_id" | "model_id"
     | "purchase_date" | "purchase_cost" | "supplier" | "warranty_expiry" | "notes" | "custom_fields"
-    | "requestable"
+    | "requestable" | "assigned_employee_id"
   >;
   /** Categories with their section (IT, vehicle, ...). */
   categories: (Option & { section: AssetSection })[];
@@ -82,8 +82,9 @@ export function AssetForm({
   const saved = (asset?.custom_fields ?? {}) as Record<string, Json>;
   const categoryFields = fields.filter((f) => f.category_id === categoryId);
   const categoryName = categories.find((c) => c.value === categoryId)?.label;
-  // "In use" and "Disposed" are set by their workflows, not by this form.
+  // "Disposed" is set by its workflow, not by this form.
   const statusEditable = !asset || (EDITABLE_STATUSES as readonly AssetStatus[]).includes(asset.status);
+  const choices = statusChoices(Boolean(asset?.assigned_employee_id));
 
   return (
     <form action={formAction} className="grid gap-6">
@@ -126,8 +127,10 @@ export function AssetForm({
 
           {statusEditable ? (
             <SelectField name="status" label="Status" state={state} defaultValue={asset?.status ?? "available"}
-              options={EDITABLE_STATUSES.map((s) => ({ value: s, label: STATUS_LABELS[s] }))}
-              hint="“In use” is set by check-out, “Disposed” by the disposal workflow." />
+              options={choices.map((s) => ({ value: s, label: STATUS_LABELS[s] }))}
+              hint={asset?.assigned_employee_id
+                ? "Broken / Lost keep the holder. To take it back, use Relocate."
+                : "“In use” is set by Relocate, “Disposed” by the disposal workflow."} />
           ) : (
             <div className="grid gap-2">
               <Label>Status</Label>

@@ -134,7 +134,7 @@ export async function saveAsset(_prev: FormState, formData: FormData): Promise<F
     return {
       error: friendlyDbError(error, {
         foreignKey: "The chosen category, department, location, brand or model doesn't fit (does the model belong to the brand?).",
-        check: "An asset that is assigned to someone cannot be set to Available. Check it in first.",
+        check: "“Available” is only for assets nobody holds, “In use” only for assets someone holds. Use Relocate to change who holds it.",
       }),
       values,
     };

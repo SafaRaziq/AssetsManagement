@@ -8,23 +8,44 @@ import type { Enums } from "@/lib/types";
 
 export type AssetStatus = Enums<"asset_status">;
 
-export const ASSET_STATUSES: AssetStatus[] = ["available", "in_use", "under_maintenance", "lost", "disposed"];
+/**
+ * Asset statuses, in this order everywhere (lists, filters, charts):
+ *   Available          in the store, nobody holds it, it works
+ *   In use             an employee holds it
+ *   Under maintenance  a repair / service job is In progress (set by the job)
+ *   Broken             does not work and is not being repaired yet
+ *   Lost               cannot be found
+ *   Disposed           gone for good (only through the disposal workflow)
+ */
+export const ASSET_STATUSES: AssetStatus[] = ["available", "in_use", "under_maintenance", "broken", "lost", "disposed"];
 
 export const STATUS_LABELS: Record<AssetStatus, string> = {
   available: "Available",
   in_use: "In use",
   under_maintenance: "Under maintenance",
+  broken: "Broken",
   lost: "Lost",
   disposed: "Disposed",
 };
 
 /**
- * Statuses a manager may pick by hand in the asset form.
- * "In use" is set by check-out (Phase 4) and "Disposed" by the disposal
- * workflow (Phase 6), so they are not offered here. (The database also refuses
- * "In use" without a holder.)
+ * Statuses a manager may pick by hand in the asset form. "Disposed" is set only
+ * by the disposal workflow. Which ones the form offers depends on the holder
+ * (statusChoices below); the database refuses the impossible ones anyway:
+ * "In use" without a holder, "Available" with a holder.
  */
-export const EDITABLE_STATUSES = ["available", "under_maintenance", "lost"] as const satisfies AssetStatus[];
+export const EDITABLE_STATUSES = ["available", "in_use", "under_maintenance", "broken", "lost"] as const satisfies AssetStatus[];
+
+/**
+ * The statuses the form offers. Someone holds the asset -> it can stay In use or
+ * become Broken / Lost (the holder is kept). Nobody holds it -> Available instead
+ * of In use ("In use" is set by Relocate, when it is given to someone).
+ */
+export function statusChoices(hasHolder: boolean): AssetStatus[] {
+  return hasHolder
+    ? ["in_use", "under_maintenance", "broken", "lost"]
+    : ["available", "under_maintenance", "broken", "lost"];
+}
 
 /** Storage bucket for asset photos/documents (private, see the Phase 3 migration). */
 export const ASSET_FILES_BUCKET = "asset-files";

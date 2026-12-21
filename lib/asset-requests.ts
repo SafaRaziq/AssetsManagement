@@ -63,7 +63,7 @@ export function whyNotRequestable(asset: {
     return "This asset is not available for request. Only assets that the ICT team has opened for requests can be asked for.";
   }
   if (asset.status !== "available" || asset.assigned_employee_id) {
-    return "This asset is not available for request right now: it is in use, under maintenance or not in the store.";
+    return "This asset is not available for request right now: it is in use, under maintenance, broken or not in the store.";
   }
   if (pending) {
     return pending.mine
