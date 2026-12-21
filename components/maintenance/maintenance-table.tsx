@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Fragment } from "react";
-import { Pencil } from "lucide-react";
+import { Camera, Pencil } from "lucide-react";
 import { deleteMaintenance } from "@/app/(app)/maintenance/actions";
 import { DeleteButton } from "@/components/master-data/delete-button";
 import { Badge } from "@/components/ui/badge";
@@ -27,6 +27,8 @@ export type MaintenanceRow = {
   completed_on: string | null;
   next_due_date: string | null;
   asset?: { id: string; asset_tag: string; name: string } | null;
+  /** Number of photos of the work (Supabase returns a count as [{ count }]). */
+  photos?: { count: number }[];
 };
 
 export function MaintenanceStatusBadge({ status }: { status: MaintenanceStatus }) {
@@ -82,7 +84,15 @@ export function MaintenanceTable({ records, currency, showAsset = false, canEdit
               </TableCell>
             )}
             <TableCell className="max-w-72 min-w-44 whitespace-normal">
-              <span className="font-medium">{r.title}</span>
+              {/* The title opens the job's page with its Before / During / After photos. */}
+              <Link href={`/maintenance/${r.id}${back ? `?back=${back}` : ""}`} className="font-medium text-primary hover:underline">
+                {r.title}
+              </Link>
+              {(r.photos?.[0]?.count ?? 0) > 0 && (
+                <span className="ml-2 inline-flex items-center gap-1 text-xs text-muted-foreground" title="Photos of the work">
+                  <Camera className="size-3.5" /> {r.photos![0].count}
+                </span>
+              )}
               <span className="block text-xs text-muted-foreground">
                 {[MAINTENANCE_TYPE_LABELS[r.type], r.vendor].filter(Boolean).join(" · ")}
               </span>

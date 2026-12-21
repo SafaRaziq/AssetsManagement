@@ -29,7 +29,7 @@ export default async function EditMaintenancePage({ params, searchParams }: Page
 
   return (
     <div className="grid max-w-3xl gap-6">
-      <BackLink href={back ? "/maintenance" : `/assets/${record.asset_id}`}>{back ? "Maintenance" : "Back to asset"}</BackLink>
+      <BackLink href={`/maintenance/${record.id}${back ? "?back=list" : ""}`}>Back to job</BackLink>
       <div>
         <h1 className="text-2xl font-semibold">Edit maintenance record</h1>
         <p className="text-muted-foreground">{record.title}</p>

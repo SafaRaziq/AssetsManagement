@@ -48,7 +48,7 @@ export default async function MaintenancePage({ searchParams }: PageProps<"/main
   // 1. The table: records of the chosen tab and type, newest first.
   let query = supabase
     .from("maintenance_records")
-    .select("id, type, status, title, description, vendor, cost, scheduled_date, started_on, completed_on, next_due_date, asset:assets(id, asset_tag, name)")
+    .select("id, type, status, title, description, vendor, cost, scheduled_date, started_on, completed_on, next_due_date, asset:assets(id, asset_tag, name), photos:maintenance_photos(count)")
     .eq("organization_id", organization.id);
   if (show === "open") query = query.in("status", OPEN_STATUSES);
   else if (show !== "all") query = query.eq("status", show);

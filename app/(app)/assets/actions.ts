@@ -186,13 +186,17 @@ export async function deleteAsset(id: string): Promise<{ error?: string }> {
   if (!z.uuid().safeParse(id).success) return { error: "Invalid id." };
 
   const supabase = await createClient();
+  // Photos of its maintenance jobs: the rows go with the asset, the files must be removed too.
+  const { data: jobPhotos } = await supabase.from("maintenance_photos")
+    .select("path, job:maintenance_records!inner(asset_id)").eq("job.asset_id", id);
   const { data, error } = await supabase.from("assets").delete().eq("id", id).select("photo_path");
   if (error) return { error: friendlyDbError(error, { foreignKey: "This asset still has history records." }) };
   // RLS silently skips rows you may not delete, so 0 rows = not allowed / not found.
   if (!data?.length) return { error: "Not found, or you don't have permission." };
 
   const photoPath = data[0].photo_path;
-  if (photoPath) await supabase.storage.from(ASSET_FILES_BUCKET).remove([photoPath]);
+  const files = [photoPath, ...(jobPhotos ?? []).map((p) => p.path)].filter((p): p is string => Boolean(p));
+  if (files.length) await supabase.storage.from(ASSET_FILES_BUCKET).remove(files);
 
   revalidatePath("/assets", "layout");
   redirect("/assets");

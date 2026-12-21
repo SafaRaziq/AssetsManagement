@@ -49,3 +49,31 @@ export function addDays(isoDate: string, days: number): string {
   d.setDate(d.getDate() + days);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
+
+// ---------------------------------------------------------------------------
+// Photos of the work: before, during and after a job.
+// ---------------------------------------------------------------------------
+export type PhotoStage = Enums<"maintenance_photo_stage">;
+
+export const PHOTO_STAGES: PhotoStage[] = ["before", "during", "after"];
+
+/** Name + a short hint of what to photograph, shown above each column. */
+export const PHOTO_STAGE_INFO: Record<PhotoStage, { label: string; hint: string; color: string }> = {
+  before: { label: "Before", hint: "The asset's condition and the problem, before any work starts.",
+    color: "bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300" },
+  during: { label: "During", hint: "The work in progress: parts opened, replaced or repaired.",
+    color: "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300" },
+  after: { label: "After", hint: "The finished result: the asset working again.",
+    color: "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300" },
+};
+
+/** The stage that fits the job right now (highlighted as "Now" on the job page). */
+export function stageForStatus(status: MaintenanceStatus): PhotoStage {
+  return status === "scheduled" ? "before" : status === "in_progress" ? "during" : "after";
+}
+
+/** Also checked by the database (trigger check_maintenance_photo). */
+export const MAX_PHOTOS_PER_STAGE = 10;
+
+/** Photos are made smaller in the browser before upload: longest side in pixels. */
+export const PHOTO_MAX_SIDE = 1600;

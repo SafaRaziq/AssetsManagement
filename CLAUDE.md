@@ -243,4 +243,10 @@ Any asset type (IT, vehicles, furniture, office equipment, machinery…).
   closed). Dashboard: `animate-fade-up` / `animate-grow-x` utilities (stagger with style `--i`), `CountUp`
   (`components/dashboard/count-up.tsx`, glides to the new value on filter change), Chart.js animations; all off
   for prefers-reduced-motion. 15 browser checks.
+- Maintenance photos (2026-12-21): `maintenance_photos` (stage before/during/after, max 10 per stage, path must be in
+  `<org>/<asset>/maintenance/<job>/`), job page `/maintenance/[id]` (3 columns, multi-select / drag & drop / phone camera,
+  shrunk in the browser to 1600 px JPG, sent one by one; viewer with Move to / Delete). Saving a job opens its page.
+  Roles: add/move = Admin + ICT Officer; delete = ICT only while the job is open, Admin always (finished = evidence,
+  also locked on the files by a RESTRICTIVE storage policy); everyone who sees the job sees its photos.
+  pgTAP 15_maintenance_photos (22): 408 total. 17 browser checks. 20 tables now.
 - Next: Phase 9 (bulk import from Excel/CSV), Phase 10 (audit log).

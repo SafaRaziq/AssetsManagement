@@ -61,7 +61,7 @@ export default async function AssetDetailPage({ params, searchParams }: PageProp
       .order("created_at", { ascending: false }),
     // Maintenance jobs, newest first (RLS: visible to everyone who can see the asset).
     supabase.from("maintenance_records")
-      .select("id, type, status, title, description, vendor, cost, scheduled_date, started_on, completed_on, next_due_date")
+      .select("id, type, status, title, description, vendor, cost, scheduled_date, started_on, completed_on, next_due_date, photos:maintenance_photos(count)")
       .eq("asset_id", asset.id)
       .order("created_at", { ascending: false }),
     // Disposal requests, newest first (RLS: managers, viewers and auditors; staff get none).

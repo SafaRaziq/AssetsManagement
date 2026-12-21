@@ -39,7 +39,7 @@ friendly UI. The real rules are the RLS policies in `supabase/migrations/`, test
 | `app/(app)/` | Everything after login. `layout.tsx` = sidebar + top bar for all of them |
 | `app/(app)/dashboard/` | Dashboard: filters in the URL (`?year=&section=&category=`), counted in `page.tsx`; filter bar `components/dashboard/dashboard-filters.tsx`, charts `components/dashboard/charts.tsx` |
 | `app/(app)/assets/` | Asset register: list, detail `[id]`, new, edit, sections, Asset menu |
-| `app/(app)/maintenance/` | Repairs and scheduled services |
+| `app/(app)/maintenance/` | Repairs and scheduled services; `[id]/` = one job with its Before / During / After photos (`components/maintenance/maintenance-photos.tsx`) |
 | `app/(app)/master-data/` | Departments, locations, categories, brands & models, employees |
 | `app/(app)/settings/` | My profile, Company settings, Users & members |
 | `app/print/labels/` | Print page for QR labels and serial-number stickers (no sidebar) |

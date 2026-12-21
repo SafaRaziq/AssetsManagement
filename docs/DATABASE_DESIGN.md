@@ -377,6 +377,27 @@ shows in the relocation history) or rejects with a reason. Clients only read; RP
 
 Only ONE `pending` request per asset (partial unique index): first come, first served.
 
+### 3.14b `maintenance_photos` — photos of the work *(built 2026-12-21)*
+Pictures of a maintenance job at three stages: **before** (condition / problem), **during** (work in
+progress) and **after** (result). A visual record of the asset's condition, evidence that the work
+was done, and a way to follow progress and quality. Migration `20261221090000_maintenance_photos.sql`.
+| Column | Type | Notes |
+|---|---|---|
+| id | uuid | **PK** |
+| organization_id | uuid | FK |
+| maintenance_id | uuid | composite FK → maintenance_records (on delete cascade) |
+| stage | maintenance_photo_stage | `before` / `during` / `after` |
+| path | text | **UK**; file in bucket `asset-files`: `<org>/<asset>/maintenance/<job>/<file>.jpg` |
+| created_by | uuid | FK → profiles, default `auth.uid()` (not writable by clients) |
+| created_at | timestamptz | |
+
+Trigger `check_maintenance_photo`: the path must be in the job's own folder, max 10 photos per stage.
+Read = whoever can see the job (Staff: jobs of assets they hold). Add / move stage = Administrator,
+ICT Officer. Delete = ICT Officer while the job is Scheduled / In progress; once Completed or
+Cancelled the photos are **evidence** and only an Administrator may delete them. The same lock
+applies to the files (RESTRICTIVE storage policy using `maintenance_file_deletable(path)`).
+The browser shrinks photos (longest side 1600 px, JPG) before upload.
+
 ### 3.15 `audit_logs` — who changed what, when (append-only)
 | Column | Type | Notes |
 |---|---|---|
@@ -456,6 +477,8 @@ constraints stop it from being stored, and every Administrator has the rights th
 | Assign / relocate | ✔ | ✔ | | | |
 | Delete asset record (mistakes only) | ✔ | | | | |
 | Maintenance records | ✔ | ✔ | view for own assets | view | view |
+| Maintenance photos: add / move stage | ✔ | ✔ | view for own assets | view | view |
+| Maintenance photos: delete | ✔ (always) | ✔ (open jobs only) | | | |
 | View disposals | ✔ | ✔ | | ✔ | ✔ |
 | Request / complete disposal | ✔ | ✔ | | | |
 | Approve / reject disposal (not own request) | ✔ | | | | |
