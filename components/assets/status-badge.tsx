@@ -1,6 +1,7 @@
 import { Badge } from "@/components/ui/badge";
 import { STATUS_LABELS, type AssetStatus } from "@/lib/assets";
 import { cn } from "@/lib/utils";
+import { Tr } from "@/components/i18n/tr";
 
 /** Colour per status, readable in light and dark mode. */
 const COLORS: Record<AssetStatus, string> = {
@@ -14,5 +15,5 @@ const COLORS: Record<AssetStatus, string> = {
 };
 
 export function StatusBadge({ status }: { status: AssetStatus }) {
-  return <Badge variant="outline" className={cn("border-transparent", COLORS[status])}>{STATUS_LABELS[status]}</Badge>;
+  return <Badge variant="outline" className={cn("border-transparent", COLORS[status])}><Tr>{STATUS_LABELS[status]}</Tr></Badge>;
 }

@@ -249,4 +249,13 @@ Any asset type (IT, vehicles, furniture, office equipment, machinery…).
   Roles: add/move = Admin + ICT Officer; delete = ICT only while the job is open, Admin always (finished = evidence,
   also locked on the files by a RESTRICTIVE storage policy); everyone who sees the job sees its photos.
   pgTAP 15_maintenance_photos (22): 408 total. 17 browser checks. 20 tables now.
+- Broken status (2026-12-22): `asset_status` value `broken` (violet), set by hand (also on held assets); a repair in
+  progress → under_maintenance → back to in_use/available (a cancelled repair does NOT restore Broken). pgTAP 16 (9).
+- Undertaking form (2026-12-22): `/print/undertaking/[id]` (A4, one page, signatures), data from RPC
+  `asset_request_form()` (requester or Admin/ICT; no cost). Offered after "Send request" and in the request lists. pgTAP 17 (8).
+- English ⇄ Malay (2026-12-22): BM / EN button (top bar + login pages), cookie `lang`, `html lang`. `t()` from
+  `lib/i18n` (server `getT()`, client `useT()`, `<Tr>`), dictionary `lib/i18n/ms.ts` (missing text stays English,
+  on purpose). Translated: menu, login/sign-up, dashboard, asset menu, asset requests, maintenance list + job page +
+  photos, status/role labels, shared form fields/messages, undertaking form (prints in the chosen language). Other pages
+  still English. Malay text is longer: check layouts (the form must stay ONE A4 page). pgTAP 425 total; 15 browser checks.
 - Next: Phase 9 (bulk import from Excel/CSV), Phase 10 (audit log).

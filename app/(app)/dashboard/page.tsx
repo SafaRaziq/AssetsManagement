@@ -19,6 +19,7 @@ import { buildReport, fetchAll } from "@/lib/report-data";
 import { parseFilters } from "@/lib/reports";
 import { createClient } from "@/lib/supabase/server";
 import { cn, isUuid } from "@/lib/utils";
+import { getT } from "@/lib/i18n/server";
 
 export const metadata = { title: "Dashboard" };
 
@@ -43,6 +44,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
   const seesAll = can(role, "viewAllAssets");
   const supabase = await createClient();
   const params = await searchParams;
+  const t = await getT(); // English / Malay (lib/i18n)
 
   // ---- 1. Read the filters from the URL (anything strange counts as "all").
   const one = (name: string) => (typeof params[name] === "string" ? (params[name] as string) : "");
@@ -97,20 +99,20 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
   // ---- 6. Chart data.
   // Doughnut: every status in the fixed order, including disposed.
   const statusSlices = ASSET_STATUSES.map((st) => ({
-    key: st, label: STATUS_LABELS[st], count: shown.filter((a) => a.status === st).length,
+    key: st, label: t(STATUS_LABELS[st]), count: shown.filter((a) => a.status === st).length,
   }));
 
   // Columns: assets per department, biggest first. More than 8 departments would
   // need more than 8 colours, so the smallest are joined as "Other".
   const deptCounts = new Map<string, number>();
   for (const a of active) {
-    const name = a.department?.name ?? "No department";
+    const name = a.department?.name ?? t("No department");
     deptCounts.set(name, (deptCounts.get(name) ?? 0) + 1);
   }
   let byDepartment = [...deptCounts.entries()].sort((x, y) => y[1] - x[1]);
   if (byDepartment.length > 8) {
     const other = byDepartment.slice(7).reduce((sum, [, n]) => sum + n, 0);
-    byDepartment = [...byDepartment.slice(0, 7), ["Other", other]];
+    byDepartment = [...byDepartment.slice(0, 7), [t("Other"), other]];
   }
 
   // Line: purchase value per YEAR (every year from first to last), or per MONTH
@@ -118,7 +120,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
   let timeLabels: string[] = [];
   let timeValues: number[] = [];
   if (filters.year) {
-    timeLabels = MONTHS;
+    timeLabels = MONTHS.map((m) => t(m));
     timeValues = MONTHS.map((_, i) => shown
       .filter((a) => Number(a.purchase_date?.slice(5, 7)) === i + 1)
       .reduce((sum, a) => sum + Number(a.purchase_cost ?? 0), 0));
@@ -165,10 +167,10 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
 
   // A sentence that says what is being shown, e.g. "IT assets · Laptop · bought in 2025".
   const filterText = [
-    filters.section && SECTIONS.find((s) => s.value === filters.section)?.label,
+    filters.section && t(SECTIONS.find((s) => s.value === filters.section)?.label ?? ""),
     filters.category && categories.find((c) => c.id === filters.category)?.name,
-    filters.year && `bought in ${filters.year}`,
-  ].filter(Boolean).join(" · ") || "All assets, all years";
+    filters.year && t("bought in {year}", { year: filters.year }),
+  ].filter(Boolean).join(" · ") || t("All assets, all years");
 
   return (
     <div className="grid gap-6">
@@ -179,10 +181,10 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
         <div className="relative grid gap-5">
           <div>
             <p className="text-sm text-muted-foreground" title={ROLE_DESCRIPTIONS[role]}>
-              {organization.name} · {ROLE_LABELS[role]}
+              {organization.name} · {t(ROLE_LABELS[role])}
             </p>
-            <h1 className="text-2xl font-semibold sm:text-3xl">{greeting()}, {firstName}</h1>
-            {seesAll && <p className="mt-1 text-sm text-muted-foreground">Showing: <b className="text-foreground">{filterText}</b></p>}
+            <h1 className="text-2xl font-semibold sm:text-3xl">{t(greeting())}, {firstName}</h1>
+            {seesAll && <p className="mt-1 text-sm text-muted-foreground">{t("Showing:")} <b className="text-foreground">{filterText}</b></p>}
           </div>
           {seesAll && <DashboardFilters values={filters} years={purchaseYears} categories={categories} />}
         </div>
@@ -193,16 +195,16 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
           {/* ---- Headline numbers ---- */}
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <KpiTile i={1} icon={Package} tone="bg-sky-500/15 text-sky-700 dark:text-sky-300"
-              label="Total assets" value={<CountUp value={active.length} />} note="Not counting disposed" />
+              label={t("Total assets")} value={<CountUp value={active.length} />} note={t("Not counting disposed")} />
             <KpiTile i={2} icon={Wallet} tone="bg-violet-500/15 text-violet-700 dark:text-violet-300"
-              label="Purchase value" value={<CountUp value={totalValue} currency={organization.currency} />}
-              note={active.length ? `Average ${money(totalValue / active.length)} per asset` : "No assets"} />
+              label={t("Purchase value")} value={<CountUp value={totalValue} currency={organization.currency} />}
+              note={active.length ? t("Average {amount} per asset", { amount: money(totalValue / active.length) }) : t("No assets")} />
             <KpiTile i={3} icon={UserCheck} tone="bg-blue-500/15 text-blue-700 dark:text-blue-300"
-              label="In use" value={<CountUp value={inUse} />} note={`${percent(inUse)}% of assets are with an employee`}
+              label={t("In use")} value={<CountUp value={inUse} />} note={t("{n}% of assets are with an employee", { n: percent(inUse) })}
               bar={percent(inUse)} barClass="bg-blue-500" />
             <KpiTile i={4} icon={CircleCheck} tone="bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
-              label="Available" value={<CountUp value={available} />}
-              note={`${inRepair} under maintenance · ${broken} broken`}
+              label={t("Available")} value={<CountUp value={available} />}
+              note={t("{a} under maintenance · {b} broken", { a: inRepair, b: broken })}
               bar={percent(available)} barClass="bg-emerald-500" />
           </div>
 
@@ -222,7 +224,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
                     </span>
                     <span className="text-2xl font-semibold"><CountUp value={s.count} /></span>
                   </div>
-                  <p className="mt-3 text-sm font-medium">{s.label}</p>
+                  <p className="mt-3 text-sm font-medium">{t(s.label)}</p>
                   <p className="text-xs text-muted-foreground">{money(s.worth)}</p>
                   {/* Share of the biggest section, as a small bar. It grows in when the page opens
                       and slides to its new length when a filter changes. */}
@@ -238,20 +240,20 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
           <div className="grid gap-6 lg:grid-cols-2">
             <Card className="animate-fade-up" style={{ "--i": 10 } as React.CSSProperties}>
               <CardHeader>
-                <CardTitle>Assets by status</CardTitle>
-                <CardDescription>Share of the assets shown, including disposed</CardDescription>
+                <CardTitle>{t("Assets by status")}</CardTitle>
+                <CardDescription>{t("Share of the assets shown, including disposed")}</CardDescription>
               </CardHeader>
               <CardContent><StatusDoughnut slices={statusSlices} /></CardContent>
             </Card>
             <Card className="animate-fade-up" style={{ "--i": 11 } as React.CSSProperties}>
               <CardHeader>
-                <CardTitle>Assets by department</CardTitle>
-                <CardDescription>Number of assets, not counting disposed</CardDescription>
+                <CardTitle>{t("Assets by department")}</CardTitle>
+                <CardDescription>{t("Number of assets, not counting disposed")}</CardDescription>
               </CardHeader>
               <CardContent>
                 {byDepartment.length ? (
                   <DepartmentColumns labels={byDepartment.map(([name]) => name)} values={byDepartment.map(([, n]) => n)} />
-                ) : <p className="text-sm text-muted-foreground">No assets match these filters.</p>}
+                ) : <p className="text-sm text-muted-foreground">{t("No assets match these filters.")}</p>}
               </CardContent>
             </Card>
           </div>
@@ -259,23 +261,23 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
           <div className="grid gap-6 lg:grid-cols-[2fr_1fr]">
             <Card className="animate-fade-up" style={{ "--i": 12 } as React.CSSProperties}>
               <CardHeader>
-                <CardTitle>{filters.year ? `Purchases per month in ${filters.year}` : "Purchase value by year"}</CardTitle>
-                <CardDescription>Total purchase cost of the assets bought, in {organization.currency}</CardDescription>
+                <CardTitle>{filters.year ? t("Purchases per month in {year}", { year: filters.year }) : t("Purchase value by year")}</CardTitle>
+                <CardDescription>{t("Total purchase cost of the assets bought, in {currency}", { currency: organization.currency })}</CardDescription>
               </CardHeader>
               <CardContent>
                 {timeLabels.length ? (
                   <ValueByYearLine labels={timeLabels} values={timeValues} currency={organization.currency} />
-                ) : <p className="text-sm text-muted-foreground">No purchase dates yet.</p>}
+                ) : <p className="text-sm text-muted-foreground">{t("No purchase dates yet.")}</p>}
               </CardContent>
             </Card>
             <Card className="animate-fade-up" style={{ "--i": 13 } as React.CSSProperties}>
               <CardHeader>
-                <CardTitle>Top categories</CardTitle>
-                <CardDescription>Most assets, not counting disposed. Click one to filter.</CardDescription>
+                <CardTitle>{t("Top categories")}</CardTitle>
+                <CardDescription>{t("Most assets, not counting disposed. Click one to filter.")}</CardDescription>
               </CardHeader>
               <CardContent>
                 {topCategories.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">No assets match these filters.</p>
+                  <p className="text-sm text-muted-foreground">{t("No assets match these filters.")}</p>
                 ) : (
                   <ul className="grid gap-3 text-sm">
                     {topCategories.map((c, index) => {
@@ -286,7 +288,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
                       });
                       return (
                         <li key={c.id}>
-                          <Link href={`/dashboard?${query}`} scroll={false} className="group grid gap-1" title={`${c.name}: ${c.count} assets`}>
+                          <Link href={`/dashboard?${query}`} scroll={false} className="group grid gap-1" title={t("{name}: {n} assets", { name: c.name, n: c.count })}>
                             <span className="flex justify-between gap-2">
                               <span className="truncate group-hover:underline">{c.name}</span>
                               <span className="font-medium tabular-nums">{c.count}</span>
@@ -311,17 +313,17 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
                 <CardHeader className="flex flex-row items-start justify-between gap-3">
                   <div className="grid gap-1.5">
                     <CardTitle className="flex items-center gap-2">
-                      <CalendarClock className="size-4 text-amber-600 dark:text-amber-400" /> Expired or expiring within 30 days
+                      <CalendarClock className="size-4 text-amber-600 dark:text-amber-400" /> {t("Expired or expiring within 30 days")}
                     </CardTitle>
                     <CardDescription>
-                      Warranties, road tax and other dates: {expiryList.length - expiredCount} coming up, {expiredCount} already expired
+                      {t("Warranties, road tax and other dates: {a} coming up, {b} already expired", { a: expiryList.length - expiredCount, b: expiredCount })}
                     </CardDescription>
                   </div>
-                  <Link href="/reports/expiry" className="shrink-0 text-sm text-primary hover:underline">Full report</Link>
+                  <Link href="/reports/expiry" className="shrink-0 text-sm text-primary hover:underline">{t("Full report")}</Link>
                 </CardHeader>
                 <CardContent>
                   {expiryList.length === 0 ? (
-                    <p className="text-sm text-muted-foreground">Nothing expires in the next 30 days.</p>
+                    <p className="text-sm text-muted-foreground">{t("Nothing expires in the next 30 days.")}</p>
                   ) : (
                     <ul className="grid gap-2 text-sm">
                       {/* Row columns: alert, date, days left, what, tag, asset, … (see expiryReport). */}
@@ -329,13 +331,13 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
                         <li key={`${tag}-${what}`} className="flex flex-wrap items-center gap-x-3 gap-y-1">
                           <span className="font-mono text-xs text-muted-foreground">{tag}</span>
                           <span>{name}</span>
-                          <span className="text-muted-foreground">{what}</span>
+                          <span className="text-muted-foreground">{t(String(what))}</span>
                           <span className={(left as number) < 0 ? "font-medium text-destructive" : "text-amber-700 dark:text-amber-400"}>
-                            {(left as number) < 0 ? `expired ${formatDate(date as string)}` : `${formatDate(date as string)} (${left} days)`}
+                            {(left as number) < 0 ? t("expired {date}", { date: formatDate(date as string) }) : t("{date} ({n} days)", { date: formatDate(date as string), n: left as number })}
                           </span>
                         </li>
                       ))}
-                      {expiryList.length > 6 && <li className="text-muted-foreground">and {expiryList.length - 6} more…</li>}
+                      {expiryList.length > 6 && <li className="text-muted-foreground">{t("and {n} more…", { n: expiryList.length - 6 })}</li>}
                     </ul>
                   )}
                 </CardContent>
@@ -345,16 +347,16 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
             <Card className="animate-fade-up" style={{ "--i": 15 } as React.CSSProperties}>
               <CardHeader className="flex flex-row items-start justify-between gap-3">
                 <div className="grid gap-1.5">
-                  <CardTitle>Recently added</CardTitle>
-                  <CardDescription>The newest assets in the register</CardDescription>
+                  <CardTitle>{t("Recently added")}</CardTitle>
+                  <CardDescription>{t("The newest assets in the register")}</CardDescription>
                 </div>
                 <Link href="/assets" className="inline-flex shrink-0 items-center gap-1 text-sm text-primary hover:underline">
-                  All assets <ArrowRight className="size-3.5" />
+                  {t("All assets")} <ArrowRight className="size-3.5" />
                 </Link>
               </CardHeader>
               <CardContent>
                 {recent.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">No assets match these filters.</p>
+                  <p className="text-sm text-muted-foreground">{t("No assets match these filters.")}</p>
                 ) : (
                   <ul className="grid gap-2">
                     {recent.map((a) => (
@@ -367,7 +369,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
                             <span className="block truncate text-sm font-medium">{a.name}</span>
                             <span className="block font-mono text-xs text-muted-foreground">{a.asset_tag}</span>
                           </span>
-                          <span className="shrink-0 text-xs text-muted-foreground">{formatTimeAgo(a.created_at)}</span>
+                          <span className="shrink-0 text-xs text-muted-foreground">{formatTimeAgo(a.created_at, t)}</span>
                         </Link>
                       </li>
                     ))}
@@ -379,8 +381,8 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
         </>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <StatTile label="Assets assigned to you" value={formatNumber(active.length)}
-            note={<Link href="/assets" className="underline">See my assets</Link>} />
+          <StatTile label={t("Assets assigned to you")} value={formatNumber(active.length)}
+            note={<Link href="/assets" className="underline">{t("See my assets")}</Link>} />
         </div>
       )}
     </div>

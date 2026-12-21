@@ -10,6 +10,7 @@ import {
   DUE_SOON_DAYS, MAINTENANCE_TYPES, MAINTENANCE_TYPE_LABELS, OPEN_STATUSES, addDays, todayIso,
   type MaintenanceType,
 } from "@/lib/maintenance";
+import { getT } from "@/lib/i18n/server";
 import { requireOrg } from "@/lib/org";
 import { can } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
@@ -88,34 +89,35 @@ export default async function MaintenancePage({ searchParams }: PageProps<"/main
   }
   dueSoon.sort((a, b) => a.next_due_date!.localeCompare(b.next_due_date!));
 
+  const t = await getT();
   const tabHref = (tab: string) => `/maintenance?show=${tab}${type ? `&type=${type}` : ""}`;
 
   return (
     <div className="grid max-w-6xl gap-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold">Maintenance</h1>
-          <p className="text-muted-foreground">Scheduled services and repairs of all company assets.</p>
+          <h1 className="text-2xl font-semibold">{t("Maintenance")}</h1>
+          <p className="text-muted-foreground">{t("Scheduled services and repairs of all company assets.")}</p>
         </div>
         {isManager && (
-          <Button asChild><Link href="/maintenance/new?back=list"><Plus /> New record</Link></Button>
+          <Button asChild><Link href="/maintenance/new?back=list"><Plus /> {t("New record")}</Link></Button>
         )}
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatTile label="Open jobs" value={String(openCount)} note="Scheduled or in progress" />
-        <StatTile label="In progress" value={String(inProgress)} note="Assets in the workshop now" />
-        <StatTile label={`Cost in ${year}`} value={formatMoney(costThisYear, organization.currency)} note="Completed jobs this year" />
-        <StatTile label="Service due" value={String(dueSoon.length)} note={`Within ${DUE_SOON_DAYS} days or overdue`} />
+        <StatTile label={t("Open jobs")} value={String(openCount)} note={t("Scheduled or in progress")} />
+        <StatTile label={t("In progress")} value={String(inProgress)} note={t("Assets in the workshop now")} />
+        <StatTile label={t("Cost in {year}", { year })} value={formatMoney(costThisYear, organization.currency)} note={t("Completed jobs this year")} />
+        <StatTile label={t("Service due")} value={String(dueSoon.length)} note={t("Within {n} days or overdue", { n: DUE_SOON_DAYS })} />
       </div>
 
       {dueSoon.length > 0 && (
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <AlertTriangle className="size-4 text-amber-600 dark:text-amber-400" /> Service due
+              <AlertTriangle className="size-4 text-amber-600 dark:text-amber-400" /> {t("Service due")}
             </CardTitle>
-            <CardDescription>From the &quot;next service due&quot; date of the latest record of each asset.</CardDescription>
+            <CardDescription>{t("From the \"next service due\" date of the latest record of each asset.")}</CardDescription>
           </CardHeader>
           <CardContent>
             <ul className="grid gap-2 text-sm">
@@ -125,11 +127,11 @@ export default async function MaintenancePage({ searchParams }: PageProps<"/main
                     <span className="font-mono text-xs text-muted-foreground">{r.asset.asset_tag}</span> {r.asset.name}
                   </Link>
                   <span className={cn(r.next_due_date! < today ? "font-medium text-destructive" : "text-muted-foreground")}>
-                    {r.next_due_date! < today ? "Overdue since" : "Due"} {formatDate(r.next_due_date)}
+                    {t(r.next_due_date! < today ? "Overdue since" : "Due")} {formatDate(r.next_due_date)}
                   </span>
                   {isManager && (
                     <Link href={`/maintenance/new?asset=${r.asset.id}&type=scheduled&back=list`}
-                      className="text-primary hover:underline">Schedule service</Link>
+                      className="text-primary hover:underline">{t("Schedule service")}</Link>
                   )}
                 </li>
               ))}
@@ -142,25 +144,25 @@ export default async function MaintenancePage({ searchParams }: PageProps<"/main
         <CardHeader className="gap-3">
           {/* Tabs and the type filter are plain links: the choice is kept in the URL. */}
           <div className="flex flex-wrap items-center gap-2">
-            {TABS.map((t) => (
-              <Link key={t.value} href={tabHref(t.value)}
+            {TABS.map((tab) => (
+              <Link key={tab.value} href={tabHref(tab.value)}
                 className={cn("rounded-md px-3 py-1.5 text-sm",
-                  show === t.value ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted")}>
-                {t.label}
+                  show === tab.value ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted")}>
+                {t(tab.label)}
               </Link>
             ))}
             <span className="mx-2 h-5 w-px bg-border" aria-hidden />
-            {[{ value: "", label: "All types" }, ...MAINTENANCE_TYPES.map((t) => ({ value: t, label: MAINTENANCE_TYPE_LABELS[t] }))]
-              .map((t) => (
-                <Link key={t.value} href={`/maintenance?show=${show}${t.value ? `&type=${t.value}` : ""}`}
+            {[{ value: "", label: "All types" }, ...MAINTENANCE_TYPES.map((v) => ({ value: v, label: MAINTENANCE_TYPE_LABELS[v] }))]
+              .map((o) => (
+                <Link key={o.value} href={`/maintenance?show=${show}${o.value ? `&type=${o.value}` : ""}`}
                   className={cn("rounded-md px-3 py-1.5 text-sm",
-                    type === t.value ? "bg-muted font-medium" : "text-muted-foreground hover:bg-muted")}>
-                  {t.label}
+                    type === o.value ? "bg-muted font-medium" : "text-muted-foreground hover:bg-muted")}>
+                  {t(o.label)}
                 </Link>
               ))}
           </div>
           {(records?.length ?? 0) >= LIMIT && (
-            <CardDescription>Showing the newest {LIMIT} records.</CardDescription>
+            <CardDescription>{t("Showing the newest {n} records.", { n: LIMIT })}</CardDescription>
           )}
         </CardHeader>
         <CardContent>

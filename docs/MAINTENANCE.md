@@ -72,6 +72,7 @@ friendly UI. The real rules are the RLS policies in `supabase/migrations/`, test
 | `lib/report-data.ts` | Builds each report's table from the database (server only); `bookValue()` |
 | `lib/report-export.ts` | Turns a report table into a CSV or Excel (.xlsx) file |
 | `lib/maintenance.ts` | Maintenance types and statuses, `todayIso()`, `addDays()` |
+| `lib/i18n/` | English ⇄ Malay: `index.ts` (`t()` / `translate()`), `ms.ts` (the Malay dictionary), `server.ts` (`getT()`), `actions.ts` (BM / EN button) |
 | `lib/validations/` | Zod schemas: what a valid form looks like |
 | `lib/supabase/` | Database clients. `admin.ts` bypasses security: only for login accounts |
 | `lib/supabase/database.types.ts` | Generated. Never edit by hand (see recipe 5.1) |
@@ -117,6 +118,8 @@ friendly UI. The real rules are the RLS policies in `supabase/migrations/`, test
 | Light / dark theme colours | `:root` and `.dark` at the top of `app/globals.css` |
 | Assets per page in lists | `PAGE_SIZE` in `lib/assets.ts` |
 | Landing page texts | the arrays at the top of `app/page.tsx` |
+| A Malay translation | one line in `lib/i18n/ms.ts` (see recipe 5.7) |
+| The asset undertaking form (print) | `app/print/undertaking/[id]/page.tsx`, data from SQL `asset_request_form()` |
 
 ---
 
@@ -204,6 +207,21 @@ the label design scales itself (`--u` in `components/labels/asset-label.tsx`).
    `case "by-supplier":` line in `buildReport()`.
 3. That's all: the card on /reports, the page /reports/by-supplier, the filters, the Excel and CSV
    export and the print view all come from these two places.
+
+### 5.7 Translate a text into Malay
+
+Every text on screen is written in English and passed through `t()`; in Malay mode `t()` looks it
+up in `lib/i18n/ms.ts`. A text that is not in the dictionary simply stays English.
+
+1. **Use t() in the page**: Server Component `const t = await getT();` (from `lib/i18n/server.ts`),
+   Client Component `const t = useT();` (from `components/i18n/language-provider.tsx`), then
+   `{t("Save changes")}`. With a number or a name: `t("{n} assets", { n: count })`.
+   Labels and hints of `TextField`, `SelectField`, ... and `FormMessage` texts are translated
+   automatically.
+2. **Add one line** to `MS` in `lib/i18n/ms.ts`: `"Save changes": "Simpan perubahan",`. The English
+   text must match exactly (capitals, dots, `{placeholders}`).
+
+The BM / EN button (`components/i18n/language-toggle.tsx`) stores the choice in the cookie `lang`.
 
 ---
 

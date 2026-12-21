@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { FormState } from "@/lib/form";
 import { cn } from "@/lib/utils";
+import { useT } from "@/components/i18n/language-provider";
 
 /**
  * Small building blocks for the master-data forms: a label, the input and the
@@ -23,11 +24,12 @@ export const selectClass =
 export function TextField({
   name, label, state, hint, className, defaultValue, ...props
 }: Base & Omit<React.ComponentProps<"input">, "name">) {
+  const t = useT(); // translates the label and hint when Malay is chosen
   return (
     <div className={cn("grid gap-2", className)}>
-      <Label htmlFor={`f-${name}`}>{label}</Label>
+      <Label htmlFor={`f-${name}`}>{t(label)}</Label>
       <Input id={`f-${name}`} name={name} defaultValue={state?.values?.[name] ?? defaultValue} {...props} />
-      {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
+      {hint && <p className="text-xs text-muted-foreground">{t(hint)}</p>}
       <FieldError state={state} name={name} />
     </div>
   );
@@ -36,9 +38,10 @@ export function TextField({
 export function TextAreaField({
   name, label, state, hint, className, defaultValue, ...props
 }: Base & Omit<React.ComponentProps<"textarea">, "name">) {
+  const t = useT();
   return (
     <div className={cn("grid gap-2", className)}>
-      <Label htmlFor={`f-${name}`}>{label}</Label>
+      <Label htmlFor={`f-${name}`}>{t(label)}</Label>
       <textarea
         id={`f-${name}`}
         name={name}
@@ -46,7 +49,7 @@ export function TextAreaField({
         className="min-h-20 rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs dark:bg-input/30"
         {...props}
       />
-      {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
+      {hint && <p className="text-xs text-muted-foreground">{t(hint)}</p>}
       <FieldError state={state} name={name} />
     </div>
   );
@@ -55,9 +58,10 @@ export function TextAreaField({
 export function SelectField({
   name, label, state, hint, className, defaultValue, options, ...props
 }: Base & Omit<React.ComponentProps<"select">, "name"> & { options: { value: string; label: string }[] }) {
+  const t = useT();
   return (
     <div className={cn("grid gap-2", className)}>
-      <Label htmlFor={`f-${name}`}>{label}</Label>
+      <Label htmlFor={`f-${name}`}>{t(label)}</Label>
       <select
         // React resets a form after each submit, but a <select> goes back to the
         // option it had when it was FIRST shown, not to the new defaultValue.
@@ -69,9 +73,9 @@ export function SelectField({
         className={selectClass}
         {...props}
       >
-        {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+        {options.map((o) => <option key={o.value} value={o.value}>{t(o.label)}</option>)}
       </select>
-      {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
+      {hint && <p className="text-xs text-muted-foreground">{t(hint)}</p>}
       <FieldError state={state} name={name} />
     </div>
   );
@@ -81,13 +85,14 @@ export function SelectField({
 export function CheckboxField({
   name, label, state, hint, defaultChecked,
 }: Base & { defaultChecked?: boolean }) {
+  const t = useT();
   const checked = state?.values ? state.values[name] === "on" : defaultChecked;
   return (
     <label className="flex items-start gap-2 text-sm">
       <input type="checkbox" name={name} defaultChecked={checked} className="mt-0.5 size-4 accent-primary" />
       <span>
-        <span className="font-medium">{label}</span>
-        {hint && <span className="block text-xs text-muted-foreground">{hint}</span>}
+        <span className="font-medium">{t(label)}</span>
+        {hint && <span className="block text-xs text-muted-foreground">{t(hint)}</span>}
       </span>
     </label>
   );

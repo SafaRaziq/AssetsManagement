@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useT } from "@/components/i18n/language-provider";
 
 type Props = {
   href: string;
@@ -31,12 +32,13 @@ export function NavLink({
   href, icon: Icon, label, collapsed = false, exact = false, except = [], indent = false, badge = 0,
 }: Props) {
   const pathname = usePathname();
+  const t = useT();
   const active = (pathname === href || (!exact && pathname.startsWith(`${href}/`)))
     && !except.some((p) => pathname === p || pathname.startsWith(`${p}/`));
   return (
     <Link
       href={href}
-      title={collapsed ? (badge > 0 ? `${label} (${badge})` : label) : undefined}
+      title={collapsed ? (badge > 0 ? `${t(label)} (${badge})` : t(label)) : undefined}
       aria-current={active ? "page" : undefined}
       className={cn(
         "group/nav flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-white/80 transition-all duration-200",
@@ -53,7 +55,7 @@ export function NavLink({
         {/* Minimized sidebar: a dot on the icon instead of the number. */}
         {badge > 0 && collapsed && <span className="absolute -top-1 -right-1 size-2 rounded-full bg-amber-400 ring-2 ring-white/80" />}
       </span>
-      <span className={cn(collapsed && "sr-only")}>{label}</span>
+      <span className={cn(collapsed && "sr-only")}>{t(label)}</span>
       {badge > 0 && (
         <span className={cn("ml-auto rounded-full bg-amber-400 px-1.5 text-xs font-semibold text-amber-950", collapsed && "sr-only")}>
           {badge}

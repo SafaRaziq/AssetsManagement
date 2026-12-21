@@ -7,6 +7,7 @@ import { selectClass } from "@/components/master-data/fields";
 import { Label } from "@/components/ui/label";
 import { SECTIONS } from "@/lib/assets";
 import { cn } from "@/lib/utils";
+import { useT } from "@/components/i18n/language-provider";
 
 /** The filters, as they are in the URL (?year=2025&section=it&category=<id>). Empty = all. */
 export type DashboardFilterValues = { year: string; section: string; category: string };
@@ -26,6 +27,7 @@ type Props = {
 export function DashboardFilters({ values, years, categories }: Props) {
   const router = useRouter();
   const pathname = usePathname();
+  const t = useT();
 
   /** Open the dashboard with new filter values; empty values are left out of the URL. */
   function go(next: Partial<DashboardFilterValues>) {
@@ -49,37 +51,37 @@ export function DashboardFilters({ values, years, categories }: Props) {
     <div className="grid gap-3">
       {/* Asset items: one pill per section of the Asset menu. */}
       <div className="flex flex-wrap gap-2" role="group" aria-label="Section">
-        <button type="button" className={pill(!values.section)} onClick={() => go({ section: "" })}>All assets</button>
+        <button type="button" className={pill(!values.section)} onClick={() => go({ section: "" })}>{t("All assets")}</button>
         {SECTIONS.map((s) => (
           <button key={s.value} type="button" className={pill(values.section === s.value)}
             onClick={() => go({ section: s.value })} aria-pressed={values.section === s.value}>
-            <s.icon className="size-3.5" /> {s.label}
+            <s.icon className="size-3.5" /> {t(s.label)}
           </button>
         ))}
       </div>
 
       <div className="flex flex-wrap items-end gap-3">
         <div className="grid gap-1.5">
-          <Label htmlFor="d-year" className="text-xs text-muted-foreground">Bought in year</Label>
+          <Label htmlFor="d-year" className="text-xs text-muted-foreground">{t("Bought in year")}</Label>
           {/* key: selects keep their value after navigation otherwise (see master-data/fields.tsx) */}
           <select key={values.year} id="d-year" defaultValue={values.year} className={`${selectClass} min-w-36`}
             onChange={(e) => go({ year: e.target.value })}>
-            <option value="">All years</option>
+            <option value="">{t("All years")}</option>
             {years.map((y) => <option key={y} value={y}>{y}</option>)}
           </select>
         </div>
         <div className="grid gap-1.5">
-          <Label htmlFor="d-category" className="text-xs text-muted-foreground">Category</Label>
+          <Label htmlFor="d-category" className="text-xs text-muted-foreground">{t("Category")}</Label>
           <select key={`${values.section}-${values.category}`} id="d-category" defaultValue={values.category}
             className={`${selectClass} min-w-44`} onChange={(e) => go({ category: e.target.value })}>
-            <option value="">All categories</option>
+            <option value="">{t("All categories")}</option>
             {shownCategories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
         </div>
         {filtered && (
           <Link href={pathname} scroll={false}
             className="inline-flex h-9 items-center gap-1 rounded-md px-2 text-sm text-muted-foreground hover:text-foreground">
-            <X className="size-4" /> Clear filters
+            <X className="size-4" /> {t("Clear filters")}
           </Link>
         )}
       </div>

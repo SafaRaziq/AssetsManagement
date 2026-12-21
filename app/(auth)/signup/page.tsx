@@ -3,6 +3,7 @@ import { SignUpForm } from "@/components/auth/signup-form";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { getCurrentUser, safeNextPath } from "@/lib/auth";
 import { getCompanyInfo } from "@/lib/org";
+import { getT } from "@/lib/i18n/server";
 
 export const metadata = { title: "Sign up" };
 
@@ -18,13 +19,14 @@ export default async function SignUpPage({ searchParams }: PageProps<"/signup">)
   const { next, email } = await searchParams;
   if (await getCurrentUser()) redirect(safeNextPath(next));
   const company = await getCompanyInfo();
+  const t = await getT();
   const fromInvite = typeof next === "string" && next.startsWith("/invite/");
 
   const text = !company.isSetUp
-    ? { title: "Create the administrator account", description: "First time here: create your account, then set up your company." }
+    ? { title: t("Create the administrator account"), description: t("First time here: create your account, then set up your company.") }
     : fromInvite
-      ? { title: "Create your account", description: `Then accept your invitation to ${company.name}.` }
-      : { title: "Create your account", description: `Join ${company.name} and start right away. You begin as Staff; an administrator can change your role.` };
+      ? { title: t("Create your account"), description: t("Then accept your invitation to {company}.", { company: company.name ?? "" }) }
+      : { title: t("Create your account"), description: t("Join {company} and start right away. You begin as Staff; an administrator can change your role.", { company: company.name ?? "" }) };
 
   return (
     <Card>

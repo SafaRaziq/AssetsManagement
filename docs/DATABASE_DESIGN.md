@@ -41,7 +41,7 @@
 | `org_role` | `owner`, `admin`, `asset_manager`, `staff`, `viewer`, `auditor` |
 | `member_status` | `active`, `suspended` |
 | `invitation_status` | `pending`, `accepted`, `revoked`, `expired` |
-| `asset_status` | `available`, `in_use`, `under_maintenance`, `lost`, `disposed` |
+| `asset_status` | `available`, `in_use`, `under_maintenance`, `broken`, `lost`, `disposed` (`broken` added 2026-12-22: set by hand, also on held assets) |
 | `custom_field_type` | `text`, `number`, `date`, `boolean`, `select` |
 | `maintenance_type` | `scheduled`, `repair` |
 | `maintenance_status` | `scheduled`, `in_progress`, `completed`, `cancelled` |
@@ -321,8 +321,9 @@ Partial **UK** `(asset_id) where checked_in_at is null` → an asset can only ha
 *Built in Phase 5* (`20261208120000_phase5_maintenance.sql`). Trigger
 `sync_asset_maintenance_status`: when a record enters `in_progress` the asset becomes
 `under_maintenance`; when the last in-progress record ends (completed / cancelled / deleted) it
-goes back to `in_use` if an employee holds it, else `available`. Lost and disposed assets keep
-their status. Trigger `check_maintenance_asset` refuses new records for disposed assets.
+goes back to `in_use` if an employee holds it, else `available`. A `broken` asset also goes to
+`under_maintenance` when a repair starts (migration `20261222090100_broken_status_rules.sql`).
+Lost and disposed assets keep their status. Trigger `check_maintenance_asset` refuses new records for disposed assets.
 `asset_id` cannot be changed on update.
 
 ### 3.13 `disposal_requests` — request → approve → disposed
@@ -440,6 +441,7 @@ buggy server action) can change data without being logged. Index
 | `complete_disposal(request, disposed_on, value, notes)` | RPC | Owner/Admin/ICT Officer: request completed + asset `disposed` |
 | `cancel_disposal(request)` | RPC | requester or Owner/Admin cancels a pending/approved request |
 | `guard_disposed_status()` | trigger on assets | `disposed` only via a completed request, and final |
+| `asset_request_form(request)` | RPC (security definer) | data for the printable undertaking form (employee, asset, no cost); only the requester or Admin/ICT Officer |
 | `join_company()` | RPC | a logged-in non-member joins as Staff (not if suspended or rejected); notifies Administrators |
 | `request_access()` | RPC | old flow (before 2026-12-18): a non-member asks for access (pending request) |
 | `decide_access_request(request, approve, role)` | RPC | Owner/Admin approves (creates membership) or rejects |

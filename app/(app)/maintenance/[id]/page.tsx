@@ -11,6 +11,7 @@ import { displayPhotoUrls, signedPhotoUrls } from "@/lib/asset-pages";
 import type { AssetSection } from "@/lib/assets";
 import { formatDate, formatMoney } from "@/lib/format";
 import { MAINTENANCE_TYPE_LABELS, PHOTO_STAGE_INFO, PHOTO_STAGES, stageForStatus } from "@/lib/maintenance";
+import { getT } from "@/lib/i18n/server";
 import { requireOrg } from "@/lib/org";
 import { can } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
@@ -32,6 +33,7 @@ export const metadata = { title: "Maintenance job" };
 export default async function MaintenanceJobPage({ params, searchParams }: PageProps<"/maintenance/[id]">) {
   const { id } = await params;
   const query = await searchParams;
+  const t = await getT();
   if (!isUuid(id)) notFound();
   const { organization, role } = await requireOrg();
   const supabase = await createClient();
@@ -66,13 +68,13 @@ export default async function MaintenanceJobPage({ params, searchParams }: PageP
   return (
     <div className="grid gap-6">
       <BackLink href={backToList ? "/maintenance" : `/assets/${job.asset.id}`}>
-        {backToList ? "Maintenance" : "Back to asset"}
+        {t(backToList ? "Maintenance" : "Back to asset")}
       </BackLink>
 
       {query.saved && (
         <div role="status" className="flex items-center gap-2 rounded-lg border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">
           <CheckCircle2 className="size-4 shrink-0" />
-          Saved.{isManager && <> Now add photos of the work: <b>{PHOTO_STAGE_INFO[currentStage].label}</b> fits this job best.</>}
+          {t("Saved.")}{isManager && <> {t("Now add photos of the work: {stage} fits this job best.", { stage: t(PHOTO_STAGE_INFO[currentStage].label) })}</>}
         </div>
       )}
 
@@ -83,7 +85,7 @@ export default async function MaintenanceJobPage({ params, searchParams }: PageP
             section={job.asset.category?.section as AssetSection | undefined}
             className="size-16 shrink-0 rounded-xl p-1" iconClassName="size-7" />
           <div>
-            <p className="text-sm text-muted-foreground">{MAINTENANCE_TYPE_LABELS[job.type]}</p>
+            <p className="text-sm text-muted-foreground">{t(MAINTENANCE_TYPE_LABELS[job.type])}</p>
             <h1 className="text-2xl font-semibold">{job.title}</h1>
             <Link href={`/assets/${job.asset.id}`} className="text-sm text-primary hover:underline">
               <span className="font-mono">{job.asset.asset_tag}</span> · {job.asset.name}
@@ -94,14 +96,14 @@ export default async function MaintenanceJobPage({ params, searchParams }: PageP
           <MaintenanceStatusBadge status={job.status} />
           {isManager && (
             <Button variant="outline" size="sm" asChild>
-              <Link href={`/maintenance/${job.id}/edit${backToList ? "?back=list" : ""}`}><Pencil /> Edit job</Link>
+              <Link href={`/maintenance/${job.id}/edit${backToList ? "?back=list" : ""}`}><Pencil /> {t("Edit job")}</Link>
             </Button>
           )}
         </div>
       </div>
 
       {/* ---- Progress: Before → During → After, with the number of photos ---- */}
-      <ol className="grid grid-cols-3 gap-2" aria-label="Photo stages">
+      <ol className="grid grid-cols-3 gap-2" aria-label={t("Photo stages")}>
         {PHOTO_STAGES.map((stage, i) => {
           const reached = PHOTO_STAGES.indexOf(currentStage) >= i && job.status !== "cancelled";
           return (
@@ -109,7 +111,7 @@ export default async function MaintenanceJobPage({ params, searchParams }: PageP
               reached ? "border-primary/40 bg-primary/5" : "text-muted-foreground")}>
               <span className={cn("flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold",
                 reached ? "bg-primary text-primary-foreground" : "bg-muted")}>{i + 1}</span>
-              <span className="font-medium">{PHOTO_STAGE_INFO[stage].label}</span>
+              <span className="font-medium">{t(PHOTO_STAGE_INFO[stage].label)}</span>
               {/* The photo count: hidden on phones, where there is no room next to the name. */}
               <span className="ml-auto hidden items-center gap-1 text-xs text-muted-foreground sm:flex">
                 <Camera className="size-3.5" /> {counts[stage]}
@@ -125,7 +127,7 @@ export default async function MaintenanceJobPage({ params, searchParams }: PageP
       {/* ---- Details ---- */}
       <Card>
         <CardHeader>
-          <CardTitle>Job details</CardTitle>
+          <CardTitle>{t("Job details")}</CardTitle>
           {job.description && <CardDescription className="whitespace-pre-line">{job.description}</CardDescription>}
         </CardHeader>
         <CardContent>
@@ -139,7 +141,7 @@ export default async function MaintenanceJobPage({ params, searchParams }: PageP
               ["Next service due", formatDate(job.next_due_date)],
             ].map(([label, value]) => (
               <div key={label}>
-                <dt className="text-muted-foreground">{label}</dt>
+                <dt className="text-muted-foreground">{t(label)}</dt>
                 <dd className="font-medium">{value}</dd>
               </div>
             ))}

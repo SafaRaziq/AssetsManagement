@@ -14,6 +14,8 @@ import { MasterDataMenu } from "@/components/app/master-data-menu";
 import { NotificationBell } from "@/components/notifications/notification-bell";
 import { UserMenu } from "@/components/app/user-menu";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
+import { LanguageToggle } from "@/components/i18n/language-toggle";
+import { useT } from "@/components/i18n/language-provider";
 import { Button } from "@/components/ui/button";
 import { SECTIONS } from "@/lib/assets";
 import { brandStyle } from "@/lib/brand-color";
@@ -70,6 +72,7 @@ export function AppShell({
     document.cookie = `${SIDEBAR_COOKIE}=${next}; path=/; max-age=31536000; samesite=lax`;
   }
 
+  const t = useT();
   // On mobile the drawer is always shown expanded.
   const showCollapsed = collapsed && !mobileOpen;
 
@@ -166,7 +169,7 @@ export function AppShell({
             size="icon"
             onClick={toggleMenu}
             aria-label={collapsed ? "Expand menu" : "Minimize menu"}
-            title={collapsed ? "Expand menu" : "Minimize menu"}
+            title={t(collapsed ? "Expand menu" : "Minimize menu")}
           >
             <Menu className="size-5" />
           </Button>
@@ -174,8 +177,10 @@ export function AppShell({
           <div className="ml-auto flex items-center gap-1">
             {canManageMasterData && <MasterDataMenu />}
             <NotificationBell latest={notifications.latest} unread={notifications.unread} />
+            {/* English <-> Malay (lib/i18n). */}
+            <LanguageToggle />
             <ThemeToggle />
-            <UserMenu name={user.name} email={user.email} roleLabel={user.roleLabel} showCompanySettings={canViewCompanySettings} />
+            <UserMenu name={user.name} email={user.email} roleLabel={t(user.roleLabel)} showCompanySettings={canViewCompanySettings} />
           </div>
         </header>
         <main className="flex-1 p-4 md:p-6">{children}</main>
@@ -199,6 +204,7 @@ function NavSection({
 }: { title: string; hrefs: string[]; sidebarCollapsed: boolean; children: React.ReactNode }) {
   const pathname = usePathname();
   // Open at the start only if the current page is one of this group's links (or a page below one).
+  const t = useT();
   const [open, setOpen] = useState(() => hrefs.some((href) => pathname === href || pathname.startsWith(`${href}/`)));
 
   if (sidebarCollapsed) {
@@ -220,7 +226,7 @@ function NavSection({
         aria-expanded={open}
         className="mt-4 flex items-center justify-between rounded-md px-3 py-1 text-xs font-semibold tracking-wider text-white/60 uppercase transition-colors hover:bg-white/10 hover:text-white"
       >
-        {title}
+        {t(title)}
         <ChevronRight className={cn("size-4 transition-transform duration-200", open && "rotate-90")} />
       </button>
       {/* The links slide open / closed: the row height animates from 0 to its full size.

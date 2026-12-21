@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import {
   Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger,
 } from "@/components/ui/dialog";
+import { useT } from "@/components/i18n/language-provider";
 
 /**
  * "Request this asset" button + pop-up. Used on the Asset requests page and on
@@ -36,6 +37,7 @@ export function RequestAssetButton({
   details?: React.ReactNode;
 }) {
   // A new key = a fresh form each time the pop-up is opened again.
+  const t = useT();
   const [round, setRound] = useState(0);
   // What the pop-up shows is decided when it OPENS. After "Send request" the page
   // refreshes and the asset becomes "already asked for"; without this the open
@@ -48,21 +50,21 @@ export function RequestAssetButton({
     }}>
       <DialogTrigger asChild>
         <Button size={size} variant={blockedReason ? "outline" : "default"} className={className}>
-          {blockedReason ? <Ban /> : <HandHelping />} {blockedReason ? blockedLabel : label}
+          {blockedReason ? <Ban /> : <HandHelping />} {t(blockedReason ? blockedLabel : label)}
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-md">
         {shownReason ? (
           <>
             <DialogHeader>
-              <DialogTitle className="flex items-center gap-2"><Ban className="size-5 text-destructive" /> Not available for request</DialogTitle>
+              <DialogTitle className="flex items-center gap-2"><Ban className="size-5 text-destructive" /> {t("Not available for request")}</DialogTitle>
               <DialogDescription>
                 <span className="font-mono">{asset.asset_tag}</span> · {asset.name}
               </DialogDescription>
             </DialogHeader>
-            <p className="text-sm">{shownReason}</p>
+            <p className="text-sm">{t(shownReason)}</p>
             <DialogFooter>
-              <DialogClose asChild><Button variant="outline">Close</Button></DialogClose>
+              <DialogClose asChild><Button variant="outline">{t("Close")}</Button></DialogClose>
             </DialogFooter>
           </>
         ) : (
@@ -74,6 +76,7 @@ export function RequestAssetButton({
 }
 
 function RequestForm({ asset, details }: { asset: { id: string; asset_tag: string; name: string }; details?: React.ReactNode }) {
+  const t = useT();
   const [state, formAction] = useActionState(requestAsset, undefined);
   return (
     <>
@@ -85,15 +88,15 @@ function RequestForm({ asset, details }: { asset: { id: string; asset_tag: strin
       {state?.success ? (
         <>
           <p className="flex items-start gap-2 text-sm">
-            <CircleCheck className="mt-0.5 size-4 shrink-0 text-emerald-600" /> {state.success}
+            <CircleCheck className="mt-0.5 size-4 shrink-0 text-emerald-600" /> {t(state.success)}
           </p>
           <DialogFooter>
-            <DialogClose asChild><Button variant="outline">Done</Button></DialogClose>
+            <DialogClose asChild><Button variant="outline">{t("Done")}</Button></DialogClose>
             {/* Opens the printable form in a new tab, so this page stays as it is. */}
             {state.createdId && (
               <Button asChild>
                 <a href={`/print/undertaking/${state.createdId}`} target="_blank" rel="noopener">
-                  <FileSignature /> Print undertaking form
+                  <FileSignature /> {t("Print undertaking form")}
                 </a>
               </Button>
             )}
@@ -104,10 +107,10 @@ function RequestForm({ asset, details }: { asset: { id: string; asset_tag: strin
           <FormMessage state={state} />
           <input type="hidden" name="assetId" value={asset.id} />
           <TextAreaField name="reason" label="Why do you need it?" state={state} defaultValue="" required maxLength={500}
-            rows={2} placeholder="e.g. My laptop broke / I am a new joiner." />
+            rows={2} placeholder={t("e.g. My laptop broke / I am a new joiner.")} />
           <DialogFooter>
-            <DialogClose asChild><Button type="button" variant="outline">Cancel</Button></DialogClose>
-            <SubmitButton pendingText="Sending…"><HandHelping /> Send request</SubmitButton>
+            <DialogClose asChild><Button type="button" variant="outline">{t("Cancel")}</Button></DialogClose>
+            <SubmitButton pendingText="Sending…"><HandHelping /> {t("Send request")}</SubmitButton>
           </DialogFooter>
         </form>
       )}

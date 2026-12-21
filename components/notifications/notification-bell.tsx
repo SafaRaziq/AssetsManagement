@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import type { NotificationItem } from "@/lib/notifications";
 import { cn } from "@/lib/utils";
+import { useT } from "@/components/i18n/language-provider";
 
 /**
  * The bell in the top bar. The red number = unread notifications.
@@ -21,11 +22,12 @@ import { cn } from "@/lib/utils";
  */
 export function NotificationBell({ latest, unread }: { latest: NotificationItem[]; unread: number }) {
   const [pending, startTransition] = useTransition();
+  const t = useT();
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" className="relative" aria-label={`Notifications (${unread} unread)`} title="Notifications">
+        <Button variant="ghost" size="icon" className="relative" aria-label={`Notifications (${unread} unread)`} title={t("Notifications")}>
           <Bell className="size-5" />
           {unread > 0 && (
             <span className="absolute top-1 right-1 flex min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[10px] leading-4 font-semibold text-white">
@@ -37,7 +39,7 @@ export function NotificationBell({ latest, unread }: { latest: NotificationItem[
 
       <DropdownMenuContent align="end" className="w-80 p-0">
         <div className="flex items-center justify-between px-3 py-2">
-          <DropdownMenuLabel className="p-0 text-sm">Notifications</DropdownMenuLabel>
+          <DropdownMenuLabel className="p-0 text-sm">{t("Notifications")}</DropdownMenuLabel>
           {unread > 0 && (
             <button
               type="button"
@@ -52,7 +54,7 @@ export function NotificationBell({ latest, unread }: { latest: NotificationItem[
         <DropdownMenuSeparator className="my-0" />
 
         {latest.length === 0 ? (
-          <p className="px-3 py-8 text-center text-sm text-muted-foreground">You&apos;re all caught up.</p>
+          <p className="px-3 py-8 text-center text-sm text-muted-foreground">{t("You're all caught up.")}</p>
         ) : (
           <div className="max-h-96 overflow-y-auto py-1">
             {latest.map((n) => (
@@ -77,7 +79,7 @@ export function NotificationBell({ latest, unread }: { latest: NotificationItem[
 
         <DropdownMenuSeparator className="my-0" />
         <DropdownMenuItem asChild className="justify-center rounded-none py-2 text-sm font-medium text-primary">
-          <Link href="/notifications">See all notifications</Link>
+          <Link href="/notifications">{t("See all notifications")}</Link>
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

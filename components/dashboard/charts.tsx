@@ -6,6 +6,7 @@ import {
   ArcElement, BarController, BarElement, CategoryScale, Chart, DoughnutController, Filler, LinearScale,
   LineController, LineElement, PointElement, Tooltip, type ChartConfiguration, type Plugin,
 } from "chart.js";
+import { useT } from "@/components/i18n/language-provider";
 
 /*
  * The three dashboard charts, drawn with Chart.js on a <canvas>:
@@ -88,9 +89,10 @@ function useChart(makeConfig: (mode: Mode) => ChartConfiguration, deps: unknown[
 
 /** The same numbers as a small table, for screen readers and anyone who prefers text. */
 function TableView({ rows }: { rows: [string, string][] }) {
+  const t = useT();
   return (
     <details className="mt-3 text-sm">
-      <summary className="cursor-pointer text-muted-foreground">Show as table</summary>
+      <summary className="cursor-pointer text-muted-foreground">{t("Show as table")}</summary>
       <table className="mt-2 w-full">
         <tbody>
           {rows.map(([label, value]) => (
@@ -115,6 +117,7 @@ export function StatusDoughnut({ slices }: { slices: StatusSlice[] }) {
   const pct = (n: number) => (total ? `${Math.round((n / total) * 100)}%` : "0%");
   const { resolvedTheme } = useTheme();
   const mode: Mode = resolvedTheme === "dark" ? "dark" : "light";
+  const assetsWord = useT()("assets"); // the word under the total, in the chosen language
 
   // Writes the total in the hole of the doughnut.
   const centerText: Plugin<"doughnut"> = {
@@ -130,7 +133,7 @@ export function StatusDoughnut({ slices }: { slices: StatusSlice[] }) {
       ctx.fillText(String(total), x, y + 4);
       ctx.fillStyle = ink.text;
       ctx.font = `12px ${FONT}`;
-      ctx.fillText("assets", x, y + 22);
+      ctx.fillText(assetsWord, x, y + 22);
       ctx.restore();
     },
   };

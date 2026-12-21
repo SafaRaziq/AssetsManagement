@@ -12,6 +12,7 @@ import {
   type MaintenanceStatus, type MaintenanceType,
 } from "@/lib/maintenance";
 import { cn } from "@/lib/utils";
+import { Tr } from "@/components/i18n/tr";
 
 /** One row of maintenance_records, with the asset joined in (for the list page). */
 export type MaintenanceRow = {
@@ -34,7 +35,7 @@ export type MaintenanceRow = {
 export function MaintenanceStatusBadge({ status }: { status: MaintenanceStatus }) {
   return (
     <Badge variant="outline" className={cn("border-transparent", MAINTENANCE_STATUS_COLORS[status])}>
-      {MAINTENANCE_STATUS_LABELS[status]}
+      <Tr>{MAINTENANCE_STATUS_LABELS[status]}</Tr>
     </Badge>
   );
 }
@@ -54,19 +55,19 @@ export function MaintenanceTable({ records, currency, showAsset = false, canEdit
   back?: "list";
 }) {
   if (records.length === 0) {
-    return <p className="py-6 text-center text-sm text-muted-foreground">No maintenance recorded yet.</p>;
+    return <p className="py-6 text-center text-sm text-muted-foreground"><Tr>No maintenance recorded yet.</Tr></p>;
   }
 
   return (
     <Table>
       <TableHeader>
         <TableRow>
-          {showAsset && <TableHead>Asset</TableHead>}
-          <TableHead>Job</TableHead>
-          <TableHead>Status</TableHead>
-          <TableHead>Dates</TableHead>
-          <TableHead className="text-right">Cost</TableHead>
-          <TableHead>Next due</TableHead>
+          {showAsset && <TableHead><Tr>Asset</Tr></TableHead>}
+          <TableHead><Tr>Job</Tr></TableHead>
+          <TableHead><Tr>Status</Tr></TableHead>
+          <TableHead><Tr>Dates</Tr></TableHead>
+          <TableHead className="text-right"><Tr>Cost</Tr></TableHead>
+          <TableHead><Tr>Next due</Tr></TableHead>
           {(canEdit || canDelete) && <TableHead><span className="sr-only">Actions</span></TableHead>}
         </TableRow>
       </TableHeader>
@@ -94,7 +95,7 @@ export function MaintenanceTable({ records, currency, showAsset = false, canEdit
                 </span>
               )}
               <span className="block text-xs text-muted-foreground">
-                {[MAINTENANCE_TYPE_LABELS[r.type], r.vendor].filter(Boolean).join(" · ")}
+                <Tr>{MAINTENANCE_TYPE_LABELS[r.type]}</Tr>{r.vendor && ` · ${r.vendor}`}
               </span>
               {r.description && <span className="mt-1 block text-xs text-muted-foreground">{r.description}</span>}
             </TableCell>
@@ -109,7 +110,7 @@ export function MaintenanceTable({ records, currency, showAsset = false, canEdit
                 <div className="flex justify-end gap-1">
                   {canEdit && (
                     <Button size="sm" variant="ghost" asChild>
-                      <Link href={`/maintenance/${r.id}/edit${back ? `?back=${back}` : ""}`}><Pencil /> Edit</Link>
+                      <Link href={`/maintenance/${r.id}/edit${back ? `?back=${back}` : ""}`}><Pencil /> <Tr>Edit</Tr></Link>
                     </Button>
                   )}
                   {canDelete && (
@@ -140,7 +141,7 @@ function Dates({ row }: { row: MaintenanceRow }) {
     <span className="grid w-max grid-cols-[auto_auto] gap-x-2 gap-y-0.5">
       {lines.map(([label, date]) => (
         <Fragment key={label}>
-          <span className="text-muted-foreground">{label}</span>
+          <span className="text-muted-foreground"><Tr>{label as string}</Tr></span>
           <span>{formatDate(date)}</span>
         </Fragment>
       ))}

@@ -1,4 +1,5 @@
 import { LOCALE, TIME_ZONE } from "@/lib/config";
+import { makeT, type TFunction } from "@/lib/i18n";
 
 /**
  * How money and dates are shown everywhere in the app. Change LOCALE / TIME_ZONE
@@ -49,14 +50,14 @@ export function isExpired(date: string | null): boolean {
  * "just now", "5 min ago", "3 h ago", "yesterday", "4 days ago", else the date.
  * Call it on the SERVER (the browser's clock could give a different text).
  */
-export function formatTimeAgo(timestamp: string): string {
+export function formatTimeAgo(timestamp: string, t: TFunction = makeT("en")): string {
   const minutes = Math.floor((Date.now() - new Date(timestamp).getTime()) / 60_000);
-  if (minutes < 1) return "just now";
-  if (minutes < 60) return `${minutes} min ago`;
+  if (minutes < 1) return t("just now");
+  if (minutes < 60) return t("{n} min ago", { n: minutes });
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours} h ago`;
+  if (hours < 24) return t("{n} h ago", { n: hours });
   const days = Math.floor(hours / 24);
-  if (days === 1) return "yesterday";
-  if (days < 7) return `${days} days ago`;
+  if (days === 1) return t("yesterday");
+  if (days < 7) return t("{n} days ago", { n: days });
   return formatDate(timestamp);
 }

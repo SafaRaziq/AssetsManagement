@@ -1,14 +1,18 @@
+"use client";
+
 import { AlertCircle, CheckCircle2 } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import type { FormState } from "@/lib/form";
+import { useT } from "@/components/i18n/language-provider";
 
 /** Shows the general error or success message returned by a Server Action. */
 export function FormMessage({ state }: { state: FormState }) {
+  const t = useT(); // messages from Server Actions are English keys
   if (state?.error) {
     return (
       <Alert variant="destructive">
         <AlertCircle />
-        <AlertDescription>{state.error}</AlertDescription>
+        <AlertDescription>{t(state.error)}</AlertDescription>
       </Alert>
     );
   }
@@ -16,7 +20,7 @@ export function FormMessage({ state }: { state: FormState }) {
     return (
       <Alert>
         <CheckCircle2 />
-        <AlertDescription>{state.success}</AlertDescription>
+        <AlertDescription>{t(state.success)}</AlertDescription>
       </Alert>
     );
   }
@@ -25,7 +29,8 @@ export function FormMessage({ state }: { state: FormState }) {
 
 /** Error text shown under one input. */
 export function FieldError({ state, name }: { state: FormState; name: string }) {
+  const t = useT();
   const message = state?.fieldErrors?.[name]?.[0];
   if (!message) return null;
-  return <p className="text-sm text-destructive">{message}</p>;
+  return <p className="text-sm text-destructive">{t(message)}</p>;
 }

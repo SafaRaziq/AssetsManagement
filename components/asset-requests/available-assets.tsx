@@ -7,6 +7,7 @@ import { RequestAssetButton } from "@/components/asset-requests/request-button";
 import { Input } from "@/components/ui/input";
 import { SPEC_KEYS, type RequestableAsset } from "@/lib/asset-requests";
 import { cn } from "@/lib/utils";
+import { useT } from "@/components/i18n/language-provider";
 
 /**
  * The assets that can be requested right now, as picture cards: picture, name
@@ -25,6 +26,7 @@ function cardSpecs(a: RequestableAsset): string[] {
   return out;
 }
 export function AvailableAssets({ assets }: { assets: RequestableAsset[] }) {
+  const t = useT();
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("");
   // A spec chip that was clicked, e.g. "16 GB": only assets with exactly that spec.
@@ -34,9 +36,9 @@ export function AvailableAssets({ assets }: { assets: RequestableAsset[] }) {
   // Every typed word must appear somewhere (tag, name, brand, model, specs...).
   // A size such as "16 GB" or "1TB" is ONE search term, matched as a whole
   // (otherwise "16" would also find the tag AST-00160).
-  const terms = (query.toLowerCase().match(/\d+\s*(?:gb|tb)\b|\S+/g) ?? []).map((t) => {
-    const size = t.match(/^(\d+)\s*(gb|tb)$/);
-    return size ? new RegExp(`(^|[^0-9])${size[1]} ?${size[2]}\\b`) : t;
+  const terms = (query.toLowerCase().match(/\d+\s*(?:gb|tb)\b|\S+/g) ?? []).map((word) => {
+    const size = word.match(/^(\d+)\s*(gb|tb)$/);
+    return size ? new RegExp(`(^|[^0-9])${size[1]} ?${size[2]}\\b`) : word;
   });
   const shown = assets.filter((a) => {
     if (category && a.category !== category) return false;
@@ -45,11 +47,11 @@ export function AvailableAssets({ assets }: { assets: RequestableAsset[] }) {
     const readable = SPEC_KEYS.filter((k) => a.specs?.[k.key] !== undefined).map((k) => k.label(a.specs[k.key]));
     const text = [a.asset_tag, a.name, a.category, a.brand, a.model, a.location, ...readable]
       .join(" ").toLowerCase();
-    return terms.every((t) => (typeof t === "string" ? text.includes(t) : t.test(text)));
+    return terms.every((w) => (typeof w === "string" ? text.includes(w) : w.test(text)));
   });
 
   if (assets.length === 0) {
-    return <p className="py-10 text-center text-sm text-muted-foreground">Nothing to request right now.</p>;
+    return <p className="py-10 text-center text-sm text-muted-foreground">{t("Nothing to request right now.")}</p>;
   }
 
   const pill = (value: string, label: string, count: number) => (
@@ -63,32 +65,32 @@ export function AvailableAssets({ assets }: { assets: RequestableAsset[] }) {
   return (
     <div className="grid gap-5">
       <div className="flex flex-wrap items-center gap-2">
-        {pill("", "All", assets.length)}
+        {pill("", t("All"), assets.length)}
         {categories.map((c) => pill(c, c, assets.filter((a) => a.category === c).length))}
         <div className="relative ml-auto w-full sm:w-64">
           <Search className="absolute top-2.5 left-2.5 size-4 text-muted-foreground" />
-          <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search: model, i7, 16 GB…"
-            className="pl-8" aria-label="Search the assets you can request" />
+          <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("Search: model, i7, 16 GB…")}
+            className="pl-8" aria-label={t("Search the assets you can request")} />
         </div>
         {spec && (
           <button type="button" onClick={() => setSpec("")}
             className="flex w-full items-center justify-end gap-1 text-sm text-primary sm:w-auto"
             aria-label={`Remove the filter ${spec}`}>
-            Only <span className="rounded-md bg-primary/10 px-2 py-0.5 font-medium">{spec}</span> <X className="size-4" />
+            {t("Only")} <span className="rounded-md bg-primary/10 px-2 py-0.5 font-medium">{spec}</span> <X className="size-4" />
           </button>
         )}
       </div>
 
       {shown.length === 0 ? (
-        <p className="py-10 text-center text-sm text-muted-foreground">No match.</p>
+        <p className="py-10 text-center text-sm text-muted-foreground">{t("No match.")}</p>
       ) : (
         <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">
           {shown.map((a) => {
             const title = [a.brand, a.model].filter(Boolean).join(" ") || a.name;
             const blocked = a.requested
               ? a.requested_by_me
-                ? "You have already asked for this asset. Wait for the answer under My requests."
-                : "Someone else has already asked for this asset. It is waiting for approval."
+                ? t("You have already asked for this asset. Wait for the answer under My requests.")
+                : t("Someone else has already asked for this asset. It is waiting for approval.")
               : null;
             return (
               <div key={a.id} className="group flex flex-col gap-3 rounded-xl border bg-card/70 p-3 transition-shadow hover:shadow-md">
@@ -102,7 +104,7 @@ export function AvailableAssets({ assets }: { assets: RequestableAsset[] }) {
                   <div className="flex flex-wrap gap-1 px-1">
                     {cardSpecs(a).map((v) => (
                       <button key={v} type="button" onClick={() => setSpec(spec === v ? "" : v)}
-                        title={spec === v ? "Show all again" : `Show only ${v}`}
+                        title={spec === v ? t("Show all again") : t("Show only {v}", { v })}
                         className={cn("rounded-md px-1.5 py-0.5 text-[11px] transition-colors",
                           spec === v ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:bg-primary/10 hover:text-primary")}>
                         {v}
@@ -111,7 +113,7 @@ export function AvailableAssets({ assets }: { assets: RequestableAsset[] }) {
                   </div>
                 )}
                 <RequestAssetButton asset={a} blockedReason={blocked} className="mt-auto w-full"
-                  blockedLabel={a.requested_by_me ? "Requested" : "Reserved"}
+                  blockedLabel={a.requested_by_me ? t("Requested") : t("Reserved")}
                   details={<AssetDetails asset={a} />} />
               </div>
             );
@@ -124,6 +126,7 @@ export function AvailableAssets({ assets }: { assets: RequestableAsset[] }) {
 
 /** Picture + the few facts worth knowing, shown at the top of the pop-up. */
 function AssetDetails({ asset }: { asset: RequestableAsset }) {
+  const t = useT();
   const specs = SPEC_KEYS.filter((s) => asset.specs?.[s.key] !== undefined && asset.specs[s.key] !== "")
     .map((s) => s.label(asset.specs[s.key]));
   return (
@@ -135,7 +138,7 @@ function AssetDetails({ asset }: { asset: RequestableAsset }) {
             {specs.map((s) => <li key={s} className="rounded-md bg-muted px-2 py-0.5 text-xs">{s}</li>)}
           </ul>
         )}
-        {asset.location && <p className="text-xs text-muted-foreground">In the {asset.location}</p>}
+        {asset.location && <p className="text-xs text-muted-foreground">{t("In the {location}", { location: asset.location })}</p>}
       </div>
     </div>
   );

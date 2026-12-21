@@ -13,6 +13,7 @@ import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
   DropdownMenuSeparator, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useT } from "@/components/i18n/language-provider";
 
 export function initials(name: string, email: string) {
   const source = name.trim() || email;
@@ -29,6 +30,7 @@ export function UserMenu({ name, email, roleLabel, showCompanySettings }: {
 }) {
   // Is the "Log out?" pop-up open?
   const [confirmLogout, setConfirmLogout] = useState(false);
+  const t = useT();
 
   return (
     <>
@@ -49,17 +51,17 @@ export function UserMenu({ name, email, roleLabel, showCompanySettings }: {
           </DropdownMenuLabel>
           <DropdownMenuSeparator />
           <DropdownMenuItem asChild>
-            <Link href="/settings/profile"><UserCog /> My profile</Link>
+            <Link href="/settings/profile"><UserCog /> {t("My profile")}</Link>
           </DropdownMenuItem>
           {showCompanySettings && (
             <DropdownMenuItem asChild>
-              <Link href="/settings/organization"><Settings /> Company settings</Link>
+              <Link href="/settings/organization"><Settings /> {t("Company settings")}</Link>
             </DropdownMenuItem>
           )}
           <DropdownMenuSeparator />
           {/* Opens the pop-up below instead of logging out straight away. */}
           <DropdownMenuItem onSelect={() => setConfirmLogout(true)}>
-            <LogOut /> Log out
+            <LogOut /> {t("Log out")}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -68,15 +70,15 @@ export function UserMenu({ name, email, roleLabel, showCompanySettings }: {
       <Dialog open={confirmLogout} onOpenChange={setConfirmLogout}>
         <DialogContent className="sm:max-w-sm">
           <DialogHeader>
-            <DialogTitle>Log out?</DialogTitle>
-            <DialogDescription>You will need to log in again to use the system.</DialogDescription>
+            <DialogTitle>{t("Log out?")}</DialogTitle>
+            <DialogDescription>{t("You will need to log in again to use the system.")}</DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <DialogClose asChild>
-              <Button variant="outline">Cancel</Button>
+              <Button variant="outline">{t("Cancel")}</Button>
             </DialogClose>
             <form action={logout}>
-              <Button type="submit" variant="destructive" className="w-full"><LogOut /> Log out</Button>
+              <Button type="submit" variant="destructive" className="w-full"><LogOut /> {t("Log out")}</Button>
             </form>
           </DialogFooter>
         </DialogContent>

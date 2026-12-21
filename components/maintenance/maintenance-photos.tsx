@@ -11,6 +11,7 @@ import {
   MAX_PHOTOS_PER_STAGE, PHOTO_MAX_SIDE, PHOTO_STAGE_INFO, PHOTO_STAGES, type PhotoStage,
 } from "@/lib/maintenance";
 import { cn } from "@/lib/utils";
+import { useT } from "@/components/i18n/language-provider";
 
 export type JobPhoto = {
   id: string;
@@ -68,7 +69,9 @@ function StageColumn({ stage, jobId, isNow, photos, canUpload, onOpen }: {
   stage: PhotoStage; jobId: string; isNow: boolean; photos: JobPhoto[]; canUpload: boolean;
   onOpen: (photo: JobPhoto) => void;
 }) {
+  const t = useT();
   const info = PHOTO_STAGE_INFO[stage];
+  const stageLabel = t(info.label);
   const input = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState<Uploading[]>([]);
   const [errors, setErrors] = useState<string[]>([]);
@@ -79,10 +82,10 @@ function StageColumn({ stage, jobId, isNow, photos, canUpload, onOpen }: {
   async function upload(files: File[]) {
     const images = files.filter((f) => f.type.startsWith("image/"));
     const problems: string[] = [];
-    if (images.length < files.length) problems.push("Only pictures can be added.");
-    if (images.length > free) problems.push(`Only ${Math.max(free, 0)} more photo(s) fit in "${info.label}" (max ${MAX_PHOTOS_PER_STAGE}).`);
+    if (images.length < files.length) problems.push(t("Only pictures can be added."));
+    if (images.length > free) problems.push(t("Only {n} more photo(s) fit in \"{stage}\" (max {max}).", { n: Math.max(free, 0), stage: stageLabel, max: MAX_PHOTOS_PER_STAGE }));
     const chosen = images.slice(0, Math.max(free, 0));
-    setErrors(problems);
+    setErrors([...problems]); // a copy: problems keeps growing below
 
     // Show every chosen picture straight away, with a spinner on it.
     const queue = chosen.map((file) => ({ file, key: crypto.randomUUID(), preview: URL.createObjectURL(file) }));
@@ -96,9 +99,9 @@ function StageColumn({ stage, jobId, isNow, photos, canUpload, onOpen }: {
         form.set("stage", stage);
         form.set("photo", photo, "photo.jpg");
         const result = await addMaintenancePhoto(form);
-        if (result.error) problems.push(`${item.file.name}: ${result.error}`);
+        if (result.error) problems.push(`${item.file.name}: ${t(result.error)}`);
       } catch {
-        problems.push(`${item.file.name}: this picture could not be read. Use a JPG or PNG photo.`);
+        problems.push(`${item.file.name}: ${t("this picture could not be read. Use a JPG or PNG photo.")}`);
       }
       // Done (or failed): remove its placeholder. The real photo arrives with the page refresh.
       setUploading((u) => u.filter((x) => x.key !== item.key));
@@ -109,7 +112,7 @@ function StageColumn({ stage, jobId, isNow, photos, canUpload, onOpen }: {
 
   return (
     <section
-      aria-label={`${info.label} photos`}
+      aria-label={t("{stage} photos", { stage: stageLabel })}
       className={cn("grid content-start gap-3 rounded-xl border bg-card p-4 transition-colors",
         isNow && "ring-2 ring-primary/60", dragOver && "border-primary bg-primary/5")}
       // Drag & drop: photos dragged onto the column are added to this stage.
@@ -124,20 +127,20 @@ function StageColumn({ stage, jobId, isNow, photos, canUpload, onOpen }: {
     >
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <Badge variant="outline" className={cn("border-transparent text-sm", info.color)}>{info.label}</Badge>
-          {isNow && <span className="text-xs font-medium text-primary">← now</span>}
+          <Badge variant="outline" className={cn("border-transparent text-sm", info.color)}>{stageLabel}</Badge>
+          {isNow && <span className="text-xs font-medium text-primary">← {t("now")}</span>}
         </div>
         <span className="text-xs text-muted-foreground tabular-nums">{photos.length}/{MAX_PHOTOS_PER_STAGE}</span>
       </div>
-      <p className="text-xs text-muted-foreground">{info.hint}</p>
+      <p className="text-xs text-muted-foreground">{t(info.hint)}</p>
 
       <div className="grid grid-cols-3 gap-2">
         {photos.map((p) => (
           <button key={p.id} type="button" onClick={() => onOpen(p)}
             className="group relative aspect-square overflow-hidden rounded-lg border bg-muted focus-visible:ring-2 focus-visible:ring-ring"
-            title="Open photo">
+            title={t("Open photo")}>
             {/* eslint-disable-next-line @next/next/no-img-element -- signed URL from private storage */}
-            <img src={p.url} alt={`${info.label} photo`} className="size-full object-cover transition-transform duration-300 group-hover:scale-105" />
+            <img src={p.url} alt={t("{stage} photo", { stage: stageLabel })} className="size-full object-cover transition-transform duration-300 group-hover:scale-105" />
           </button>
         ))}
         {uploading.map((u) => (
@@ -152,7 +155,7 @@ function StageColumn({ stage, jobId, isNow, photos, canUpload, onOpen }: {
           <button type="button" onClick={() => input.current?.click()}
             className="flex aspect-square flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed text-xs text-muted-foreground transition-colors hover:border-primary hover:bg-primary/5 hover:text-primary">
             <ImagePlus className="size-6" />
-            Add photos
+            {t("Add photos")}
           </button>
         )}
       </div>
@@ -163,12 +166,12 @@ function StageColumn({ stage, jobId, isNow, photos, canUpload, onOpen }: {
             onChange={(e) => { upload([...(e.target.files ?? [])]); e.target.value = ""; }} />
           {photos.length === 0 && uploading.length === 0 && (
             <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-              <Camera className="size-3.5" /> Tap to take or choose photos, or drag them here.
+              <Camera className="size-3.5" /> {t("Tap to take or choose photos, or drag them here.")}
             </p>
           )}
         </>
       )}
-      {!canUpload && photos.length === 0 && <p className="text-xs text-muted-foreground">No photos yet.</p>}
+      {!canUpload && photos.length === 0 && <p className="text-xs text-muted-foreground">{t("No photos yet.")}</p>}
       {errors.length > 0 && (
         <ul role="alert" className="grid gap-1 text-xs text-destructive">
           {errors.map((e) => <li key={e}>{e}</li>)}
@@ -184,6 +187,7 @@ function StageColumn({ stage, jobId, isNow, photos, canUpload, onOpen }: {
 function PhotoViewer({ photo, onClose, canMove, canDelete }: {
   photo: JobPhoto | null; onClose: () => void; canMove: boolean; canDelete: boolean;
 }) {
+  const t = useT();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState("");
 
@@ -201,37 +205,38 @@ function PhotoViewer({ photo, onClose, canMove, canDelete }: {
       <DialogContent className="sm:max-w-3xl">
         {photo && (
           <>
-            <DialogTitle>{PHOTO_STAGE_INFO[photo.stage].label} photo</DialogTitle>
+            <DialogTitle>{t("{stage} photo", { stage: t(PHOTO_STAGE_INFO[photo.stage].label) })}</DialogTitle>
             <DialogDescription>
-              Added {formatDateTime(photo.createdAt)}{photo.uploadedBy ? ` by ${photo.uploadedBy}` : ""}
+              {t("Added {when}", { when: formatDateTime(photo.createdAt) })}
+              {photo.uploadedBy ? ` · ${t("by {name}", { name: photo.uploadedBy })}` : ""}
             </DialogDescription>
             {/* eslint-disable-next-line @next/next/no-img-element -- signed URL from private storage */}
-            <img src={photo.url} alt={`${PHOTO_STAGE_INFO[photo.stage].label} photo`}
+            <img src={photo.url} alt={t("{stage} photo", { stage: t(PHOTO_STAGE_INFO[photo.stage].label) })}
               className="max-h-[65vh] w-full rounded-lg bg-muted object-contain" />
             <div className="flex flex-wrap items-center gap-2">
               {canMove && (
                 <>
-                  <span className="text-sm text-muted-foreground">Move to:</span>
+                  <span className="text-sm text-muted-foreground">{t("Move to:")}</span>
                   {PHOTO_STAGES.filter((s) => s !== photo.stage).map((s) => (
                     <Button key={s} size="sm" variant="outline" disabled={pending}
                       onClick={() => run(() => moveMaintenancePhoto(photo.id, s))}>
-                      {PHOTO_STAGE_INFO[s].label}
+                      {t(PHOTO_STAGE_INFO[s].label)}
                     </Button>
                   ))}
                 </>
               )}
               {canDelete ? (
                 <Button size="sm" variant="destructive" className="ml-auto" disabled={pending}
-                  onClick={() => { if (confirm("Delete this photo?")) run(() => deleteMaintenancePhoto(photo.id)); }}>
-                  {pending ? <Loader2 className="animate-spin" /> : <Trash2 />} Delete
+                  onClick={() => { if (confirm(t("Delete this photo?"))) run(() => deleteMaintenancePhoto(photo.id)); }}>
+                  {pending ? <Loader2 className="animate-spin" /> : <Trash2 />} {t("Delete")}
                 </Button>
               ) : canMove && (
                 <span className="ml-auto flex items-center gap-1 text-xs text-muted-foreground">
-                  <Lock className="size-3.5" /> Job finished: kept as evidence
+                  <Lock className="size-3.5" /> {t("Job finished: kept as evidence")}
                 </span>
               )}
             </div>
-            {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+            {error && <p role="alert" className="text-sm text-destructive">{t(error)}</p>}
           </>
         )}
       </DialogContent>
