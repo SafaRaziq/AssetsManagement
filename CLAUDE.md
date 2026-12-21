@@ -192,7 +192,7 @@ Any asset type (IT, vehicles, furniture, office equipment, machinery…).
   (write-excel-file/universal) + CSV (BOM, formula-injection guard) via route handler /reports/[slug]/export, print =
   A4 landscape. Book value = straight-line over category useful_life_months (form now min 6). Dashboard expiry card.
   `fetchAll()` pages past the 1,000-row limit. 35 browser checks. **Waiting for "continue".**
-  The cloud "Laptop" category has useful_life_months = 1 (entered by the student, probably meant years): ask before changing.
+  The cloud "Laptop" category had useful_life_months = 1; set to 48 on 2026-12-23 when the student asked to fix unsuitable data.
 - Sidebar + report filter (2026-12-10): sidebar groups start CLOSED (only the group of the current page opens);
   reports register/by-category/by-department/by-location have "New in year (bought)" = filter on purchase_date (`bought`).
 - Clean-up (2026-12-11): sidebar = Dashboard/All assets/Reports + groups Assets, Settings (My profile + Users & members); Master data = drop-down in the top bar (`components/app/master-data-menu.tsx`);
@@ -258,4 +258,8 @@ Any asset type (IT, vehicles, furniture, office equipment, machinery…).
   on purpose). Translated: menu, login/sign-up, dashboard, asset menu, asset requests, maintenance list + job page +
   photos, status/role labels, shared form fields/messages, undertaking form (prints in the chosen language). Other pages
   still English. Malay text is longer: check layouts (the form must stay ONE A4 page). pgTAP 425 total; 15 browser checks.
+- Demo data part 4 (2026-12-23): `scripts/demo-command-center.mjs`: categories Monitor + "TV & video wall", brands
+  Samsung/LG, room "Command Center" (video wall, 75" displays, operator monitors + workstations), TVs in Meeting Room /
+  Reception, 4 requestable spare monitors, a 24" monitor per desktop user (AST-00169…195); `fixDemoDetails()` corrected
+  AST-00016 (Bezza RM 400,000 → 49,980), AST-00019/20 details, motorcycle road fields, Laptop life 48, Motorcycle 60.
 - Next: Phase 9 (bulk import from Excel/CSV), Phase 10 (audit log).

@@ -14,11 +14,14 @@
  * and three disposal requests (one disposed, one waiting, one approved).
  * Part 3 (scripts/demo-request-pool.mjs): 20 spare laptops and desktops in the
  * IT Store, open for asset requests.
+ * Part 4 (scripts/demo-command-center.mjs): better details for some assets (car
+ * prices, plates, road tax), Monitor and TV categories, the Command Center room
+ * with its video wall, TVs and operator screens, and a monitor per desktop user.
  *
  * It uses the server-only secret key (from .env.local), so it bypasses RLS:
  * never run code like this in the browser. Every step skips what is already
  * there (part 1: employee EMP-011; part 2: EMP-040; maintenance and disposals:
- * any row; part 3: old tag MC/FA/CP/2026/501), so running it twice is safe.
+ * any row; part 3: old tag MC/FA/CP/2026/501; part 4: the Command Center room), so running it twice is safe.
  *
  * Demo logins (password Password123!):
  *   ict.officer@example.com  ICT Officer        management@example.com  Management / Viewer
@@ -28,6 +31,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { growCompany, loadDisposals } from "./demo-company.mjs";
 import { loadRequestPool } from "./demo-request-pool.mjs";
+import { fixDemoDetails, loadCommandCenter } from "./demo-command-center.mjs";
 
 const PASSWORD = "Password123!";
 const db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.SUPABASE_SECRET_KEY, {
@@ -273,6 +277,8 @@ async function loadTheRest() {
   await growCompany(db, orgId, must);
   await loadDisposals(db, orgId, must);
   await loadRequestPool(db, orgId, must);
+  await fixDemoDetails(db, orgId, must);
+  await loadCommandCenter(db, orgId, must);
 }
 
 // ---------------------------------------------------------------------------
