@@ -49,6 +49,16 @@ export const STATUS_COLORS: Record<string, { light: string; dark: string }> = {
 };
 
 const VIOLET = { light: "#6a4ce2", dark: "#9887ef" };
+
+/**
+ * How the charts appear: in about 0.9 s, fast at first and slowing down at the end
+ * (the doughnut sweeps round, the columns grow up, the line rises). Nothing moves
+ * for people who ask their computer for less motion.
+ */
+function animation() {
+  const reduce = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  return reduce ? false : ({ duration: 900, easing: "easeOutQuart" } as const);
+}
 const FONT = "system-ui, -apple-system, 'Segoe UI', sans-serif";
 
 function formatMoney(n: number, currency: string, compact = false) {
@@ -136,7 +146,7 @@ export function StatusDoughnut({ slices }: { slices: StatusSlice[] }) {
     },
     options: {
       maintainAspectRatio: false,
-      animation: false,
+      animation: animation(),
       cutout: "68%",
       plugins: {
         tooltip: { callbacks: { label: (item) => ` ${item.parsed} (${pct(Number(item.parsed))})` } },
@@ -203,7 +213,7 @@ export function DepartmentColumns({ labels, values }: { labels: string[]; values
     },
     options: {
       maintainAspectRatio: false,
-      animation: false,
+      animation: animation(),
       layout: { padding: { top: 20 } }, // room for the numbers above the columns
       scales: {
         // Tilt the names (up to 45°) only when there is not enough room for them side by side.
@@ -271,7 +281,7 @@ export function ValueByYearLine({ labels, values, currency }: { labels: string[]
     },
     options: {
       maintainAspectRatio: false,
-      animation: false,
+      animation: animation(),
       interaction: { mode: "index", intersect: false }, // hover anywhere above a year
       layout: { padding: { top: 20 } },
       plugins: { tooltip: { callbacks: { label: (item) => ` ${formatMoney(Number(item.parsed.y), currency)}` } } },

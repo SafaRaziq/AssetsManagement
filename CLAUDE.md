@@ -238,4 +238,9 @@ Any asset type (IT, vehicles, furniture, office equipment, machinery…).
 - Dashboard (2026-12-18): greeting banner, filters in the URL (bought in year, section pills, category), KPI tiles with
   icons, a clickable tile per section, top categories, purchases per month when a year is chosen, recently added
   (with pictures). 15 browser checks.
+- Sidebar + motion (2026-12-21): sidebar = solid panel in a deep shade of the company colour, white text, active page =
+  white pill (`.app-sidebar` in globals.css, `components/app/nav-link.tsx`); groups slide open (grid-rows, `inert` when
+  closed). Dashboard: `animate-fade-up` / `animate-grow-x` utilities (stagger with style `--i`), `CountUp`
+  (`components/dashboard/count-up.tsx`, glides to the new value on filter change), Chart.js animations; all off
+  for prefers-reduced-motion. 15 browser checks.
 - Next: Phase 9 (bulk import from Excel/CSV), Phase 10 (audit log).

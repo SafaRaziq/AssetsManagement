@@ -21,7 +21,12 @@ type Props = {
   badge?: number;
 };
 
-/** Sidebar link that highlights itself when its page is open. */
+/**
+ * Sidebar link that highlights itself when its page is open.
+ * The sidebar is a dark panel in the company colour (.app-sidebar in
+ * app/globals.css): links are white, the open page is a white "pill" with
+ * text in the company colour, and hovering lights the row up a little.
+ */
 export function NavLink({
   href, icon: Icon, label, collapsed = false, exact = false, except = [], indent = false, badge = 0,
 }: Props) {
@@ -34,20 +39,23 @@ export function NavLink({
       title={collapsed ? (badge > 0 ? `${label} (${badge})` : label) : undefined}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground",
-        active && "bg-sidebar-accent text-sidebar-accent-foreground",
+        "group/nav flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-white/80 transition-all duration-200",
+        "hover:bg-white/12 hover:text-white",
+        // The open page: white pill, company-coloured text, a soft shadow.
+        active && "bg-white text-(--brand-on-light) shadow-md shadow-black/20 hover:bg-white hover:text-(--brand-on-light)",
         indent && !collapsed && "ml-5 py-1.5",
         collapsed && "justify-center px-0",
       )}
     >
       <span className="relative">
-        <Icon className={cn("size-4 shrink-0", active && "text-sidebar-primary")} />
+        {/* The icon nudges a little to the right on hover: a small sign that it can be clicked. */}
+        <Icon className="size-4 shrink-0 transition-transform duration-200 group-hover/nav:translate-x-0.5" />
         {/* Minimized sidebar: a dot on the icon instead of the number. */}
-        {badge > 0 && collapsed && <span className="absolute -top-1 -right-1 size-2 rounded-full bg-primary" />}
+        {badge > 0 && collapsed && <span className="absolute -top-1 -right-1 size-2 rounded-full bg-amber-400 ring-2 ring-white/80" />}
       </span>
       <span className={cn(collapsed && "sr-only")}>{label}</span>
       {badge > 0 && (
-        <span className={cn("ml-auto rounded-full bg-primary px-1.5 text-xs text-primary-foreground", collapsed && "sr-only")}>
+        <span className={cn("ml-auto rounded-full bg-amber-400 px-1.5 text-xs font-semibold text-amber-950", collapsed && "sr-only")}>
           {badge}
         </span>
       )}

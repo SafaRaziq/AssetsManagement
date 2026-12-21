@@ -284,3 +284,54 @@
   /* Table wrappers scroll on screen; on paper everything must be visible. */
   [data-slot="table-container"] { overflow: visible; }
 }
+
+/* =============================================================================
+ * Sidebar ("app-sidebar" on the <aside> in components/app/app-shell.tsx).
+ * A solid panel in a DEEP shade of the company colour with white text, so the
+ * menu stands out clearly from the page in light AND dark mode. The colour is
+ * mixed with a very dark blue, so white text stays readable for any company
+ * colour (even a light one like yellow). Two soft glows make it less flat.
+ * ========================================================================== */
+.app-sidebar {
+  --sidebar-top: color-mix(in oklab, var(--brand-on-light) 78%, #0b1020);
+  --sidebar-bottom: color-mix(in oklab, var(--brand-on-light) 38%, #0b1020);
+  color: #fff;
+  background:
+    radial-gradient(120% 40% at 0% 0%, rgb(255 255 255 / 0.16), transparent 60%),
+    radial-gradient(90% 30% at 100% 100%, color-mix(in oklab, var(--brand-on-dark) 45%, transparent), transparent 70%),
+    linear-gradient(170deg, var(--sidebar-top), var(--sidebar-bottom));
+  border-right: 1px solid rgb(255 255 255 / 0.08);
+}
+/* Dark mode: a bit deeper, so the panel does not glow too brightly at night. */
+.dark .app-sidebar {
+  --sidebar-top: color-mix(in oklab, var(--brand-on-light) 55%, #070a14);
+  --sidebar-bottom: color-mix(in oklab, var(--brand-on-light) 22%, #070a14);
+}
+
+/* =============================================================================
+ * Small animations (used on the dashboard). They play once when the page opens
+ * and help the eye: first the numbers, then the tiles, then the charts.
+ *   animate-fade-up  - slides up a little and fades in; style={{"--i": 3}} waits 3 steps
+ *   animate-grow-x   - a bar grows from the left to its real width
+ * People who ask their computer for less motion get no animation at all.
+ * ========================================================================== */
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes grow-x {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+@utility animate-fade-up {
+  animation: fade-up 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--i, 0) * 70ms);
+}
+@utility animate-grow-x {
+  transform-origin: left;
+  animation: grow-x 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--i, 0) * 70ms + 200ms);
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-up, .animate-grow-x { animation: none; }
+}

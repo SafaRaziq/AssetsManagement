@@ -114,8 +114,8 @@ export function AppShell({
 
       <aside
         className={cn(
-          // Frosted glass: see-through background + blur (the drawer on phones is more solid).
-          "flex shrink-0 flex-col gap-4 overflow-y-auto border-r bg-sidebar/95 p-3 backdrop-blur-xl transition-[width,transform] duration-200 md:bg-sidebar/60 print:hidden",
+          // app-sidebar: solid panel in a deep shade of the company colour, white text (app/globals.css).
+          "app-sidebar flex shrink-0 flex-col gap-4 overflow-y-auto p-3 transition-[width,transform] duration-200 print:hidden",
           // Mobile: fixed drawer that slides in from the left.
           "fixed inset-y-0 left-0 z-50 w-64",
           mobileOpen ? "translate-x-0" : "-translate-x-full",
@@ -130,16 +130,16 @@ export function AppShell({
             title={appName}
             className={cn("flex items-center gap-2 px-2 text-lg font-semibold", showCollapsed && "justify-center px-0 md:w-full")}
           >
-            <BrandMark />
+            <BrandMark className="bg-white text-(--brand-on-light) shadow-md shadow-black/20" />
             {/* "Nexus | Asset Management" is shown as two lines: name, then a smaller subtitle. */}
             <span className={cn("leading-tight", showCollapsed && "md:sr-only")}>
               {appName.split(" | ")[0]}
               {appName.includes(" | ") && (
-                <span className="block text-xs font-normal text-muted-foreground">{appName.split(" | ").slice(1).join(" | ")}</span>
+                <span className="block text-xs font-normal text-white/65">{appName.split(" | ").slice(1).join(" | ")}</span>
               )}
             </span>
           </Link>
-          <Button variant="ghost" size="icon" className="md:hidden" aria-label="Close menu" onClick={() => setMobileOpen(false)}>
+          <Button variant="ghost" size="icon" className="text-white hover:bg-white/12 hover:text-white md:hidden" aria-label="Close menu" onClick={() => setMobileOpen(false)}>
             <X />
           </Button>
         </div>
@@ -204,7 +204,7 @@ function NavSection({
   if (sidebarCollapsed) {
     return (
       <>
-        <hr className="my-2" />
+        <hr className="my-2 border-white/15" />
         {children}
       </>
     );
@@ -218,12 +218,17 @@ function NavSection({
         // but opening/closing a group should keep the drawer open.
         onClick={(event) => { event.stopPropagation(); setOpen((value) => !value); }}
         aria-expanded={open}
-        className="mt-4 flex items-center justify-between rounded-md px-3 py-1 text-xs font-semibold text-muted-foreground uppercase hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+        className="mt-4 flex items-center justify-between rounded-md px-3 py-1 text-xs font-semibold tracking-wider text-white/60 uppercase transition-colors hover:bg-white/10 hover:text-white"
       >
         {title}
         <ChevronRight className={cn("size-4 transition-transform duration-200", open && "rotate-90")} />
       </button>
-      {open && children}
+      {/* The links slide open / closed: the row height animates from 0 to its full size.
+          inert = closed links can't be reached with the Tab key. */}
+      <div className={cn("grid transition-[grid-template-rows,opacity] duration-300 ease-out",
+        open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0")} inert={!open}>
+        <div className="grid gap-1 overflow-hidden">{children}</div>
+      </div>
     </>
   );
 }

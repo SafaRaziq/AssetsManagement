@@ -45,6 +45,7 @@ friendly UI. The real rules are the RLS policies in `supabase/migrations/`, test
 | `app/print/labels/` | Print page for QR labels and serial-number stickers (no sidebar) |
 | `components/ui/` | shadcn/ui building blocks (Button, Card, Table ...). Rarely edited |
 | `components/<area>/` | Pieces of one area, e.g. `components/assets/asset-form.tsx` |
+| `components/app/` | App frame: `app-shell.tsx` (sidebar + top bar; sidebar colours = `.app-sidebar` in `app/globals.css`), `nav-link.tsx` |
 | `components/brand/` | Logo (`BrandMark`), fractal glass background, login page frame |
 | `lib/` | Shared code without UI. See the table below |
 | `supabase/migrations/` | Every database change, in date order. Never edit an old one |

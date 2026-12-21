@@ -4,6 +4,7 @@ import {
 } from "lucide-react";
 import { AssetPicture } from "@/components/assets/asset-picture";
 import { DepartmentColumns, StatusDoughnut, ValueByYearLine } from "@/components/dashboard/charts";
+import { CountUp } from "@/components/dashboard/count-up";
 import { DashboardFilters, type DashboardFilterValues } from "@/components/dashboard/dashboard-filters";
 import { StatTile } from "@/components/app/stat-tile";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -171,8 +172,9 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
   return (
     <div className="grid gap-6">
       {/* ---- Welcome banner with the filters ---- */}
-      <div className="relative overflow-hidden rounded-2xl border bg-gradient-to-br from-primary/15 via-primary/5 to-transparent p-6">
-        <Sparkles className="pointer-events-none absolute -right-4 -top-4 size-32 text-primary/10" aria-hidden />
+      <div className="animate-fade-up relative overflow-hidden rounded-2xl border bg-gradient-to-br from-primary/15 via-primary/5 to-transparent p-6">
+        {/* A big sparkle that turns very slowly: a little life in the banner (stops for "reduce motion"). */}
+        <Sparkles className="pointer-events-none absolute -right-4 -top-4 size-32 animate-[spin_40s_linear_infinite] text-primary/10 motion-reduce:animate-none" aria-hidden />
         <div className="relative grid gap-5">
           <div>
             <p className="text-sm text-muted-foreground" title={ROLE_DESCRIPTIONS[role]}>
@@ -189,38 +191,43 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
         <>
           {/* ---- Headline numbers ---- */}
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <KpiTile icon={Package} tone="bg-sky-500/15 text-sky-700 dark:text-sky-300"
-              label="Total assets" value={formatNumber(active.length)} note="Not counting disposed" />
-            <KpiTile icon={Wallet} tone="bg-violet-500/15 text-violet-700 dark:text-violet-300"
-              label="Purchase value" value={money(totalValue)}
+            <KpiTile i={1} icon={Package} tone="bg-sky-500/15 text-sky-700 dark:text-sky-300"
+              label="Total assets" value={<CountUp value={active.length} />} note="Not counting disposed" />
+            <KpiTile i={2} icon={Wallet} tone="bg-violet-500/15 text-violet-700 dark:text-violet-300"
+              label="Purchase value" value={<CountUp value={totalValue} currency={organization.currency} />}
               note={active.length ? `Average ${money(totalValue / active.length)} per asset` : "No assets"} />
-            <KpiTile icon={UserCheck} tone="bg-blue-500/15 text-blue-700 dark:text-blue-300"
-              label="In use" value={formatNumber(inUse)} note={`${percent(inUse)}% of assets are with an employee`}
+            <KpiTile i={3} icon={UserCheck} tone="bg-blue-500/15 text-blue-700 dark:text-blue-300"
+              label="In use" value={<CountUp value={inUse} />} note={`${percent(inUse)}% of assets are with an employee`}
               bar={percent(inUse)} barClass="bg-blue-500" />
-            <KpiTile icon={CircleCheck} tone="bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
-              label="Available" value={formatNumber(available)}
+            <KpiTile i={4} icon={CircleCheck} tone="bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+              label="Available" value={<CountUp value={available} />}
               note={inRepair ? `${inRepair} under maintenance` : "None under maintenance"}
               bar={percent(available)} barClass="bg-emerald-500" />
           </div>
 
           {/* ---- One tile per section (click = filter on it) ---- */}
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-            {sectionStats.map((s) => {
+            {sectionStats.map((s, index) => {
               const activeTile = filters.section === s.value;
               const query = new URLSearchParams({ ...(filters.year && { year: filters.year }), ...(!activeTile && { section: s.value }) });
               return (
                 <Link key={s.value} href={query.size ? `/dashboard?${query}` : "/dashboard"} scroll={false}
-                  className={cn("group rounded-xl border bg-gradient-to-br to-transparent p-4 transition hover:-translate-y-0.5 hover:shadow-md",
+                  style={{ "--i": 5 + index } as React.CSSProperties}
+                  className={cn("animate-fade-up group rounded-xl border bg-gradient-to-br to-transparent p-4 transition hover:-translate-y-1 hover:shadow-lg",
                     s.tint, activeTile && "ring-2 ring-primary")}>
                   <div className="flex items-center justify-between">
-                    <span className={cn("flex size-9 items-center justify-center rounded-lg", s.tile)}><s.icon className="size-4" /></span>
-                    <span className="text-2xl font-semibold tabular-nums">{s.count}</span>
+                    <span className={cn("flex size-9 items-center justify-center rounded-lg transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-6", s.tile)}>
+                      <s.icon className="size-4" />
+                    </span>
+                    <span className="text-2xl font-semibold"><CountUp value={s.count} /></span>
                   </div>
                   <p className="mt-3 text-sm font-medium">{s.label}</p>
                   <p className="text-xs text-muted-foreground">{money(s.worth)}</p>
-                  {/* Share of the biggest section, as a small bar. */}
-                  <div className="mt-2 h-1.5 rounded-full bg-muted">
-                    <div className={cn("h-full rounded-full", s.tile)} style={{ width: `${(s.count / biggestSection) * 100}%` }} />
+                  {/* Share of the biggest section, as a small bar. It grows in when the page opens
+                      and slides to its new length when a filter changes. */}
+                  <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted">
+                    <div className={cn("animate-grow-x h-full rounded-full transition-[width] duration-700", s.tile)}
+                      style={{ width: `${(s.count / biggestSection) * 100}%`, "--i": 5 + index } as React.CSSProperties} />
                   </div>
                 </Link>
               );
@@ -228,14 +235,14 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
           </div>
 
           <div className="grid gap-6 lg:grid-cols-2">
-            <Card>
+            <Card className="animate-fade-up" style={{ "--i": 10 } as React.CSSProperties}>
               <CardHeader>
                 <CardTitle>Assets by status</CardTitle>
                 <CardDescription>Share of the assets shown, including disposed</CardDescription>
               </CardHeader>
               <CardContent><StatusDoughnut slices={statusSlices} /></CardContent>
             </Card>
-            <Card>
+            <Card className="animate-fade-up" style={{ "--i": 11 } as React.CSSProperties}>
               <CardHeader>
                 <CardTitle>Assets by department</CardTitle>
                 <CardDescription>Number of assets, not counting disposed</CardDescription>
@@ -249,7 +256,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
           </div>
 
           <div className="grid gap-6 lg:grid-cols-[2fr_1fr]">
-            <Card>
+            <Card className="animate-fade-up" style={{ "--i": 12 } as React.CSSProperties}>
               <CardHeader>
                 <CardTitle>{filters.year ? `Purchases per month in ${filters.year}` : "Purchase value by year"}</CardTitle>
                 <CardDescription>Total purchase cost of the assets bought, in {organization.currency}</CardDescription>
@@ -260,7 +267,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
                 ) : <p className="text-sm text-muted-foreground">No purchase dates yet.</p>}
               </CardContent>
             </Card>
-            <Card>
+            <Card className="animate-fade-up" style={{ "--i": 13 } as React.CSSProperties}>
               <CardHeader>
                 <CardTitle>Top categories</CardTitle>
                 <CardDescription>Most assets, not counting disposed. Click one to filter.</CardDescription>
@@ -270,7 +277,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
                   <p className="text-sm text-muted-foreground">No assets match these filters.</p>
                 ) : (
                   <ul className="grid gap-3 text-sm">
-                    {topCategories.map((c) => {
+                    {topCategories.map((c, index) => {
                       const query = new URLSearchParams({
                         ...(filters.year && { year: filters.year }),
                         ...(filters.section && { section: filters.section }),
@@ -284,7 +291,8 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
                               <span className="font-medium tabular-nums">{c.count}</span>
                             </span>
                             <span className="h-2 rounded-full bg-muted">
-                              <span className="block h-full rounded-full bg-primary" style={{ width: `${(c.count / topMax) * 100}%` }} />
+                              <span className="animate-grow-x block h-full rounded-full bg-primary transition-[width] duration-700"
+                                style={{ width: `${(c.count / topMax) * 100}%`, "--i": 12 + index } as React.CSSProperties} />
                             </span>
                           </Link>
                         </li>
@@ -298,7 +306,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
 
           <div className="grid gap-6 lg:grid-cols-2">
             {expiry && (
-              <Card>
+              <Card className="animate-fade-up" style={{ "--i": 14 } as React.CSSProperties}>
                 <CardHeader className="flex flex-row items-start justify-between gap-3">
                   <div className="grid gap-1.5">
                     <CardTitle className="flex items-center gap-2">
@@ -333,7 +341,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
               </Card>
             )}
 
-            <Card>
+            <Card className="animate-fade-up" style={{ "--i": 15 } as React.CSSProperties}>
               <CardHeader className="flex flex-row items-start justify-between gap-3">
                 <div className="grid gap-1.5">
                   <CardTitle>Recently added</CardTitle>
@@ -385,11 +393,14 @@ function greeting() {
 }
 
 /** A headline number with a coloured icon, a note and (optionally) a percentage bar. */
-function KpiTile({ icon: Icon, tone, label, value, note, bar, barClass }: {
-  icon: LucideIcon; tone: string; label: string; value: string; note: string; bar?: number; barClass?: string;
+function KpiTile({ i, icon: Icon, tone, label, value, note, bar, barClass }: {
+  /** Position in the row: tile 2 appears a moment after tile 1, and so on. */
+  i: number;
+  icon: LucideIcon; tone: string; label: string; value: React.ReactNode; note: string; bar?: number; barClass?: string;
 }) {
   return (
-    <Card className="gap-3 py-5">
+    <Card className="animate-fade-up gap-3 py-5 transition hover:-translate-y-0.5 hover:shadow-lg"
+      style={{ "--i": i } as React.CSSProperties}>
       <CardContent className="grid gap-3">
         <div className="flex items-center justify-between">
           <span className="text-sm text-muted-foreground">{label}</span>
@@ -398,7 +409,8 @@ function KpiTile({ icon: Icon, tone, label, value, note, bar, barClass }: {
         <span className="text-2xl font-semibold tabular-nums">{value}</span>
         {bar !== undefined && (
           <div className="h-1.5 rounded-full bg-muted" role="img" aria-label={`${bar}%`}>
-            <div className={cn("h-full rounded-full", barClass)} style={{ width: `${bar}%` }} />
+            <div className={cn("animate-grow-x h-full rounded-full transition-[width] duration-700", barClass)}
+              style={{ width: `${bar}%`, "--i": i } as React.CSSProperties} />
           </div>
         )}
         <span className="text-xs text-muted-foreground">{note}</span>
