@@ -1,5 +1,4 @@
 import "server-only";
-import sharp from "sharp";
 
 /**
  * Small preview photos ("thumbnails") for the lists.
@@ -30,9 +29,13 @@ export function thumbPathOf(photoPath: string): string {
 /**
  * Make the preview: turn the photo upright (phone photos store their rotation
  * separately), shrink it to fit THUMB_SIZE x THUMB_SIZE (never enlarge) and
- * save it as WebP, which is small. A 2 MB photo becomes roughly 20-40 KB.
+ * save it as WebP, which is small. A 2 MB photo becomes roughly 10-30 KB.
+ *
+ * sharp (the image library) is loaded only here, when a preview is made: if it
+ * ever cannot load, only the preview fails (saveAsset catches it), not the save.
  */
 export async function makeThumbnail(photo: Blob): Promise<Buffer> {
+  const { default: sharp } = await import("sharp");
   const input = Buffer.from(await photo.arrayBuffer());
   return sharp(input)
     .rotate()
