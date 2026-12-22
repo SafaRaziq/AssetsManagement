@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Loader2, Plus, X } from "lucide-react";
+import { Plus, X } from "lucide-react";
+import { MorphLoader } from "@/components/app/morph-loader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
@@ -62,7 +63,7 @@ export function QuickAdd({ label, placeholder, onAdd }: {
           maxLength={100}
         />
         <Button type="button" size="sm" onClick={add} disabled={pending}>
-          {pending ? <Loader2 className="animate-spin" /> : <Plus />} Add
+          {pending ? <MorphLoader size="sm" tone="current" /> : <Plus />} Add
         </Button>
         <Button type="button" size="sm" variant="ghost" onClick={() => setOpen(false)} aria-label="Cancel">
           <X />

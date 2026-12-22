@@ -9,6 +9,12 @@ import { makeT, type TFunction } from "@/lib/i18n";
  * like 23:30 in Kuala Lumpur would show as the day before.
  */
 
+/** Month names, January first (translated with t(): lib/i18n/ms.ts). */
+export const MONTH_NAMES = [
+  "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December",
+] as const;
+
 /** 1234 -> "1,234" */
 export function formatNumber(n: number): string {
   return n.toLocaleString(LOCALE);

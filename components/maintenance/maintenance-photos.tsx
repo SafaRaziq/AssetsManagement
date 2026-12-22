@@ -1,8 +1,9 @@
 "use client";
 
 import { useRef, useState, useTransition } from "react";
-import { Camera, ImagePlus, Loader2, Lock, Trash2 } from "lucide-react";
+import { Camera, ImagePlus, Lock, Trash2 } from "lucide-react";
 import { addMaintenancePhoto, deleteMaintenancePhoto, moveMaintenancePhoto } from "@/app/(app)/maintenance/actions";
+import { MorphLoader } from "@/components/app/morph-loader";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -147,7 +148,7 @@ function StageColumn({ stage, jobId, isNow, photos, canUpload, onOpen }: {
           <div key={u.key} className="relative aspect-square overflow-hidden rounded-lg border">
             {/* eslint-disable-next-line @next/next/no-img-element -- local preview of the chosen file */}
             <img src={u.preview} alt="Uploading" className="size-full object-cover opacity-50" />
-            <Loader2 className="absolute inset-0 m-auto size-6 animate-spin text-primary" />
+            <MorphLoader className="absolute inset-0 m-auto" />
           </div>
         ))}
         {canUpload && free > 0 && (
@@ -228,7 +229,7 @@ function PhotoViewer({ photo, onClose, canMove, canDelete }: {
               {canDelete ? (
                 <Button size="sm" variant="destructive" className="ml-auto" disabled={pending}
                   onClick={() => { if (confirm(t("Delete this photo?"))) run(() => deleteMaintenancePhoto(photo.id)); }}>
-                  {pending ? <Loader2 className="animate-spin" /> : <Trash2 />} {t("Delete")}
+                  {pending ? <MorphLoader size="sm" tone="current" /> : <Trash2 />} {t("Delete")}
                 </Button>
               ) : canMove && (
                 <span className="ml-auto flex items-center gap-1 text-xs text-muted-foreground">

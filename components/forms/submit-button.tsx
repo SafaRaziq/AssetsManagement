@@ -1,11 +1,11 @@
 "use client";
 
 import { useFormStatus } from "react-dom";
-import { Loader2 } from "lucide-react";
+import { MorphLoader } from "@/components/app/morph-loader";
 import { Button } from "@/components/ui/button";
 import { useT } from "@/components/i18n/language-provider";
 
-/** A submit button that shows a spinner while its form's Server Action runs. */
+/** A submit button that shows the morphing shape while its form's Server Action runs. */
 export function SubmitButton({
   children,
   pendingText,
@@ -15,7 +15,7 @@ export function SubmitButton({
   const t = useT();
   return (
     <Button type="submit" disabled={pending || props.disabled} {...props}>
-      {pending && <Loader2 className="animate-spin" />}
+      {pending && <MorphLoader size="sm" tone="current" />}
       {pending && pendingText ? t(pendingText) : typeof children === "string" ? t(children) : children}
     </Button>
   );

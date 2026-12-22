@@ -39,7 +39,7 @@ friendly UI. The real rules are the RLS policies in `supabase/migrations/`, test
 | `app/setup/` | First-time company setup, and "Join" / suspended / declined screens for non-members |
 | `app/invite/[token]/` | Accept an invitation link |
 | `app/(app)/` | Everything after login. `layout.tsx` = sidebar + top bar for all of them |
-| `app/(app)/dashboard/` | Dashboard: filters in the URL (`?year=&section=&category=`), counted in `page.tsx`; filter bar `components/dashboard/dashboard-filters.tsx`, charts `components/dashboard/charts.tsx` |
+| `app/(app)/dashboard/` | Dashboard: filters in the URL (`?year=&month=&section=&category=`, links built by `dashboardHref()` in `lib/dashboard.ts`), counted in `page.tsx`; filter bar `components/dashboard/dashboard-filters.tsx`, charts `components/dashboard/charts.tsx` (click a year / month on the purchases chart = open it), "Updating…" pill `components/dashboard/dashboard-nav.tsx` |
 | `app/(app)/assets/` | Asset register: list, detail `[id]`, new, edit, sections, Asset menu |
 | `app/(app)/maintenance/` | Repairs and scheduled services; `[id]/` = one job with its Before / During / After photos (`components/maintenance/maintenance-photos.tsx`) |
 | `app/(app)/master-data/` | Departments, locations, categories, brands & models, employees |
@@ -47,7 +47,7 @@ friendly UI. The real rules are the RLS policies in `supabase/migrations/`, test
 | `app/print/labels/` | Print page for QR labels and serial-number stickers (no sidebar) |
 | `components/ui/` | shadcn/ui building blocks (Button, Card, Table ...). Rarely edited |
 | `components/<area>/` | Pieces of one area, e.g. `components/assets/asset-form.tsx` |
-| `components/app/` | App frame: `app-shell.tsx` (sidebar + top bar; sidebar colours = `.app-sidebar` in `app/globals.css`), `nav-link.tsx` |
+| `components/app/` | App frame: `app-shell.tsx` (sidebar + top bar; sidebar colours = `.app-sidebar` in `app/globals.css`), `nav-link.tsx`; loading animation `morph-loader.tsx` (shape morph, also in buttons) and `page-loading.tsx` (what the `loading.tsx` files show) |
 | `components/brand/` | Logo (`BrandMark`), fractal glass background, login page frame |
 | `lib/` | Shared code without UI. See the table below |
 | `supabase/migrations/` | Every database change, in date order. Never edit an old one |
@@ -185,6 +185,11 @@ Only needed for ONE category (e.g. engine size for vehicles)? Don't change the d
 2. First line of the component: `const { organization, role } = await requireOrg();` and, if only
    some roles may open it, `if (!can(role, "...")) notFound();`.
 3. Add a link in `components/app/app-shell.tsx`.
+4. Loading animation: Next.js shows the nearest `loading.tsx` ABOVE the part of the address that
+   changes. A new folder with more than one page inside (e.g. a list + `[id]`) gets a
+   `loading.tsx` with one line: `export { PageLoading as default } from "@/components/app/page-loading";`
+   Do NOT put one next to a page whose filters change only `?...` with `router.push` and should stay
+   on screen while counting (the dashboard): use `useTransition` there instead (`dashboard-nav.tsx`).
 
 ### 5.3 Add an asset section (e.g. "Medical equipment")
 

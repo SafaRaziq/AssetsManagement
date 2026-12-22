@@ -58,7 +58,7 @@ export function TiltCard({ href, className, children, label }: {
 
   return (
     // The outer div gives the 3D "camera" (perspective); the link is the card that turns.
-    <div className="[perspective:1000px]">
+    <div className="h-full [perspective:1000px]">
       <Link
         ref={ref}
         href={href}

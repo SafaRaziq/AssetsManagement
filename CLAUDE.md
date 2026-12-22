@@ -300,4 +300,14 @@ Any asset type (IT, vehicles, furniture, office equipment, machinery…).
   preview of a borrowed same-model photo. `npm run photos:previews` made the 81 existing ones (12.7 MB -> 0.86 MB).
   Images on /assets 458 -> 67 KB, /asset-requests 1,256 -> 108 KB. pgTAP 19_photo_previews (8): 460 total. 16 browser checks.
   Brand logos (~430 KB on /master-data/brands) still full size: possible later improvement.
+- Loading + month filter + Asset menu (2026-12-22): shape-morph loading animation `components/app/morph-loader.tsx`
+  (one clip-path polygon with 48 corners morphs circle -> cookie -> pentagon -> clover -> burst -> pill and turns; CSS built
+  in TS, one <style> via React 19 hoisting; company colour; pulse only for reduced motion). `loading.tsx` in (app) and in
+  the 13 folders with several pages (all re-export `components/app/page-loading.tsx`); fades in after 0.15 s. Prefetches
+  of the loading state are cheap (~13 ms, the app layout is NOT re-run). Buttons (SubmitButton, quick add, photo
+  delete/upload) show the small shape. Dashboard: `?month=` (only with a year; month list shows counts per month),
+  "This month" button, chart click (year -> months -> days; days = columns), "Updating…" pill while counting
+  (`DashboardNav` with useTransition; no loading.tsx next to the dashboard page on purpose). Asset menu redesigned:
+  overview card (total, value, status bar with clickable legend, search box) + section tilt cards (small pictures,
+  available / in use / other bar, top categories, value; 3 + 2 layout). 19 + 8 browser checks; 24 pages smoke-tested.
 - Next: Phase 9 (bulk import from Excel/CSV), Phase 10 (audit log).

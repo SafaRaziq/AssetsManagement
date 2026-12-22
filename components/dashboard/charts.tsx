@@ -6,13 +6,16 @@ import {
   ArcElement, BarController, BarElement, CategoryScale, Chart, DoughnutController, Filler, LinearScale,
   LineController, LineElement, PointElement, Tooltip, type ChartConfiguration, type Plugin,
 } from "chart.js";
+import { useDashboardGo } from "@/components/dashboard/dashboard-nav";
 import { useT } from "@/components/i18n/language-provider";
 
 /*
  * The three dashboard charts, drawn with Chart.js on a <canvas>:
  *   StatusDoughnut     - doughnut: share of assets per status
  *   DepartmentColumns  - column chart: number of assets per department
- *   ValueByYearLine    - line + shaded area: purchase value per year (or per month)
+ *   ValueByYearLine    - line + shaded area: purchase value per year or month
+ *                        (columns per day: single purchases read better as columns);
+ *                        a click on a point opens that year / month (links)
  * The dashboard page (server) counts the assets and passes the totals in; these
  * components only draw them, and redraw when the user switches light/dark mode.
  */
@@ -249,7 +252,14 @@ export function DepartmentColumns({ labels, values }: { labels: string[]; values
 // 3. Line with shaded area: purchase value per year, or per month when the
 //    dashboard is filtered on one year (labels = "2024"… or "Jan"…)
 // ---------------------------------------------------------------------------
-export function ValueByYearLine({ labels, values, currency }: { labels: string[]; values: number[]; currency: string }) {
+export function ValueByYearLine({ labels, values, currency, links, columns = false }: {
+  labels: string[]; values: number[]; currency: string;
+  /** Optional: the dashboard address to open for each point (click a year -> its months). */
+  links?: string[];
+  /** Draw columns instead of a line (the days of one month). */
+  columns?: boolean;
+}) {
+  const go = useDashboardGo();
   // Only the last point gets a label; the tooltip and the table show the rest.
   const lastLabel = (m: Mode): Plugin<"line"> => ({
     id: "lastLabel",
@@ -268,10 +278,17 @@ export function ValueByYearLine({ labels, values, currency }: { labels: string[]
   });
 
   const canvasRef = useChart((m) => ({
-    type: "line",
+    type: columns ? "bar" : "line",
     data: {
       labels,
-      datasets: [{
+      datasets: [columns ? {
+        // Days: one column per day, rounded at the top, square at the baseline.
+        data: values,
+        backgroundColor: VIOLET[m],
+        borderRadius: { topLeft: 4, topRight: 4 },
+        borderSkipped: "bottom",
+        maxBarThickness: 18,
+      } : {
         data: values,
         borderColor: VIOLET[m],
         borderWidth: 2,
@@ -291,6 +308,15 @@ export function ValueByYearLine({ labels, values, currency }: { labels: string[]
       interaction: { mode: "index", intersect: false }, // hover anywhere above a year
       layout: { padding: { top: 20 } },
       plugins: { tooltip: { callbacks: { label: (item) => ` ${formatMoney(Number(item.parsed.y), currency)}` } } },
+      // With links: the pointer becomes a hand above a point, and a click opens it.
+      onHover: (event, elements) => {
+        const canvas = event.native?.target as HTMLCanvasElement | undefined;
+        if (canvas) canvas.style.cursor = links && elements.length ? "pointer" : "default";
+      },
+      onClick: (_event, elements) => {
+        const index = elements[0]?.index;
+        if (links && index !== undefined && links[index]) go(links[index]);
+      },
       scales: {
         x: { grid: { display: false }, ticks: { color: INK[m].text } },
         y: {
@@ -301,13 +327,13 @@ export function ValueByYearLine({ labels, values, currency }: { labels: string[]
         },
       },
     },
-    plugins: [lastLabel(m) as Plugin],
-  }), [labels, values, currency]);
+    plugins: columns ? [] : [lastLabel(m) as Plugin],
+  }) as ChartConfiguration, [labels, values, currency, links, columns]);
 
   return (
     <div>
       <div className="h-[260px]">
-        <canvas ref={canvasRef} role="img" aria-label="Line chart: purchase value over time" />
+        <canvas ref={canvasRef} role="img" aria-label={columns ? "Column chart: purchase value per day" : "Line chart: purchase value over time"} />
       </div>
       <TableView rows={labels.map((l, i) => [l, formatMoney(values[i], currency)])} />
     </div>

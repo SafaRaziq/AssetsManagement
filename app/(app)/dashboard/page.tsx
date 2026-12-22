@@ -5,12 +5,14 @@ import {
 import { AssetPicture } from "@/components/assets/asset-picture";
 import { DepartmentColumns, StatusDoughnut, ValueByYearLine } from "@/components/dashboard/charts";
 import { CountUp } from "@/components/dashboard/count-up";
-import { DashboardFilters, type DashboardFilterValues } from "@/components/dashboard/dashboard-filters";
+import { DashboardFilters } from "@/components/dashboard/dashboard-filters";
+import { DashboardLink, DashboardNav } from "@/components/dashboard/dashboard-nav";
 import { StatTile } from "@/components/app/stat-tile";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { displayPhotoUrls } from "@/lib/asset-pages";
 import { ASSET_STATUSES, SECTIONS, STATUS_LABELS, type AssetSection } from "@/lib/assets";
-import { formatDate, formatMoney, formatNumber, formatTimeAgo } from "@/lib/format";
+import { dashboardHref, type DashboardFilterValues } from "@/lib/dashboard";
+import { formatDate, formatMoney, formatNumber, formatTimeAgo, MONTH_NAMES } from "@/lib/format";
 import { requireUser } from "@/lib/auth";
 import { TIME_ZONE } from "@/lib/config";
 import { requireOrg } from "@/lib/org";
@@ -28,8 +30,9 @@ const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "
 /**
  * Dashboard: headline numbers, a tile per section and charts about the asset register.
  *
- * Filters (in the URL, set by components/dashboard/dashboard-filters.tsx):
+ * Filters (in the URL, set by components/dashboard/dashboard-filters.tsx, see lib/dashboard.ts):
  *   ?year=2025       only assets BOUGHT in that year (purchase_date)
+ *   &month=3         ... and in that month of the year (only together with a year)
  *   ?section=it      only one section of the Asset menu (IT, vehicles…)
  *   ?category=<id>   only one category
  * The page (a Server Component) loads the assets once, keeps the ones that match
@@ -48,8 +51,10 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
 
   // ---- 1. Read the filters from the URL (anything strange counts as "all").
   const one = (name: string) => (typeof params[name] === "string" ? (params[name] as string) : "");
+  const year = /^\d{4}$/.test(one("year")) ? one("year") : "";
   const filters: DashboardFilterValues = {
-    year: /^\d{4}$/.test(one("year")) ? one("year") : "",
+    year,
+    month: year && /^([1-9]|1[0-2])$/.test(one("month")) ? one("month") : "",
     section: SECTIONS.some((s) => s.value === one("section")) ? one("section") : "",
     category: isUuid(one("category")) ? one("category") : "",
   };
@@ -72,11 +77,22 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
     .sort().reverse();
 
   // ---- 3. Keep only the assets that match the filters.
-  //   inYear: filtered on year only (used for the section tiles, so all 5 stay visible).
-  const inYear = assets.filter((a) => !filters.year || a.purchase_date?.startsWith(filters.year));
-  const shown = inYear.filter((a) =>
+  // The purchase period: "2025" (a year) or "2025-03" (a month); purchase_date looks like "2025-03-14".
+  const yearMonth = (y: string, m: number | string) => `${y}-${String(m).padStart(2, "0")}`;
+  const period = filters.month ? yearMonth(filters.year, filters.month) : filters.year;
+  const inSectionAndCategory = (a: (typeof assets)[number]) =>
     (!filters.section || a.category?.section === filters.section) &&
-    (!filters.category || a.category_id === filters.category));
+    (!filters.category || a.category_id === filters.category);
+  //   inPeriod: filtered on year / month only (used for the section tiles, so all 5 stay visible).
+  const inPeriod = assets.filter((a) => !period || a.purchase_date?.startsWith(period));
+  const shown = inPeriod.filter(inSectionAndCategory);
+  // For the month list: how many assets (of this section / category) were bought in each month of the year.
+  const monthCounts = MONTH_NAMES.map((_, i) => filters.year
+    ? assets.filter((a) => inSectionAndCategory(a) && a.purchase_date?.startsWith(yearMonth(filters.year, i + 1))).length
+    : 0);
+  // Today in the company time zone (for the "This month" button), e.g. ["2026", "12"].
+  const [thisYear, thisMonth] = new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", timeZone: TIME_ZONE })
+    .format(new Date()).split("-");
   // Disposed assets are history: they don't count towards what the company owns now.
   const active = shown.filter((a) => a.status !== "disposed");
 
@@ -89,9 +105,9 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
   const percent = (n: number) => (active.length ? Math.round((n / active.length) * 100) : 0);
   const money = (n: number) => formatMoney(n, organization.currency);
 
-  // ---- 5. Section tiles: count and value per section (year filter applied).
+  // ---- 5. Section tiles: count and value per section (year / month filter applied).
   const sectionStats = SECTIONS.map((s) => {
-    const list = inYear.filter((a) => a.status !== "disposed" && a.category?.section === s.value);
+    const list = inPeriod.filter((a) => a.status !== "disposed" && a.category?.section === s.value);
     return { ...s, count: list.length, worth: list.reduce((sum, a) => sum + Number(a.purchase_cost ?? 0), 0) };
   });
   const biggestSection = Math.max(1, ...sectionStats.map((s) => s.count));
@@ -115,15 +131,22 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
     byDepartment = [...byDepartment.slice(0, 7), [t("Other"), other]];
   }
 
-  // Line: purchase value per YEAR (every year from first to last), or per MONTH
-  // when one year is chosen. Disposed assets count here: they were bought.
+  // Line: purchase value per YEAR (every year from first to last), per MONTH when
+  // a year is chosen, per DAY when a month is chosen. Disposed assets count here:
+  // they were bought. timeLinks: clicking a year opens its months, a month its days.
   let timeLabels: string[] = [];
   let timeValues: number[] = [];
-  if (filters.year) {
+  let timeLinks: string[] | undefined;
+  const costOf = (list: typeof shown) => list.reduce((sum, a) => sum + Number(a.purchase_cost ?? 0), 0);
+  if (filters.month) {
+    // Day 0 of the NEXT month = the last day of this month (28, 29, 30 or 31).
+    const days = new Date(Number(filters.year), Number(filters.month), 0).getDate();
+    timeLabels = Array.from({ length: days }, (_, i) => String(i + 1));
+    timeValues = timeLabels.map((_, i) => costOf(shown.filter((a) => Number(a.purchase_date?.slice(8, 10)) === i + 1)));
+  } else if (filters.year) {
     timeLabels = MONTHS.map((m) => t(m));
-    timeValues = MONTHS.map((_, i) => shown
-      .filter((a) => Number(a.purchase_date?.slice(5, 7)) === i + 1)
-      .reduce((sum, a) => sum + Number(a.purchase_cost ?? 0), 0));
+    timeValues = MONTHS.map((_, i) => costOf(shown.filter((a) => Number(a.purchase_date?.slice(5, 7)) === i + 1)));
+    timeLinks = MONTHS.map((_, i) => dashboardHref({ ...filters, month: String(i + 1) }));
   } else {
     const valueByYear = new Map<number, number>();
     for (const a of shown) {
@@ -136,6 +159,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
       timeLabels.push(String(y));
       timeValues.push(valueByYear.get(y) ?? 0);
     }
+    timeLinks = timeLabels.map((y) => dashboardHref({ ...filters, year: y }));
   }
 
   // Top categories: the 6 categories with the most current assets (a simple bar list).
@@ -165,15 +189,18 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
   const expiryList = [...expiryRows.filter((r) => (r[2] as number) >= 0), ...expiryRows.filter((r) => (r[2] as number) < 0).reverse()];
   const expiredCount = expiryList.filter((r) => (r[2] as number) < 0).length;
 
-  // A sentence that says what is being shown, e.g. "IT assets · Laptop · bought in 2025".
+  // A sentence that says what is being shown, e.g. "IT assets · Laptop · bought in March 2025".
+  const monthName = filters.month ? t(MONTH_NAMES[Number(filters.month) - 1]) : "";
   const filterText = [
     filters.section && t(SECTIONS.find((s) => s.value === filters.section)?.label ?? ""),
     filters.category && categories.find((c) => c.id === filters.category)?.name,
-    filters.year && t("bought in {year}", { year: filters.year }),
+    filters.month ? t("bought in {month} {year}", { month: monthName, year: filters.year })
+      : filters.year && t("bought in {year}", { year: filters.year }),
   ].filter(Boolean).join(" · ") || t("All assets, all years");
 
   return (
-    <div className="grid gap-6">
+    // DashboardNav: while a new filter is counted, the page fades a little and shows "Updating…".
+    <DashboardNav>
       {/* ---- Welcome banner with the filters ---- */}
       <div className="animate-fade-up relative overflow-hidden rounded-2xl border bg-gradient-to-br from-primary/15 via-primary/5 to-transparent p-6">
         {/* A big sparkle that turns very slowly: a little life in the banner (stops for "reduce motion"). */}
@@ -186,7 +213,10 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
             <h1 className="text-2xl font-semibold sm:text-3xl">{t(greeting())}, {firstName}</h1>
             {seesAll && <p className="mt-1 text-sm text-muted-foreground">{t("Showing:")} <b className="text-foreground">{filterText}</b></p>}
           </div>
-          {seesAll && <DashboardFilters values={filters} years={purchaseYears} categories={categories} />}
+          {seesAll && (
+            <DashboardFilters values={filters} years={purchaseYears} monthCounts={monthCounts}
+              today={{ year: thisYear, month: String(Number(thisMonth)) }} categories={categories} />
+          )}
         </div>
       </div>
 
@@ -212,9 +242,10 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
             {sectionStats.map((s, index) => {
               const activeTile = filters.section === s.value;
-              const query = new URLSearchParams({ ...(filters.year && { year: filters.year }), ...(!activeTile && { section: s.value }) });
+              // Click = only this section (the period stays); click again = all sections.
+              const href = dashboardHref({ year: filters.year, month: filters.month, section: activeTile ? "" : s.value });
               return (
-                <Link key={s.value} href={query.size ? `/dashboard?${query}` : "/dashboard"} scroll={false}
+                <DashboardLink key={s.value} href={href}
                   style={{ "--i": 5 + index } as React.CSSProperties}
                   className={cn("animate-fade-up group rounded-xl border bg-gradient-to-br to-transparent p-4 transition hover:-translate-y-1 hover:shadow-lg",
                     s.tint, activeTile && "ring-2 ring-primary")}>
@@ -232,7 +263,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
                     <div className={cn("animate-grow-x h-full rounded-full transition-[width] duration-700", s.tile)}
                       style={{ width: `${(s.count / biggestSection) * 100}%`, "--i": 5 + index } as React.CSSProperties} />
                   </div>
-                </Link>
+                </DashboardLink>
               );
             })}
           </div>
@@ -261,12 +292,21 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
           <div className="grid gap-6 lg:grid-cols-[2fr_1fr]">
             <Card className="animate-fade-up" style={{ "--i": 12 } as React.CSSProperties}>
               <CardHeader>
-                <CardTitle>{filters.year ? t("Purchases per month in {year}", { year: filters.year }) : t("Purchase value by year")}</CardTitle>
-                <CardDescription>{t("Total purchase cost of the assets bought, in {currency}", { currency: organization.currency })}</CardDescription>
+                <CardTitle>
+                  {filters.month ? t("Purchases per day in {month} {year}", { month: monthName, year: filters.year })
+                    : filters.year ? t("Purchases per month in {year}", { year: filters.year })
+                    : t("Purchase value by year")}
+                </CardTitle>
+                <CardDescription>
+                  {t("Total purchase cost of the assets bought, in {currency}", { currency: organization.currency })}
+                  {/* Say what a click on the chart does. */}
+                  {!filters.month && <> · {filters.year ? t("Click a month to see its days.") : t("Click a year to see its months.")}</>}
+                </CardDescription>
               </CardHeader>
               <CardContent>
                 {timeLabels.length ? (
-                  <ValueByYearLine labels={timeLabels} values={timeValues} currency={organization.currency} />
+                  <ValueByYearLine labels={timeLabels} values={timeValues} currency={organization.currency} links={timeLinks}
+                    columns={Boolean(filters.month)} />
                 ) : <p className="text-sm text-muted-foreground">{t("No purchase dates yet.")}</p>}
               </CardContent>
             </Card>
@@ -281,14 +321,10 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
                 ) : (
                   <ul className="grid gap-3 text-sm">
                     {topCategories.map((c, index) => {
-                      const query = new URLSearchParams({
-                        ...(filters.year && { year: filters.year }),
-                        ...(filters.section && { section: filters.section }),
-                        category: c.id,
-                      });
+                      const href = dashboardHref({ ...filters, category: c.id });
                       return (
                         <li key={c.id}>
-                          <Link href={`/dashboard?${query}`} scroll={false} className="group grid gap-1" title={t("{name}: {n} assets", { name: c.name, n: c.count })}>
+                          <DashboardLink href={href} className="group grid gap-1" title={t("{name}: {n} assets", { name: c.name, n: c.count })}>
                             <span className="flex justify-between gap-2">
                               <span className="truncate group-hover:underline">{c.name}</span>
                               <span className="font-medium tabular-nums">{c.count}</span>
@@ -297,7 +333,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
                               <span className="animate-grow-x block h-full rounded-full bg-primary transition-[width] duration-700"
                                 style={{ width: `${(c.count / topMax) * 100}%`, "--i": 12 + index } as React.CSSProperties} />
                             </span>
-                          </Link>
+                          </DashboardLink>
                         </li>
                       );
                     })}
@@ -385,7 +421,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
             note={<Link href="/assets" className="underline">{t("See my assets")}</Link>} />
         </div>
       )}
-    </div>
+    </DashboardNav>
   );
 }
 
