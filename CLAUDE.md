@@ -275,8 +275,13 @@ Any asset type (IT, vehicles, furniture, office equipment, machinery…).
   show a red star (fields.tsx `FieldLabel`); AssetPicker `required`. 23 browser checks.
 - Landing + About + logo (2026-12-22): BM / EN button on the public pages (landing, About, footer all via t()); scroll
   animations `SplitReveal` / `Reveal` (`components/landing/reveal.tsx`, CSS in globals.css, IntersectionObserver, off for
-  reduced motion). Redesigned the same day at the student's request ("too much colour"): calm corporate look, black/grey
-  text, company colour ONLY on buttons + small icon squares, quiet glass, no gradients, no photo. Keep it that way.
-  Public `/about` (in PUBLIC_PATHS): what Nexus is, 4 life steps, 5 roles.
-  Language button: Malaysian flag + BM / US flag + EN. New logo "connected N" (`NexusGlyph` in brand-mark.tsx, `app/icon.svg`; favicon.ico removed); `APP_SHORT_NAME` in config. 12 browser checks.
+  reduced motion). Public `/about` (in PUBLIC_PATHS): what Nexus is, 4 life steps, 5 roles. No photo.
+  Final design (student's choice, after rejecting a colourful version and a plain one): bold editorial style on
+  NAVY + CREAM with the company colour as the only accent, ON the fractal glass like the login page. One fixed
+  `FractalGlass navy` behind the page (`PublicShell`), navy sections see-through, light sections = `CreamSheet`
+  (frosted cream). Anton (huge capitals), Space Mono (labels/buttons), Space Grotesk (text) only on public pages
+  (`components/landing/fonts.ts`). Hero: giant name with an arch (`hero-word.tsx`, two copies of the word),
+  tilted scrolling ribbons, numbered 01-04 lists, roles as "access pass" cards, giant faint wordmark in the footer.
+  No place names / "EST." on the page (student's request). 18 browser checks.
+  Language button: Malaysian flag + BM / US flag + EN. New logo "connected N" (`NexusGlyph` in brand-mark.tsx, `app/icon.svg`; favicon.ico removed); `APP_SHORT_NAME` in config.
 - Next: Phase 9 (bulk import from Excel/CSV), Phase 10 (audit log).

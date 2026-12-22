@@ -33,6 +33,7 @@ friendly UI. The real rules are the RLS policies in `supabase/migrations/`, test
 | Folder / file | What is in it |
 |---|---|
 | `app/page.tsx` | Public landing page |
+| `components/landing/` | Public pages' design: `public-shell.tsx` (frame: fonts, navy fractal glass, header, footer), `parts.tsx` (Eyebrow, PillLink, Ribbon, NumberedList, CreamSheet), `hero-word.tsx` (giant name + arch), `fonts.ts` (Anton, Space Grotesk, Space Mono) |
 | `app/about/page.tsx` | Public About page (listed in `PUBLIC_PATHS`, `lib/supabase/proxy.ts`) |
 | `app/(auth)/` | Login and sign-up pages + their Server Actions (`actions.ts`) |
 | `app/setup/` | First-time company setup, and "Join" / suspended / declined screens for non-members |
@@ -115,6 +116,7 @@ friendly UI. The real rules are the RLS policies in `supabase/migrations/`, test
 | Demo data (30 employees, about 185 assets) | `scripts/load-demo-data.mjs` (part 1), `scripts/demo-company.mjs` (part 2), `scripts/demo-request-pool.mjs` (part 3: 20 spare computers open for requests), `scripts/demo-command-center.mjs` (part 4: monitors, TVs, Command Center, corrected details) |
 | The logo | `components/brand/brand-mark.tsx` (`NexusGlyph`, the "connected N") + `app/icon.svg` (browser tab icon) |
 | Scroll animations (split reveal, fade-up) | `components/landing/reveal.tsx` + CSS block "Landing + About page animations" in `app/globals.css` |
+| Public pages' colours, glass, ribbons | CSS block "Public pages: navy + cream design on fractal glass" in `app/globals.css` (`navy` / `cream` colours, `glass-navy`, `glass-cream`) |
 | Label sizes, QR contents | `LABEL_SIZES`, `QR_CONTENTS`, `qrText()` in `lib/labels.ts` |
 | The look of a printed label | `components/labels/asset-label.tsx` |
 | The glass design | "Fractal glass" block at the end of `app/globals.css` |
@@ -240,6 +242,9 @@ Required fields get a red star automatically (`TextField`, `SelectField`, `TextA
 ---
 
 ### 5.9 Add an animated section to the landing / About page
+0. A dark section is a plain `<section>` (the navy fractal glass shows through, cream text); a light
+   one is `<CreamSheet>` (frosted cream sheet, navy text). Label: `<Eyebrow>`; button: `<PillLink>`
+   (tone `brand` / `navy` / `ghost`). Big headings use `font-display uppercase`.
 1. Headline: `<SplitReveal as="h2" text={t("My headline")} />`: the words slide up one by one
    when it scrolls into view.
 2. Any block: wrap it in `<Reveal delay={150}>…</Reveal>` (fades in and rises; `delay` in ms

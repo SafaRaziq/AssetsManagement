@@ -1,60 +1,47 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowRight, ChartColumn, ClipboardList, MapPinned, Wrench } from "lucide-react";
-import { FractalGlass } from "@/components/brand/fractal-glass";
-import { Button } from "@/components/ui/button";
-import { LandingFooter } from "@/components/landing/landing-footer";
-import { LandingHeader } from "@/components/landing/landing-header";
+import Link from "next/link";
+import { HeroWord } from "@/components/landing/hero-word";
+import { CreamSheet, Eyebrow, NumberedList, PillLink, Ribbon } from "@/components/landing/parts";
+import { PublicShell } from "@/components/landing/public-shell";
 import { Reveal, SplitReveal } from "@/components/landing/reveal";
 import { SECTIONS } from "@/lib/assets";
 import { getCurrentUser } from "@/lib/auth";
-import { brandStyle } from "@/lib/brand-color";
 import { APP_NAME, APP_SHORT_NAME } from "@/lib/config";
 import { getT } from "@/lib/i18n/server";
 import { getCompanyInfo } from "@/lib/org";
+import { ROLES, ROLE_LABELS } from "@/lib/permissions";
 
 /*
  * Public landing page ("/"): the company's asset portal.
  * - Logged-in users are sent straight to their dashboard.
- * - Everyone else sees the company name, what the system is for, "Log in" and "Sign up".
+ * - Everyone else sees what the system is for, "Log in" and "Sign up".
  * - Before the company is set up (brand-new installation) it shows "Set up".
- * Design: calm and corporate. Text is black / grey; the company colour (primary)
- * is used only for buttons and small icon squares. The background glass is "quiet".
+ * Design: navy fractal glass behind the whole page (PublicShell) with cream glass
+ * sheets on top, the company colour as the only accent (components/landing/):
+ *   1. Hero (navy): the giant product name with an arch, a glass strip with numbers + buttons
+ *   2. Two tilted ribbons with the asset groups and what the system does
+ *   3. Features (cream sheet): numbered list 01-04
+ *   4. The team (navy): the 5 roles
+ *   5. Call to action (cream sheet)
  * All texts go through t() (Malay in lib/i18n/ms.ts): the BM / EN button switches.
- * Animations (components/landing/reveal.tsx):
- *   <SplitReveal> = headline whose words slide up one by one when scrolled into view
- *   <Reveal>      = block that fades in and rises when scrolled into view
  */
 
 const features = [
-  {
-    icon: ClipboardList,
-    title: "Asset register",
-    text: "Every company asset with its tag, photo, serial number, purchase details and warranty.",
-  },
-  {
-    icon: MapPinned,
-    title: "Assign & relocate",
-    text: "See who holds each asset and where it is, with a full history of every move.",
-  },
-  {
-    icon: Wrench,
-    title: "Maintenance & disposal",
-    text: "Record repairs and services, and retire assets through an approval step.",
-  },
-  {
-    icon: ChartColumn,
-    title: "Dashboard & reports",
-    text: "Assets by status, department and category, total value and warranty alerts.",
-  },
+  { title: "Asset register", tag: "QR labels", text: "Every company asset with its tag, photo, serial number, purchase details and warranty." },
+  { title: "Assign & relocate", tag: "Full history", text: "See who holds each asset and where it is, with a full history of every move." },
+  { title: "Maintenance & disposal", tag: "With approval", text: "Record repairs and services, and retire assets through an approval step." },
+  { title: "Dashboard & reports", tag: "Excel · CSV", text: "Assets by status, department and category, total value and warranty alerts." },
 ];
 
-// Simple facts about the system itself, shown in one row.
+// The numbers next to the buttons in the hero. They describe the system itself.
 const facts = [
   { value: String(SECTIONS.length), label: "asset groups" },
   { value: "5", label: "user roles" },
   { value: "2", label: "languages" },
 ];
+
+// The words on the second ribbon.
+const ribbonWords = ["QR labels", "Full history", "Maintenance", "Asset requests", "Returns", "Reports"];
 
 export default async function Home() {
   if (await getCurrentUser()) redirect("/dashboard");
@@ -63,127 +50,120 @@ export default async function Home() {
   const t = await getT();
 
   return (
-    // brandStyle sets the colour CSS variables; "isolate" keeps the glass layer behind the content.
-    <div style={brandStyle(company.brandColor)} className="brand-scope relative isolate flex flex-1 flex-col">
-      <FractalGlass fixed quiet />
-      <LandingHeader companyName={companyName} isSetUp={company.isSetUp} />
+    <PublicShell companyName={companyName} isSetUp={company.isSetUp} brandColor={company.brandColor}>
+      {/* ---------- 1. Hero ---------- */}
+      <section className="overflow-hidden">
+        <div className="mx-auto max-w-7xl px-5 pt-8 sm:px-8">
+          <div className="flex justify-between gap-4 font-label text-[11px] font-bold tracking-[0.2em] text-cream/60 uppercase">
+            <span>{companyName} · {t("Asset portal")}</span>
+            <span className="hidden md:inline">{t("Register · Assign · Maintain · Return")}</span>
+          </div>
 
-      <main className="flex-1">
-        {/* ---------- Hero: text only ----------
-            The two headline lines slide up word by word; the second line is grey. */}
-        <section className="mx-auto flex max-w-4xl flex-col items-center px-6 pt-24 pb-20 text-center sm:pt-32">
-          <Reveal>
-            <p className="text-xs font-semibold tracking-[0.25em] text-muted-foreground uppercase">
-              {companyName} · {t("Asset portal")}
-            </p>
-          </Reveal>
-          <h1 className="mt-8 text-5xl leading-[1] font-bold tracking-tight text-balance sm:text-7xl">
-            <SplitReveal text={t("Every asset.")} className="block" />
-            <SplitReveal text={t("One place.")} className="block text-muted-foreground" delay={250} />
-          </h1>
-          <Reveal delay={500}>
-            <p className="mx-auto mt-8 max-w-xl text-lg text-pretty text-muted-foreground">
-              {t("Know where every company asset is, who has it, and what condition it is in.")}
-            </p>
-          </Reveal>
-          <Reveal delay={650} className="mt-10 flex flex-col items-center gap-3 sm:flex-row">
-            {company.isSetUp ? (
-              <>
-                <Button size="lg" asChild className="h-11 rounded-full px-7">
-                  <Link href="/login">{t("Log in")} <ArrowRight /></Link>
-                </Button>
-                <Button size="lg" variant="outline" asChild className="h-11 rounded-full px-7">
-                  <Link href="/about">{t("What is {app}?", { app: APP_SHORT_NAME })}</Link>
-                </Button>
-              </>
-            ) : (
-              <Button size="lg" asChild className="h-11 rounded-full px-7">
-                <Link href="/signup">{t("Set up your company")} <ArrowRight /></Link>
-              </Button>
-            )}
-          </Reveal>
-        </section>
+          <div className="mt-32 text-center sm:mt-40">
+            <HeroWord word={APP_SHORT_NAME} />
+          </div>
+          <p className="mt-6 text-center font-label text-xs tracking-wide text-cream/70 sm:text-right">
+            {t("Know where every company asset is, who has it, and what condition it is in.")}
+          </p>
 
-        {/* ---------- Asset groups (SECTIONS in lib/assets.ts) ---------- */}
-        <section id="asset-groups" className="scroll-mt-24 px-6">
-          <Reveal>
-            <ul className="glass-panel mx-auto flex max-w-4xl flex-wrap justify-center gap-x-8 gap-y-3 rounded-2xl px-6 py-5 text-sm font-medium text-muted-foreground">
-              {SECTIONS.map((s) => (
-                <li key={s.value} className="flex items-center gap-2">
-                  <s.icon className="size-4" /> {t(s.label)}
+          {/* frosted glass strip: slogan, numbers, buttons */}
+          <div className="glass-navy mt-10 grid gap-8 rounded-3xl p-6 sm:p-8 lg:grid-cols-[1fr_auto_auto] lg:items-center lg:gap-12">
+            <p className="font-display text-4xl leading-none uppercase sm:text-5xl">
+              <span className="block">{t("Every asset.")}</span>
+              <span className="block">{t("One place.")}</span>
+            </p>
+            {/* a few big numbers, separated by thin lines */}
+            <dl className="flex divide-x divide-cream/15">
+              {facts.map((f) => (
+                <div key={f.label} className="flex flex-col-reverse px-5 first:pl-0">
+                  <dt className="mt-1 font-label text-[10px] font-bold tracking-[0.2em] text-cream/60 uppercase">{t(f.label)}</dt>
+                  <dd className="font-display text-5xl leading-none">{f.value}</dd>
+                </div>
+              ))}
+            </dl>
+            <div className="flex flex-wrap items-center gap-3">
+              {company.isSetUp ? (
+                <>
+                  <PillLink href="/about" tone="ghost">{t("What is {app}?", { app: APP_SHORT_NAME })}</PillLink>
+                  <PillLink href="/login">{t("Log in")}</PillLink>
+                </>
+              ) : (
+                <PillLink href="/signup">{t("Set up your company")}</PillLink>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* ---------- 2. Tilted ribbons ---------- */}
+        <div id="asset-groups" className="scroll-mt-16 py-20 sm:py-28">
+          <h2 className="sr-only">{t("Asset groups")}</h2>
+          <Ribbon words={SECTIONS.map((s) => t(s.label))} tone="brand" tilt={-3} />
+          <div className="mt-4">
+            <Ribbon words={ribbonWords.map((w) => t(w))} tone="cream" tilt={1.5} reverse />
+          </div>
+        </div>
+      </section>
+
+      {/* ---------- 3. Features ---------- */}
+      <CreamSheet id="features">
+        <div className="mx-auto max-w-7xl px-5 py-24 sm:px-8 sm:py-32">
+          <Eyebrow>{t("Features")}</Eyebrow>
+          <div className="mt-6 grid gap-8 lg:grid-cols-[1.4fr_1fr] lg:items-end">
+            <SplitReveal as="h2" text={t("From purchase to disposal")}
+              className="block font-display text-6xl leading-[0.95] uppercase sm:text-8xl" />
+            <Reveal delay={200}>
+              <p className="text-lg text-navy/70">
+                {t("One register for laptops, vehicles, machinery, furniture and office equipment, with the full story of every asset.")}
+              </p>
+            </Reveal>
+          </div>
+          <div className="mt-16">
+            <NumberedList items={features.map((f) => ({ title: t(f.title), text: t(f.text), tag: t(f.tag) }))} />
+          </div>
+        </div>
+      </CreamSheet>
+
+      {/* ---------- 4. The team ---------- */}
+      <section>
+        <div className="mx-auto grid max-w-7xl gap-10 px-5 py-24 sm:px-8 sm:py-32 lg:grid-cols-2 lg:items-end">
+          <div>
+            <Eyebrow>{t("The team")}</Eyebrow>
+            <SplitReveal as="h2" text={t("Built for the whole team")}
+              className="mt-6 block font-display text-6xl leading-[0.95] uppercase sm:text-8xl" />
+          </div>
+          <Reveal delay={200}>
+            <p className="text-lg text-cream/70">
+              {t("Administrators, ICT Officers, staff, management and auditors each see exactly what they need, in English or Bahasa Melayu.")}
+            </p>
+            <ul className="mt-6 flex flex-wrap gap-2">
+              {ROLES.map((role) => (
+                <li key={role} className="glass-navy rounded-full px-4 py-1.5 font-label text-[11px] font-bold tracking-[0.12em] uppercase">
+                  {t(ROLE_LABELS[role])}
                 </li>
               ))}
             </ul>
+            <PillLink href="/about" tone="ghost" className="mt-8">{t("Learn more about {app}", { app: APP_SHORT_NAME })}</PillLink>
           </Reveal>
-        </section>
+        </div>
+      </section>
 
-        {/* ---------- Features ---------- */}
-        <section id="features" className="mx-auto max-w-6xl scroll-mt-24 px-6 py-24">
-          <div className="mx-auto max-w-2xl text-center">
-            <p className="text-xs font-semibold tracking-[0.25em] text-muted-foreground uppercase">{t("Features")}</p>
-            <SplitReveal as="h2" text={t("Everything about your assets, from purchase to disposal")}
-              className="mt-4 text-3xl font-bold tracking-tight text-balance sm:text-4xl" />
-          </div>
-          <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {features.map((f, i) => (
-              <Reveal key={f.title} delay={i * 100}>
-                <div className="glass-panel h-full rounded-2xl p-6">
-                  <span className="mb-4 flex size-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                    <f.icon className="size-5" />
-                  </span>
-                  <h3 className="font-semibold">{t(f.title)}</h3>
-                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{t(f.text)}</p>
-                </div>
-              </Reveal>
-            ))}
-          </div>
-        </section>
-
-        {/* ---------- Built for the whole team + facts ---------- */}
-        <section className="mx-auto max-w-6xl px-6 pb-24">
-          <Reveal>
-            <div className="glass-panel grid items-center gap-10 rounded-3xl p-8 sm:p-12 lg:grid-cols-2">
-              <div>
-                <SplitReveal as="h2" text={t("Built for the whole team")} className="text-3xl font-bold tracking-tight" />
-                <p className="mt-4 text-muted-foreground">
-                  {t("Administrators, ICT Officers, staff, management and auditors each see exactly what they need, in English or Bahasa Melayu.")}
-                </p>
-                <Link href="/about" className="mt-6 inline-flex items-center gap-1.5 text-sm font-semibold underline-offset-4 hover:underline">
-                  {t("Learn more about {app}", { app: APP_SHORT_NAME })} <ArrowRight className="size-4" />
-                </Link>
-              </div>
-              {/* three numbers side by side, separated by thin lines */}
-              <dl className="grid grid-cols-3 divide-x divide-foreground/10 text-center">
-                {facts.map((f) => (
-                  <div key={f.label} className="px-2">
-                    <dt className="sr-only">{t(f.label)}</dt>
-                    <dd className="text-4xl font-bold tracking-tight">{f.value}</dd>
-                    <dd className="mt-1 text-sm text-muted-foreground">{t(f.label)}</dd>
-                  </div>
-                ))}
-              </dl>
-            </div>
-          </Reveal>
-        </section>
-
-        {/* ---------- Call to action ---------- */}
-        <section className="px-6 pb-28 text-center">
+      {/* ---------- 5. Call to action ---------- */}
+      <CreamSheet>
+        <div className="mx-auto flex max-w-5xl flex-col items-center px-5 py-24 text-center sm:py-32">
+          <Eyebrow>{APP_NAME}</Eyebrow>
           <SplitReveal as="h2" text={t("Ready to find any asset in seconds?")}
-            className="text-3xl font-bold tracking-tight text-balance sm:text-4xl" />
-          <Reveal delay={300} className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
-            <Button size="lg" asChild className="h-11 rounded-full px-7">
-              <Link href="/login">{t("Log in")} <ArrowRight /></Link>
-            </Button>
+            className="mt-6 block font-display text-5xl leading-[0.95] text-balance uppercase sm:text-7xl" />
+          <Reveal delay={300} className="mt-10 flex flex-col items-center gap-4 sm:flex-row">
+            <PillLink href="/login" tone="navy">{t("Log in")}</PillLink>
             {company.isSetUp && (
-              <Link href="/signup" className="text-sm font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
+              <Link href="/signup" className="font-label text-xs font-bold tracking-[0.15em] uppercase underline-offset-4 hover:underline">
                 {t("New here? Create an account")}
               </Link>
             )}
           </Reveal>
-        </section>
-      </main>
-
-      <LandingFooter companyName={companyName} isSetUp={company.isSetUp} />
-    </div>
+        </div>
+      </CreamSheet>
+      <div className="h-20" />
+    </PublicShell>
   );
 }
