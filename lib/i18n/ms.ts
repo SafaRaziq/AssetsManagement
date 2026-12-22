@@ -457,7 +457,6 @@ export const MS: Record<string, string> = {
   "Go to dashboard": "Pergi ke papan pemuka",
   // Landing + About, navy + cream design
   "Access pass": "Pas akses",
-  "Back to top": "Kembali ke atas",
   "From purchase to disposal": "Dari pembelian hingga pelupusan",
   "How it works": "Cara ia berfungsi",
   "One register for laptops, vehicles, machinery, furniture and office equipment, with the full story of every asset.": "Satu daftar untuk komputer riba, kenderaan, jentera, perabot dan peralatan pejabat, dengan kisah penuh setiap aset.",
@@ -469,6 +468,4 @@ export const MS: Record<string, string> = {
   "Excel · CSV": "Excel · CSV",
   "Photos & costs": "Foto & kos",
   "Returns": "Pemulangan",
-  "Explore": "Teroka",
-  "Account": "Akaun",
 };

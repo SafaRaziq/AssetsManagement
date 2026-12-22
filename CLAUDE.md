@@ -277,11 +277,13 @@ Any asset type (IT, vehicles, furniture, office equipment, machinery…).
   animations `SplitReveal` / `Reveal` (`components/landing/reveal.tsx`, CSS in globals.css, IntersectionObserver, off for
   reduced motion). Public `/about` (in PUBLIC_PATHS): what Nexus is, 4 life steps, 5 roles. No photo.
   Final design (student's choice, after rejecting a colourful version and a plain one): bold editorial style on
-  NAVY + CREAM with the company colour as the only accent, ON the fractal glass like the login page. One fixed
-  `FractalGlass navy` behind the page (`PublicShell`), navy sections see-through, light sections = `CreamSheet`
-  (frosted cream). Anton (huge capitals), Space Mono (labels/buttons), Space Grotesk (text) only on public pages
+  NAVY + CREAM with the company colour as the only accent, ON the fractal glass like the login page (one fixed
+  `FractalGlass` in `PublicShell`; normal sections see-through, light sections = `CreamSheet`, frosted `glass-sheet`).
+  Light + dark mode (2026-12-22): sun/moon button on the public header too; light = pale glass + navy text, dark = navy
+  glass + cream text (`text-ink`). Dark mode is NAVY everywhere: landing, login/sign-up and inside the app (`.dark` tokens,
+  dark glass base #0b1533, `DARK_PAGE` in lib/brand-color.ts). Footer = one simple row (no giant wordmark). Anton (huge capitals), Space Mono (labels/buttons), Space Grotesk (text) only on public pages
   (`components/landing/fonts.ts`). Hero: giant name with an arch (`hero-word.tsx`, two copies of the word),
-  tilted scrolling ribbons, numbered 01-04 lists, roles as "access pass" cards, giant faint wordmark in the footer.
-  No place names / "EST." on the page (student's request). 18 browser checks.
+  tilted scrolling ribbons, numbered 01-04 lists, roles as "access pass" cards.
+  No place names / "EST." on the page (student's request). 17 + 7 browser checks.
   Language button: Malaysian flag + BM / US flag + EN. New logo "connected N" (`NexusGlyph` in brand-mark.tsx, `app/icon.svg`; favicon.ico removed); `APP_SHORT_NAME` in config.
 - Next: Phase 9 (bulk import from Excel/CSV), Phase 10 (audit log).

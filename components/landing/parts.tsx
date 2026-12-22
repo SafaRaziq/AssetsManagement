@@ -4,9 +4,9 @@ import { Reveal } from "@/components/landing/reveal";
 import { cn } from "@/lib/utils";
 
 /*
- * Small building blocks of the public pages (landing + About), navy + cream design.
- * Colours: navy / cream (app/globals.css) and the company colour
- * (text-brand-dark on navy, text-brand-light on cream).
+ * Small building blocks of the public pages (landing + About).
+ * Colours (app/globals.css): ink = navy in light mode / cream in dark mode,
+ * navy / cream = fixed, primary = the company colour (made readable for the mode).
  * Fonts: font-display (huge headlines), font-label (small typewriter labels).
  */
 
@@ -29,7 +29,7 @@ export function Burst({ className }: { className?: string }) {
 export function Eyebrow({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
     <p className={cn("flex items-center gap-2 font-label text-xs font-bold tracking-[0.2em] uppercase", className)}>
-      <Burst className="text-brand-dark" />
+      <Burst className="text-primary" />
       {children}
     </p>
   );
@@ -37,8 +37,8 @@ export function Eyebrow({ children, className }: { children: React.ReactNode; cl
 
 /**
  * Rounded button-link with typewriter capitals and an arrow.
- *   tone "brand" = company colour (for navy sections), "navy" = for cream sections,
- *   "ghost" = outline only, on navy.
+ *   tone "brand" = company colour, "navy" = navy (for the light sheets),
+ *   "ghost" = outline only.
  */
 export function PillLink({ href, children, tone = "brand", className }: {
   href: string;
@@ -49,9 +49,9 @@ export function PillLink({ href, children, tone = "brand", className }: {
   return (
     <Link href={href} className={cn(
       "inline-flex h-12 items-center gap-2 rounded-full px-7 font-label text-xs font-bold tracking-[0.15em] uppercase transition-transform hover:-translate-y-0.5",
-      tone === "brand" && "bg-brand-dark text-navy",
+      tone === "brand" && "bg-primary text-primary-foreground",
       tone === "navy" && "bg-navy text-cream",
-      tone === "ghost" && "border border-cream/30 text-cream hover:bg-cream/10",
+      tone === "ghost" && "border border-ink/30 text-ink hover:bg-ink/10",
       className,
     )}>
       {children}
@@ -63,11 +63,11 @@ export function PillLink({ href, children, tone = "brand", className }: {
 /**
  * A tilted ribbon whose words scroll sideways forever (CSS .ribbon-track).
  * The words are there twice, so the loop has no gap. Every second word is an outline.
- * tone "brand" = company colour band, "cream" = cream band. Both have navy letters.
+ * tone "brand" = company colour band; "ink" = navy band in light mode, cream band in dark mode.
  */
 export function Ribbon({ words, tone, tilt, reverse = false }: {
   words: string[];
-  tone: "brand" | "cream";
+  tone: "brand" | "ink";
   tilt: number;
   reverse?: boolean;
 }) {
@@ -79,7 +79,7 @@ export function Ribbon({ words, tone, tilt, reverse = false }: {
   ));
   return (
     <div style={{ rotate: `${tilt}deg` }}
-      className={cn("relative -left-[10%] w-[120%] py-3 text-navy shadow-2xl sm:py-4", tone === "brand" ? "bg-brand-dark" : "bg-cream")}>
+      className={cn("relative -left-[10%] w-[120%] py-3 shadow-2xl sm:py-4", tone === "brand" ? "bg-primary text-primary-foreground" : "bg-ink text-background")}>
       <div className="ribbon-track font-display text-5xl uppercase sm:text-7xl" data-reverse={reverse || undefined}>
         {row(0)}
         {row(1)}
@@ -114,13 +114,14 @@ export function NumberedList({ items }: { items: { title: string; text: string; 
 }
 
 /**
- * A light section: a big frosted cream glass sheet (glass-cream) that floats on
- * the navy fractal glass, with a little navy glass visible around its edges.
+ * A light section: a big frosted glass sheet (glass-sheet: white in light mode,
+ * cream in dark mode) that floats on the fractal glass; text is always navy and
+ * the company colour inside is the light-mode one (sheet-light).
  */
 export function CreamSheet({ id, children }: { id?: string; children: React.ReactNode }) {
   return (
     <section id={id} className="scroll-mt-20 px-3 sm:px-5">
-      <div className="glass-cream mx-auto max-w-[90rem] rounded-[2rem] text-navy sm:rounded-[3rem]">{children}</div>
+      <div className="glass-sheet sheet-light mx-auto max-w-[90rem] rounded-[2rem] text-navy sm:rounded-[3rem]">{children}</div>
     </section>
   );
 }

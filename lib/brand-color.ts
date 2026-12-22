@@ -38,7 +38,7 @@ const WHITE: Rgb = [255, 255, 255];
 const BLACK: Rgb = [0, 0, 0];
 /** The page backgrounds from app/globals.css, as plain colours. */
 const LIGHT_PAGE: Rgb = [253, 253, 254];
-const DARK_PAGE: Rgb = [17, 21, 29];
+const DARK_PAGE: Rgb = [8, 18, 44]; // navy (dark mode)
 
 function toRgb(hex: string): Rgb {
   return [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) as Rgb;
@@ -82,7 +82,7 @@ function readableOn(hex: string, background: Rgb): string {
 /** Text colour ON the colour (button labels): white or near-black, whichever reads better. */
 export function textOnColor(hex: string): string {
   const rgb = toRgb(hex);
-  return contrast(rgb, WHITE) >= contrast(rgb, BLACK) ? "#ffffff" : "#0b1120";
+  return contrast(rgb, WHITE) >= contrast(rgb, BLACK) ? "#ffffff" : "#0b1533"; // white or navy
 }
 
 /**

@@ -16,13 +16,14 @@ import { ROLES, ROLE_LABELS } from "@/lib/permissions";
  * - Logged-in users are sent straight to their dashboard.
  * - Everyone else sees what the system is for, "Log in" and "Sign up".
  * - Before the company is set up (brand-new installation) it shows "Set up".
- * Design: navy fractal glass behind the whole page (PublicShell) with cream glass
- * sheets on top, the company colour as the only accent (components/landing/):
- *   1. Hero (navy): the giant product name with an arch, a glass strip with numbers + buttons
+ * Design: the fractal glass of the login page behind the whole page (PublicShell;
+ * pale in light mode, navy in dark mode) with frosted sheets on top, the company
+ * colour as the only accent (components/landing/):
+ *   1. Hero: the giant product name with an arch, a glass strip with numbers + buttons
  *   2. Two tilted ribbons with the asset groups and what the system does
- *   3. Features (cream sheet): numbered list 01-04
- *   4. The team (navy): the 5 roles
- *   5. Call to action (cream sheet)
+ *   3. Features (sheet): numbered list 01-04
+ *   4. The team: the 5 roles
+ *   5. Call to action (sheet)
  * All texts go through t() (Malay in lib/i18n/ms.ts): the BM / EN button switches.
  */
 
@@ -54,7 +55,7 @@ export default async function Home() {
       {/* ---------- 1. Hero ---------- */}
       <section className="overflow-hidden">
         <div className="mx-auto max-w-7xl px-5 pt-8 sm:px-8">
-          <div className="flex justify-between gap-4 font-label text-[11px] font-bold tracking-[0.2em] text-cream/60 uppercase">
+          <div className="flex justify-between gap-4 font-label text-[11px] font-bold tracking-[0.2em] text-ink/60 uppercase">
             <span>{companyName} · {t("Asset portal")}</span>
             <span className="hidden md:inline">{t("Register · Assign · Maintain · Return")}</span>
           </div>
@@ -62,21 +63,21 @@ export default async function Home() {
           <div className="mt-32 text-center sm:mt-40">
             <HeroWord word={APP_SHORT_NAME} />
           </div>
-          <p className="mt-6 text-center font-label text-xs tracking-wide text-cream/70 sm:text-right">
+          <p className="mt-6 text-center font-label text-xs tracking-wide text-ink/70 sm:text-right">
             {t("Know where every company asset is, who has it, and what condition it is in.")}
           </p>
 
           {/* frosted glass strip: slogan, numbers, buttons */}
-          <div className="glass-navy mt-10 grid gap-8 rounded-3xl p-6 sm:p-8 lg:grid-cols-[1fr_auto_auto] lg:items-center lg:gap-12">
+          <div className="glass-panel mt-10 grid gap-8 rounded-3xl p-6 sm:p-8 lg:grid-cols-[1fr_auto_auto] lg:items-center lg:gap-12">
             <p className="font-display text-4xl leading-none uppercase sm:text-5xl">
               <span className="block">{t("Every asset.")}</span>
               <span className="block">{t("One place.")}</span>
             </p>
             {/* a few big numbers, separated by thin lines */}
-            <dl className="flex divide-x divide-cream/15">
+            <dl className="flex divide-x divide-ink/15">
               {facts.map((f) => (
                 <div key={f.label} className="flex flex-col-reverse px-5 first:pl-0">
-                  <dt className="mt-1 font-label text-[10px] font-bold tracking-[0.2em] text-cream/60 uppercase">{t(f.label)}</dt>
+                  <dt className="mt-1 font-label text-[10px] font-bold tracking-[0.2em] text-ink/60 uppercase">{t(f.label)}</dt>
                   <dd className="font-display text-5xl leading-none">{f.value}</dd>
                 </div>
               ))}
@@ -99,7 +100,7 @@ export default async function Home() {
           <h2 className="sr-only">{t("Asset groups")}</h2>
           <Ribbon words={SECTIONS.map((s) => t(s.label))} tone="brand" tilt={-3} />
           <div className="mt-4">
-            <Ribbon words={ribbonWords.map((w) => t(w))} tone="cream" tilt={1.5} reverse />
+            <Ribbon words={ribbonWords.map((w) => t(w))} tone="ink" tilt={1.5} reverse />
           </div>
         </div>
       </section>
@@ -132,12 +133,12 @@ export default async function Home() {
               className="mt-6 block font-display text-6xl leading-[0.95] uppercase sm:text-8xl" />
           </div>
           <Reveal delay={200}>
-            <p className="text-lg text-cream/70">
+            <p className="text-lg text-ink/70">
               {t("Administrators, ICT Officers, staff, management and auditors each see exactly what they need, in English or Bahasa Melayu.")}
             </p>
             <ul className="mt-6 flex flex-wrap gap-2">
               {ROLES.map((role) => (
-                <li key={role} className="glass-navy rounded-full px-4 py-1.5 font-label text-[11px] font-bold tracking-[0.12em] uppercase">
+                <li key={role} className="glass-panel rounded-full px-4 py-1.5 font-label text-[11px] font-bold tracking-[0.12em] uppercase">
                   {t(ROLE_LABELS[role])}
                 </li>
               ))}

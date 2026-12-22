@@ -8,16 +8,11 @@
  *
  * fixed: stay in place while the page scrolls instead of covering only the parent box.
  * quiet: faint and still, for behind the pages INSIDE the app.
- * navy:  always on a deep navy base, in light AND dark mode (public landing + About pages).
  */
-export function FractalGlass({ fixed = false, quiet = false, navy = false }: {
-  fixed?: boolean;
-  quiet?: boolean;
-  navy?: boolean;
-}) {
-  const className = ["fractal-glass", quiet && "fractal-glass--quiet", navy && "fractal-glass--navy"].filter(Boolean).join(" ");
+export function FractalGlass({ fixed = false, quiet = false }: { fixed?: boolean; quiet?: boolean }) {
   return (
-    <div aria-hidden className={className} style={fixed ? { position: "fixed" } : undefined}>
+    <div aria-hidden className={quiet ? "fractal-glass fractal-glass--quiet" : "fractal-glass"}
+      style={fixed ? { position: "fixed" } : undefined}>
       <div className="fractal-glass__light" />
       <div className="fractal-glass__refract" />
       <div className="fractal-glass__flutes" />

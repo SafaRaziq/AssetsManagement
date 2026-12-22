@@ -10,12 +10,12 @@ import { getCompanyInfo } from "@/lib/org";
 import { ROLE_LABELS } from "@/lib/permissions";
 
 /*
- * Public About page ("/about"), same design as the landing page (navy fractal
- * glass + cream glass sheets, frame in components/landing/public-shell.tsx):
- *   1. What is Nexus? (navy) with an arch holding the logo and a turning text badge
- *   2. The life of an asset (cream sheet): numbered list 01-04
- *   3. One system, five roles (navy): one frosted "access pass" card per role
- *   4. Call to action (cream sheet)
+ * Public About page ("/about"), same design as the landing page (fractal glass +
+ * frosted sheets, light and dark mode; frame in components/landing/public-shell.tsx):
+ *   1. What is Nexus? with an arch holding the logo and a turning text badge
+ *   2. The life of an asset (sheet): numbered list 01-04
+ *   3. One system, five roles: one frosted "access pass" card per role
+ *   4. Call to action (sheet)
  * Logged-in users may open it too (then the button goes to the dashboard).
  * It is listed in PUBLIC_PATHS in lib/supabase/proxy.ts, so no login is needed.
  */
@@ -60,7 +60,7 @@ function TextBadge({ text }: { text: string }) {
           <textPath href="#badge-circle">{text}</textPath>
         </text>
       </svg>
-      <span className="absolute inset-0 m-auto size-9 rounded-full bg-brand-dark" />
+      <span className="absolute inset-0 m-auto size-9 rounded-full bg-primary" />
     </div>
   );
 }
@@ -79,10 +79,10 @@ export default async function AboutPage() {
             <SplitReveal as="h1" text={t("What is {app}?", { app: APP_SHORT_NAME })}
               className="mt-6 block font-display text-7xl leading-[0.9] uppercase sm:text-9xl" />
             <Reveal delay={300}>
-              <p className="mt-8 max-w-xl text-lg text-cream/75">
+              <p className="mt-8 max-w-xl text-lg text-ink/75">
                 {t("{app} keeps every asset of {company} in one place: laptops, vehicles, machinery, furniture and office equipment.", { app: APP_NAME, company: companyName })}
               </p>
-              <p className="mt-4 max-w-xl text-lg text-cream/75">
+              <p className="mt-4 max-w-xl text-lg text-ink/75">
                 {t("Everyone can see what the company owns, who is using it, where it is and when it needs a service, instead of searching through spreadsheets.")}
               </p>
             </Reveal>
@@ -90,7 +90,7 @@ export default async function AboutPage() {
 
           {/* an arch in the company colour with the logo, and the turning badge on its edge */}
           <Reveal delay={200} className="relative mx-auto w-full max-w-sm">
-            <div className="flex aspect-[3/4] flex-col items-center justify-center rounded-t-full bg-brand-dark text-navy">
+            <div className="flex aspect-[3/4] flex-col items-center justify-center rounded-t-full bg-primary text-primary-foreground">
               <NexusGlyph className="size-1/2" />
               <p className="mt-6 font-label text-[11px] font-bold tracking-[0.25em] uppercase">
                 {t("Register · Assign · Maintain · Return")}
@@ -124,8 +124,8 @@ export default async function AboutPage() {
           <div className="mt-16 grid gap-5 sm:grid-cols-2 lg:grid-cols-5">
             {roles.map((r, i) => (
               <Reveal key={r.role} delay={i * 100}>
-                <div className="glass-cream flex h-full flex-col overflow-hidden rounded-2xl text-navy">
-                  <div className="flex items-center justify-between bg-brand-dark px-4 py-2 font-label text-[10px] font-bold tracking-[0.2em] uppercase">
+                <div className="glass-sheet sheet-light flex h-full flex-col overflow-hidden rounded-2xl text-navy">
+                  <div className="flex items-center justify-between bg-primary px-4 py-2 text-primary-foreground font-label text-[10px] font-bold tracking-[0.2em] uppercase">
                     <span>{APP_SHORT_NAME} · {t("Access pass")}</span>
                     <span>{String(i + 1).padStart(2, "0")}</span>
                   </div>

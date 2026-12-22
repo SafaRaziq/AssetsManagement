@@ -1,9 +1,9 @@
 /**
  * The huge word at the top of the landing page (the product name) with an arch
  * in the company colour behind its first letters.
- * Outside the arch the letters are cream; inside it they are navy. How: the word
- * is drawn TWICE in the same place. The arch (overflow hidden) holds the navy
- * copy, moved back by exactly the arch's own offset, so both copies line up.
+ * Outside the arch the letters have the page text colour; inside it they have the
+ * text colour for ON the company colour. How: the word is drawn TWICE in the same
+ * place. The arch (overflow hidden) holds the second copy, moved back by exactly the arch's own offset, so both copies line up.
  * All sizes are in "em" (= the font size), so this works on every screen size.
  * Animations (app/globals.css): .hero-letter rises letter by letter, .hero-arch
  * grows up from the bottom.
@@ -24,11 +24,11 @@ export function HeroWord({ word }: { word: string }) {
     <h1 aria-label={word}
       className="font-display text-[clamp(6.5rem,34vw,26rem)] leading-[0.8] tracking-tight whitespace-nowrap uppercase">
       <span aria-hidden className="relative inline-block">
-        <span className="relative text-cream"><Letters word={word} /></span>
+        <span className="relative text-ink"><Letters word={word} /></span>
         {/* the arch: from ARCH.top down to the foot of the letters */}
-        <span className="hero-arch absolute overflow-hidden rounded-t-full bg-brand-dark"
+        <span className="hero-arch absolute overflow-hidden rounded-t-full bg-primary"
           style={{ left: `${ARCH.left}em`, top: `${ARCH.top}em`, width: `${ARCH.width}em`, bottom: `${-ARCH.below}em` }}>
-          <span className="absolute text-navy" style={{ left: `${-ARCH.left}em`, top: `${-ARCH.top}em` }}>
+          <span className="absolute text-primary-foreground" style={{ left: `${-ARCH.left}em`, top: `${-ARCH.top}em` }}>
             <Letters word={word} />
           </span>
         </span>
