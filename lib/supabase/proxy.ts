@@ -2,7 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 /** Routes anyone may open without being logged in. */
-const PUBLIC_PATHS = ["/", "/login", "/signup", "/auth", "/invite"];
+const PUBLIC_PATHS = ["/", "/about", "/login", "/signup", "/auth", "/invite"];
 
 function isPublicPath(pathname: string) {
   return PUBLIC_PATHS.some(

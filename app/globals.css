@@ -335,3 +335,62 @@
 @media (prefers-reduced-motion: reduce) {
   .animate-fade-up, .animate-grow-x { animation: none; }
 }
+
+/* ==========================================================================
+ * Landing + About page animations (components/landing/reveal.tsx)
+ *   .split-reveal : a headline split into words; each word slides up out of
+ *                   a hidden "mask" when the headline scrolls into view
+ *   .reveal       : a block that fades in and rises when it scrolls into view
+ *   .text-gradient: corporate gradient text (company colour -> sky -> indigo)
+ *   .float-slow   : a picture that floats up and down gently
+ * The class "is-visible" is added by the component when the element appears.
+ * People who ask their computer for less motion see everything at once.
+ * ========================================================================== */
+.split-reveal .split-word {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: bottom;
+  padding-bottom: 0.08em; /* room for letters like g, p, y */
+}
+.split-reveal .split-word > span {
+  display: inline-block;
+  transform: translateY(110%);
+  transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: calc(var(--d, 0ms) + var(--i, 0) * 70ms);
+}
+.split-reveal.is-visible .split-word > span { transform: none; }
+
+.reveal {
+  opacity: 0;
+  translate: 0 28px;
+  transition: opacity 0.8s ease, translate 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: var(--d, 0ms);
+}
+.reveal.is-visible { opacity: 1; translate: 0 0; }
+
+@keyframes gradient-pan {
+  from { background-position: 0% 50%; }
+  to { background-position: 100% 50%; }
+}
+@utility text-gradient {
+  background-image: linear-gradient(100deg, var(--primary), #0ea5e9, #4f46e5, var(--primary));
+  background-size: 300% 100%;
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  animation: gradient-pan 8s ease-in-out infinite alternate;
+}
+
+@keyframes float-slow {
+  from { translate: 0 -8px; }
+  to { translate: 0 8px; }
+}
+@utility float-slow {
+  animation: float-slow 4s ease-in-out infinite alternate;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .split-reveal .split-word > span { transform: none; transition: none; }
+  .reveal { opacity: 1; translate: 0 0; transition: none; }
+  .text-gradient, .float-slow { animation: none; }
+}

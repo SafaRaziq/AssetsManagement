@@ -1,21 +1,24 @@
 import Link from "next/link";
 import { BrandMark } from "@/components/brand/brand-mark";
 import { APP_NAME } from "@/lib/config";
+import { getT } from "@/lib/i18n/server";
 
 /**
- * Minimal footer of the public landing page: the name on the left, a few
- * essential links in the middle (they jump to parts of this page or open the
- * log-in / sign-up pages) and the copyright on the right.
- * To add a link: add a line to LINKS.
+ * Minimal footer of the public pages: the name on the left, a few essential
+ * links in the middle (parts of the landing page, the About page, log in and
+ * sign up) and the copyright on the right.
+ * To add a link: add a line to LINKS (and its Malay text to lib/i18n/ms.ts).
  */
 const LINKS = [
+  { href: "/about", label: "About" },
   { href: "/#features", label: "Features" },
   { href: "/#asset-groups", label: "Asset groups" },
   { href: "/login", label: "Log in" },
   { href: "/signup", label: "Sign up" },
 ];
 
-export function LandingFooter({ companyName, isSetUp = true }: { companyName: string; isSetUp?: boolean }) {
+export async function LandingFooter({ companyName, isSetUp = true }: { companyName: string; isSetUp?: boolean }) {
+  const t = await getT();
   // Before the company is set up, "Sign up" is the set-up page: show it as such.
   const links = isSetUp ? LINKS : LINKS.map((l) => (l.href === "/signup" ? { ...l, label: "Set up" } : l));
   return (
@@ -25,12 +28,12 @@ export function LandingFooter({ companyName, isSetUp = true }: { companyName: st
           <BrandMark />
           {companyName}
         </Link>
-        <nav aria-label="Footer">
+        <nav aria-label={t("Footer")}>
           <ul className="flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm text-foreground/70">
             {links.map((l) => (
               <li key={l.href}>
-                <Link href={l.href} className="transition-colors hover:text-foreground hover:underline underline-offset-4">
-                  {l.label}
+                <Link href={l.href} className="underline-offset-4 transition-colors hover:text-foreground hover:underline">
+                  {t(l.label)}
                 </Link>
               </li>
             ))}

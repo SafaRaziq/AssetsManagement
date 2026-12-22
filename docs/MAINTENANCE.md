@@ -33,6 +33,7 @@ friendly UI. The real rules are the RLS policies in `supabase/migrations/`, test
 | Folder / file | What is in it |
 |---|---|
 | `app/page.tsx` | Public landing page |
+| `app/about/page.tsx` | Public About page (photo in `public/about/laptop.jpg`; listed in `PUBLIC_PATHS`, `lib/supabase/proxy.ts`) |
 | `app/(auth)/` | Login and sign-up pages + their Server Actions (`actions.ts`) |
 | `app/setup/` | First-time company setup, and "Join" / suspended / declined screens for non-members |
 | `app/invite/[token]/` | Accept an invitation link |
@@ -112,7 +113,8 @@ friendly UI. The real rules are the RLS policies in `supabase/migrations/`, test
 | Asset requests (who may ask, approve, the pop-up texts) | page `app/(app)/asset-requests/` (page + actions), `components/asset-requests/`, texts + `whyNotRequestable()` in `lib/asset-requests.ts`, rules in `supabase/migrations/20261217100100_asset_requests.sql`; the "Open for asset requests" tick is in `components/assets/asset-form.tsx` |
 | Asset returns (reasons, who confirms, where the asset goes) | reasons + labels in `lib/asset-returns.ts`, pop-up `components/asset-returns/return-button.tsx`, Received / Reject `components/asset-returns/return-actions.tsx`, actions at the end of `app/(app)/asset-requests/actions.ts`, sections on `app/(app)/asset-requests/page.tsx`, rules in `supabase/migrations/20261223100100_asset_returns.sql` |
 | Demo data (30 employees, about 185 assets) | `scripts/load-demo-data.mjs` (part 1), `scripts/demo-company.mjs` (part 2), `scripts/demo-request-pool.mjs` (part 3: 20 spare computers open for requests), `scripts/demo-command-center.mjs` (part 4: monitors, TVs, Command Center, corrected details) |
-| The logo | `components/brand/brand-mark.tsx` |
+| The logo | `components/brand/brand-mark.tsx` (`NexusGlyph`, the "connected N") + `app/icon.svg` (browser tab icon) |
+| Scroll animations (split reveal, fade-up) | `components/landing/reveal.tsx` + CSS block "Landing + About page animations" in `app/globals.css` |
 | Label sizes, QR contents | `LABEL_SIZES`, `QR_CONTENTS`, `qrText()` in `lib/labels.ts` |
 | The look of a printed label | `components/labels/asset-label.tsx` |
 | The glass design | "Fractal glass" block at the end of `app/globals.css` |
@@ -236,6 +238,14 @@ the step first; a server error opens the step listed in `fields`. When editing, 
 Required fields get a red star automatically (`TextField`, `SelectField`, `TextAreaField` with `required`).
 
 ---
+
+### 5.9 Add an animated section to the landing / About page
+1. Headline: `<SplitReveal as="h2" text={t("My headline")} />`: the words slide up one by one
+   when it scrolls into view (`wordClassName="text-gradient"` gives the moving gradient).
+2. Any block: wrap it in `<Reveal delay={150}>…</Reveal>` (fades in and rises; `delay` in ms
+   staggers cards: `delay={i * 120}`).
+3. Add the Malay text of every new `t("…")` to `lib/i18n/ms.ts`.
+4. People with "reduce motion" switched on see everything at once (end of the CSS block).
 
 ## 6. Rules that keep the system safe
 

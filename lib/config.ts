@@ -3,6 +3,8 @@
  * Change APP_NAME here to rename the product everywhere.
  */
 export const APP_NAME = "Nexus | Asset Management";
+/** The short name ("Nexus"), taken from APP_NAME so the name still lives in one place. */
+export const APP_SHORT_NAME = APP_NAME.split("|")[0].trim();
 export const APP_DESCRIPTION =
   "The company's asset management system: track, assign, maintain and dispose of assets.";
 
