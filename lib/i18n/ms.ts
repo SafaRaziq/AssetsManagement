@@ -439,7 +439,6 @@ export const MS: Record<string, string> = {
   "Ready to find any asset in seconds?": "Sedia mencari mana-mana aset dalam beberapa saat?",
   "{app} keeps every asset of {company} in one place: laptops, vehicles, machinery, furniture and office equipment.": "{app} menyimpan setiap aset {company} di satu tempat: komputer riba, kenderaan, jentera, perabot dan peralatan pejabat.",
   "Everyone can see what the company owns, who is using it, where it is and when it needs a service, instead of searching through spreadsheets.": "Semua orang boleh melihat apa yang dimiliki syarikat, siapa yang menggunakannya, di mana ia berada dan bila ia perlu diservis, tanpa perlu mencari dalam hamparan.",
-  "A company laptop registered in {app}": "Komputer riba syarikat yang didaftarkan dalam {app}",
   "The life of an asset": "Kitaran hayat aset",
   "Step {n}": "Langkah {n}",
   "Register": "Daftar",

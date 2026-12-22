@@ -1,9 +1,8 @@
-import { useId } from "react";
 import { cn } from "@/lib/utils";
 
 /**
  * Two small flags for the language button, drawn as SVG.
- * (Flag emoji are not used: Windows shows them as the letters "MY" / "GB".)
+ * (Flag emoji are not used: Windows shows them as the letters "MY" / "US".)
  * Both flags are 2:1, so they line up at the same size.
  */
 
@@ -30,19 +29,21 @@ export function MalaysiaFlag({ className }: { className?: string }) {
   );
 }
 
-/** United Kingdom (Union Jack), the usual flag for "English". */
-export function UkFlag({ className }: { className?: string }) {
-  const clip = useId(); // unique id: the page can show more than one button
+/** United States: 13 red and white stripes and a blue corner with stars.
+ *  At this tiny size the 50 stars are drawn as a neat grid of white dots. */
+const STRIPE = 14 / 13; // 13 stripes share the 14-unit height
+export function UsFlag({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 60 30" className={cn("h-3.5 w-7 rounded-[2px] ring-1 ring-black/10", className)} aria-hidden>
-      <clipPath id={clip}>
-        <path d="M30,15 h30 v15 z v15 h-30 z h-30 v-15 z v-15 h30 z" />
-      </clipPath>
-      <rect width="60" height="30" fill="#012169" />
-      <path d="M0,0 L60,30 M60,0 L0,30" stroke="#fff" strokeWidth="6" />
-      <path d="M0,0 L60,30 M60,0 L0,30" clipPath={`url(#${clip})`} stroke="#c8102e" strokeWidth="4" />
-      <path d="M30,0 v30 M0,15 h60" stroke="#fff" strokeWidth="10" />
-      <path d="M30,0 v30 M0,15 h60" stroke="#c8102e" strokeWidth="6" />
+    <svg viewBox="0 0 28 14" className={cn("h-3.5 w-7 rounded-[2px] ring-1 ring-black/10", className)} aria-hidden>
+      <rect width="28" height="14" fill="#fff" />
+      {/* 7 red stripes: 1st, 3rd, 5th ... 13th */}
+      {Array.from({ length: 7 }, (_, i) => <rect key={i} y={i * 2 * STRIPE} width="28" height={STRIPE} fill="#b22234" />)}
+      {/* blue corner over the top 7 stripes */}
+      <rect width="11.2" height={7 * STRIPE} fill="#3c3b6e" />
+      {/* stars: 5 columns x 4 rows of white dots */}
+      {Array.from({ length: 20 }, (_, i) => (
+        <circle key={i} cx={1.3 + (i % 5) * 2.15} cy={1.1 + Math.floor(i / 5) * 1.85} r="0.45" fill="#fff" />
+      ))}
     </svg>
   );
 }

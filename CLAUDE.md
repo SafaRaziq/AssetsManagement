@@ -275,7 +275,8 @@ Any asset type (IT, vehicles, furniture, office equipment, machinery…).
   show a red star (fields.tsx `FieldLabel`); AssetPicker `required`. 23 browser checks.
 - Landing + About + logo (2026-12-22): BM / EN button on the public pages (landing, About, footer all via t()); scroll
   animations `SplitReveal` / `Reveal` (`components/landing/reveal.tsx`, CSS in globals.css, IntersectionObserver, off for
-  reduced motion); colour: gradient headline (`text-gradient`), coloured section/feature tiles, dark navy band, gradient CTA.
-  Public `/about` (in PUBLIC_PATHS): what Nexus is, floating photo `public/about/laptop.jpg` (AST-00004), 4 life steps, 5 roles.
-  New logo "connected N" (`NexusGlyph` in brand-mark.tsx, `app/icon.svg`; favicon.ico removed); `APP_SHORT_NAME` in config. 12 browser checks.
+  reduced motion). Redesigned the same day at the student's request ("too much colour"): calm corporate look, black/grey
+  text, company colour ONLY on buttons + small icon squares, quiet glass, no gradients, no photo. Keep it that way.
+  Public `/about` (in PUBLIC_PATHS): what Nexus is, 4 life steps, 5 roles.
+  Language button: Malaysian flag + BM / US flag + EN. New logo "connected N" (`NexusGlyph` in brand-mark.tsx, `app/icon.svg`; favicon.ico removed); `APP_SHORT_NAME` in config. 12 browser checks.
 - Next: Phase 9 (bulk import from Excel/CSV), Phase 10 (audit log).

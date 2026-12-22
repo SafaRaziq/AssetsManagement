@@ -32,13 +32,10 @@ function useInView<T extends Element>() {
  * behind an invisible edge, one after the other, when the text scrolls into view.
  *   <SplitReveal as="h2" text="Built for the whole team" />
  * delay (ms) starts it later, e.g. for the second line of a headline.
- * wordClassName styles every word (e.g. "text-gradient": a gradient must sit on
- * the moving word itself, the browser does not paint it through moved children).
  * Screen readers read the whole sentence once (aria-label), not word by word.
  */
-export function SplitReveal({ text, as: Tag = "span", className, wordClassName, delay = 0 }: {
+export function SplitReveal({ text, as: Tag = "span", className, delay = 0 }: {
   text: string;
-  wordClassName?: string;
   as?: "h1" | "h2" | "h3" | "p" | "span";
   className?: string;
   delay?: number;
@@ -53,7 +50,7 @@ export function SplitReveal({ text, as: Tag = "span", className, wordClassName, 
         // The space goes BETWEEN the word boxes (inside them it would be dropped).
         <Fragment key={i}>
           <span aria-hidden className="split-word">
-            <span className={wordClassName} style={{ "--i": i } as React.CSSProperties}>{word}</span>
+            <span style={{ "--i": i } as React.CSSProperties}>{word}</span>
           </span>
           {i < words.length - 1 && " "}
         </Fragment>

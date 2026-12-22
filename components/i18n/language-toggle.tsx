@@ -1,7 +1,7 @@
 "use client";
 
 import { useTransition } from "react";
-import { MalaysiaFlag, UkFlag } from "@/components/i18n/flags";
+import { MalaysiaFlag, UsFlag } from "@/components/i18n/flags";
 import { useLang } from "@/components/i18n/language-provider";
 import { Button } from "@/components/ui/button";
 import { setLanguage } from "@/lib/i18n/actions";
@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 
 /**
  * ONE button that switches English <-> Malay. It shows the language you will
- * switch TO: Malaysian flag + "BM" while the page is in English, UK flag + "EN"
+ * switch TO: Malaysian flag + "BM" while the page is in English, US flag + "EN"
  * while it is in Malay.
  */
 export function LanguageToggle({ className }: { className?: string }) {
@@ -28,7 +28,7 @@ export function LanguageToggle({ className }: { className?: string }) {
       disabled={pending}
       onClick={() => startTransition(() => setLanguage(next))}
     >
-      {next === "ms" ? <MalaysiaFlag /> : <UkFlag />}
+      {next === "ms" ? <MalaysiaFlag /> : <UsFlag />}
       {next === "ms" ? "BM" : "EN"}
     </Button>
   );

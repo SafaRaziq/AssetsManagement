@@ -33,7 +33,7 @@ friendly UI. The real rules are the RLS policies in `supabase/migrations/`, test
 | Folder / file | What is in it |
 |---|---|
 | `app/page.tsx` | Public landing page |
-| `app/about/page.tsx` | Public About page (photo in `public/about/laptop.jpg`; listed in `PUBLIC_PATHS`, `lib/supabase/proxy.ts`) |
+| `app/about/page.tsx` | Public About page (listed in `PUBLIC_PATHS`, `lib/supabase/proxy.ts`) |
 | `app/(auth)/` | Login and sign-up pages + their Server Actions (`actions.ts`) |
 | `app/setup/` | First-time company setup, and "Join" / suspended / declined screens for non-members |
 | `app/invite/[token]/` | Accept an invitation link |
@@ -241,7 +241,7 @@ Required fields get a red star automatically (`TextField`, `SelectField`, `TextA
 
 ### 5.9 Add an animated section to the landing / About page
 1. Headline: `<SplitReveal as="h2" text={t("My headline")} />`: the words slide up one by one
-   when it scrolls into view (`wordClassName="text-gradient"` gives the moving gradient).
+   when it scrolls into view.
 2. Any block: wrap it in `<Reveal delay={150}>…</Reveal>` (fades in and rises; `delay` in ms
    staggers cards: `delay={i * 120}`).
 3. Add the Malay text of every new `t("…")` to `lib/i18n/ms.ts`.
