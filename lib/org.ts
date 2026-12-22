@@ -16,7 +16,9 @@ import type { OrgRole } from "@/lib/types";
 /** Company name, whether setup is done and the brand colour. Works without logging in (database function). */
 export const getCompanyInfo = cache(async () => {
   const supabase = await createClient();
-  const { data } = await supabase.rpc("get_company_info");
+  let { data, error } = await supabase.rpc("get_company_info");
+  // One retry: a short network hiccup should not show the default name and colour.
+  if (error) ({ data, error } = await supabase.rpc("get_company_info"));
   const row = data?.[0];
   return {
     name: row?.name ?? null,

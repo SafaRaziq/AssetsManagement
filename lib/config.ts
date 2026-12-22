@@ -21,3 +21,15 @@ export const TIME_ZONE = "Asia/Kuala_Lumpur";
  * the employee form (see components/master-data/staff-no-field.tsx).
  */
 export const RESERVED_STAFF_NOS = Array.from({ length: 10 }, (_, i) => `EMP-${String(i + 1).padStart(3, "0")}`);
+
+/**
+ * The company's social media pages, shown as icons in the footer of the public
+ * pages (components/landing/landing-footer.tsx). "#" = not set yet (placeholder).
+ * Replace "#" with the real address, e.g. "https://www.instagram.com/yourcompany".
+ */
+export const SOCIAL_LINKS = [
+  { name: "Instagram", url: "#" },
+  { name: "Threads", url: "#" },
+  { name: "Facebook", url: "#" },
+  { name: "X", url: "#" },
+] as const;

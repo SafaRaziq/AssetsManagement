@@ -124,7 +124,8 @@ friendly UI. The real rules are the RLS policies in `supabase/migrations/`, test
 | Light / dark theme colours | `:root` and `.dark` at the top of `app/globals.css` |
 | Assets per page in lists | `PAGE_SIZE` in `lib/assets.ts` |
 | Landing page texts | the arrays at the top of `app/page.tsx` (hero = the text-only block under "Hero") |
-| Landing page footer links | `LINKS` in `components/landing/landing-footer.tsx` |
+| Landing page footer links | `LINKS` in `components/landing/landing-footer.tsx` (shown as [ About ] [ Features ] ...) |
+| Social media icons + addresses (footer) | `SOCIAL_LINKS` in `lib/config.ts` ("#" = not set yet); icons in `components/landing/social-icons.tsx` |
 | Step-by-step forms (steps, Next / Back) | `components/forms/step-form.tsx`, used by the asset, maintenance and disposal-request forms (see recipe 5.8) |
 | A Malay translation | one line in `lib/i18n/ms.ts` (see recipe 5.7) |
 | The asset undertaking form (print) | `app/print/undertaking/[id]/page.tsx`, data from SQL `asset_request_form()` |

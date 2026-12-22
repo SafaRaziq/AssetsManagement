@@ -468,4 +468,5 @@ export const MS: Record<string, string> = {
   "Excel · CSV": "Excel · CSV",
   "Photos & costs": "Foto & kos",
   "Returns": "Pemulangan",
+  "Social media": "Media sosial",
 };

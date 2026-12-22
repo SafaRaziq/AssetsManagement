@@ -233,6 +233,9 @@
   .fractal-glass__light,
   .fractal-glass__refract { animation: none; }
 }
+/* Still glass (long scrolling pages): the lights stay where they are. */
+.fractal-glass--still .fractal-glass__light,
+.fractal-glass--still .fractal-glass__refract { animation: none; }
 
 /* Frosted panel that sits on top of the fractal glass (cards, header, strips). */
 @utility glass-panel {

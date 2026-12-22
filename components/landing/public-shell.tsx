@@ -22,7 +22,8 @@ export function PublicShell({ companyName, isSetUp, brandColor, children }: {
   return (
     <div style={brandStyle(brandColor)}
       className={`brand-scope ${publicFonts} relative isolate flex flex-1 flex-col bg-background font-body text-ink`}>
-      <FractalGlass fixed />
+      {/* still: no drifting lights, so long pages scroll smoothly on slower laptops */}
+      <FractalGlass fixed still />
       <LandingHeader companyName={companyName} isSetUp={isSetUp} />
       <main className="flex-1">{children}</main>
       <LandingFooter companyName={companyName} isSetUp={isSetUp} />
