@@ -90,7 +90,7 @@ export default async function AssetRequestsPage() {
   const defaultRoom = rooms.find((r) => r.name === DEFAULT_RETURN_ROOM)?.id;
 
   // Photos are private files: make short-lived links for the ones that exist.
-  const photos = await signedPhotoUrls((available ?? []).map((a) => a.photo_path));
+  const photos = await signedPhotoUrls((available ?? []).map((a) => a.photo_path), "thumb");
   const assets: RequestableAsset[] = (available ?? []).map((a) => ({
     ...a,
     specs: (a.specs ?? {}) as Record<string, unknown>,

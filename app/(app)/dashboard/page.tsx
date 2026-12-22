@@ -151,7 +151,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
 
   // Recently added: the 5 newest assets (the query is sorted by created_at), with pictures.
   const recent = shown.slice(0, 5);
-  const photos = await displayPhotoUrls(recent.map((a) => a.id));
+  const photos = await displayPhotoUrls(recent.map((a) => a.id), "thumb");
 
   // Expiry alerts (warranty, road tax…) for the next 30 days: the same data as the
   // "Warranty & expiry alerts" report, then only the assets that match the filters.

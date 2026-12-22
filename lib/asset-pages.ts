@@ -4,6 +4,7 @@ import { ASSET_FILES_BUCKET, type AssetSection } from "@/lib/assets";
 import { buildLocationTree } from "@/lib/locations";
 import { requireOrg } from "@/lib/org";
 import { can } from "@/lib/permissions";
+import { thumbPathOf } from "@/lib/photo-thumbs";
 import { createClient } from "@/lib/supabase/server";
 
 /**
@@ -86,19 +87,42 @@ export async function loadAssetFormOptions(
  * Photos are in a PRIVATE bucket. To show one, we ask Storage for a signed URL:
  * a link that works for one hour only. Storage checks the RLS policy first, so
  * you only get links for photos of assets you are allowed to see.
+ *
+ * size "thumb" (lists): the link points to the small preview of each photo
+ * (lib/photo-thumbs.ts); a photo without a preview gets the link of the full
+ * photo instead. size "full" (asset page, edit page): always the full photo.
+ * Returns photo path -> link (the key is always the photo's own path).
  */
-export async function signedPhotoUrls(paths: (string | null)[]): Promise<Map<string, string>> {
-  const wanted = paths.filter((p): p is string => Boolean(p));
+export async function signedPhotoUrls(paths: (string | null)[], size: PhotoSize = "full"): Promise<Map<string, string>> {
+  const wanted = [...new Set(paths.filter((p): p is string => Boolean(p)))];
   const urls = new Map<string, string>();
   if (wanted.length === 0) return urls;
 
   const supabase = await createClient();
-  const { data } = await supabase.storage.from(ASSET_FILES_BUCKET).createSignedUrls(wanted, 60 * 60);
+  const bucket = supabase.storage.from(ASSET_FILES_BUCKET);
+
+  if (size === "thumb") {
+    // Storage gives no link for a file that does not exist: that photo has no preview yet.
+    const photoOfThumb = new Map(wanted.map((path) => [thumbPathOf(path), path]));
+    const { data } = await bucket.createSignedUrls([...photoOfThumb.keys()], 60 * 60);
+    for (const item of data ?? []) {
+      const photo = item.path ? photoOfThumb.get(item.path) : undefined;
+      if (photo && item.signedUrl) urls.set(photo, item.signedUrl);
+    }
+  }
+
+  // Full photos: all of them ("full"), or only those still without a link ("thumb").
+  const rest = wanted.filter((path) => !urls.has(path));
+  if (rest.length === 0) return urls;
+  const { data } = await bucket.createSignedUrls(rest, 60 * 60);
   for (const item of data ?? []) {
     if (item.path && item.signedUrl) urls.set(item.path, item.signedUrl);
   }
   return urls;
 }
+
+/** "full" = the real photo, "thumb" = its small preview (for lists). */
+export type PhotoSize = "full" | "thumb";
 
 /** The picture of one asset: a signed URL, and whether it is the asset's OWN photo. */
 export type DisplayPhoto = { url: string; own: boolean };
@@ -108,14 +132,15 @@ export type DisplayPhoto = { url: string; own: boolean };
  * another asset of the same model (the database picks it:
  * asset_display_photos()). Assets without either are missing from the map:
  * the page then shows an icon of the category (<AssetPicture>).
+ * Lists pass size "thumb" (small previews, much faster); the asset page "full".
  * Returns asset id -> picture.
  */
-export async function displayPhotoUrls(assetIds: string[]): Promise<Map<string, DisplayPhoto>> {
+export async function displayPhotoUrls(assetIds: string[], size: PhotoSize = "full"): Promise<Map<string, DisplayPhoto>> {
   const result = new Map<string, DisplayPhoto>();
   if (assetIds.length === 0) return result;
   const supabase = await createClient();
   const { data } = await supabase.rpc("asset_display_photos", { p_ids: assetIds });
-  const urls = await signedPhotoUrls((data ?? []).map((r) => r.photo_path));
+  const urls = await signedPhotoUrls((data ?? []).map((r) => r.photo_path), size);
   for (const row of data ?? []) {
     const url = urls.get(row.photo_path);
     if (url) result.set(row.asset_id, { url, own: row.own });

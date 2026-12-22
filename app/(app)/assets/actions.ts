@@ -8,6 +8,7 @@ import { friendlyDbError } from "@/lib/db-errors";
 import { formValues, zodErrorState, type FormState } from "@/lib/form";
 import { requireOrg } from "@/lib/org";
 import { can } from "@/lib/permissions";
+import { makeThumbnail, thumbPathOf } from "@/lib/photo-thumbs";
 import { createClient } from "@/lib/supabase/server";
 import { assetSchema, checkPhoto, parseCustomFields, relocateSchema } from "@/lib/validations/asset";
 import type { Json, TablesInsert } from "@/lib/types";
@@ -23,6 +24,7 @@ import type { Json, TablesInsert } from "@/lib/types";
  *   4. insert or update the row (the database creates the asset tag)
  *   5. (new asset only) hand it to an employee with relocate_asset()
  *   6. upload the photo to Storage: asset-files/{org id}/{asset id}/photo-....
+ *      plus a small preview of it for the lists (photo-....thumb.webp)
  *   7. go to the asset's page
  */
 
@@ -165,11 +167,20 @@ export async function saveAsset(_prev: FormState, formData: FormData): Promise<F
       notice = "?notice=photo-failed";
     } else {
       await supabase.from("assets").update({ photo_path: path }).eq("id", assetId);
+      // A small preview for the lists (lib/photo-thumbs.ts). If it fails, the
+      // lists simply use the full photo, so saving still counts as done.
+      try {
+        const thumb = await makeThumbnail(newPhoto);
+        await supabase.storage.from(ASSET_FILES_BUCKET)
+          .upload(thumbPathOf(path), thumb, { contentType: "image/webp" });
+      } catch (error) {
+        console.error("Could not make the photo preview:", error);
+      }
     }
   }
-  // Remove the old file when the photo was replaced or removed.
+  // Remove the old file (and its preview) when the photo was replaced or removed.
   if (oldPhotoPath && ((newPhoto && notice !== "?notice=photo-failed") || d.removePhoto)) {
-    await supabase.storage.from(ASSET_FILES_BUCKET).remove([oldPhotoPath]);
+    await supabase.storage.from(ASSET_FILES_BUCKET).remove([oldPhotoPath, thumbPathOf(oldPhotoPath)]);
   }
 
   // --- 7. done ---------------------------------------------------------------
@@ -195,7 +206,10 @@ export async function deleteAsset(id: string): Promise<{ error?: string }> {
   if (!data?.length) return { error: "Not found, or you don't have permission." };
 
   const photoPath = data[0].photo_path;
-  const files = [photoPath, ...(jobPhotos ?? []).map((p) => p.path)].filter((p): p is string => Boolean(p));
+  const files = [
+    ...(photoPath ? [photoPath, thumbPathOf(photoPath)] : []),
+    ...(jobPhotos ?? []).map((p) => p.path),
+  ];
   if (files.length) await supabase.storage.from(ASSET_FILES_BUCKET).remove(files);
 
   revalidatePath("/assets", "layout");

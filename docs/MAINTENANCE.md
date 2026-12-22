@@ -69,6 +69,7 @@ friendly UI. The real rules are the RLS policies in `supabase/migrations/`, test
 | `lib/auth.ts` | `getCurrentUser()`, `requireUser()` |
 | `lib/asset-pages.ts` | Server helpers for the asset pages (`requireAssetManager()`, form options) |
 | `lib/asset-picker.ts` | Loads assets for the searchable asset picker (`fetchPickerAssets()`) |
+| `lib/photo-thumbs.ts` | Small preview photos for the lists: `makeThumbnail()` (sharp, 480 px WebP), `thumbPathOf()` (`photo-1.jpg` → `photo-1.thumb.webp`) |
 | `lib/disposal.ts` | Disposal methods and statuses: labels, hints, badge colours |
 | `lib/reports.ts` | The list of reports (`REPORTS`), their filters, the table shape |
 | `lib/report-data.ts` | Builds each report's table from the database (server only); `bookValue()` |
@@ -111,6 +112,7 @@ friendly UI. The real rules are the RLS policies in `supabase/migrations/`, test
 | A report's title, description or filters | `REPORTS` in `lib/reports.ts` |
 | How book value is calculated | `bookValue()` in `lib/report-data.ts` (straight-line over the category's useful life) |
 | An asset's picture (own photo → same-model photo → category icon) | `<AssetPicture>` in `components/assets/asset-picture.tsx`, `displayPhotoUrls()` in `lib/asset-pages.ts`, SQL `asset_display_photo()` (20261217120000) and `asset_display_photos()` (20261217130000) |
+| Size of the small preview photos in lists | `THUMB_SIZE` in `lib/photo-thumbs.ts` (and in `scripts/make-photo-previews.mjs`); lists pass `"thumb"` to `displayPhotoUrls()` / `signedPhotoUrls()`, the asset and edit pages keep the full photo |
 | Asset requests (who may ask, approve, the pop-up texts) | page `app/(app)/asset-requests/` (page + actions), `components/asset-requests/`, texts + `whyNotRequestable()` in `lib/asset-requests.ts`, rules in `supabase/migrations/20261217100100_asset_requests.sql`; the "Open for asset requests" tick is in `components/assets/asset-form.tsx` |
 | Asset returns (reasons, who confirms, where the asset goes) | reasons + labels in `lib/asset-returns.ts`, pop-up `components/asset-returns/return-button.tsx`, Received / Reject `components/asset-returns/return-actions.tsx`, actions at the end of `app/(app)/asset-requests/actions.ts`, sections on `app/(app)/asset-requests/page.tsx`, rules in `supabase/migrations/20261223100100_asset_returns.sql` |
 | Demo data (30 employees, about 185 assets) | `scripts/load-demo-data.mjs` (part 1), `scripts/demo-company.mjs` (part 2), `scripts/demo-request-pool.mjs` (part 3: 20 spare computers open for requests), `scripts/demo-command-center.mjs` (part 4: monitors, TVs, Command Center, corrected details) |
@@ -286,6 +288,10 @@ npm run db:test:remote     # only if you changed the database
   `lib/report-export.ts` puts a `'` in front. Keep every export going through that file.
 - **Useful life is in MONTHS.** 1 means one month (the asset is worth 0 after a month). The
   category form refuses less than 6.
+- **Lists must show the small preview, not the full photo.** A phone photo can be 4 MB; a list of
+  20 would be slow. Pass `"thumb"` to `displayPhotoUrls()` / `signedPhotoUrls()` in any new list.
+  Photos without a preview (uploaded before 2026-12-22, or the preview failed) fall back to the
+  full photo; `npm run photos:previews` makes the missing previews.
 
 | Symptom | Cause | Fix |
 |---|---|---|

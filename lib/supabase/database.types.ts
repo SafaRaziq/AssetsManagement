@@ -820,6 +820,9 @@ isOneToOne: false
 "notify_user":
 { Args: { "p_body": string,"p_kind": Database["public"]['Enums']["notification_kind"],"p_link": string,"p_org": string,"p_source": string,"p_title": string,"p_user": string }; Returns: undefined
                            },
+"photo_thumb_path":
+{ Args: { "p_path": string }; Returns: string
+                           },
 "register_my_employee":
 { Args: { "p_department_id": string,"p_full_name": string,"p_job_title": string,"p_location_id": string,"p_phone"?: string }; Returns: string
                            },

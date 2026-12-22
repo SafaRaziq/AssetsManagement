@@ -43,7 +43,7 @@ export default async function BrandFolderPage({ params }: PageProps<"/assets/sec
   ]);
   const locationPath = new Map(buildLocationTree(locations ?? []).map((l) => [l.id, l.path]));
   // Own photo, else a photo of the same model.
-  const photos = await displayPhotoUrls((assets ?? []).map((a) => a.id));
+  const photos = await displayPhotoUrls((assets ?? []).map((a) => a.id), "thumb");
 
   return (
     <div className="grid max-w-6xl gap-6">

@@ -51,7 +51,7 @@ export default async function MaintenanceJobPage({ params, searchParams }: PageP
   // Private bucket: the browser gets short-lived signed links.
   const [urls, assetPhotos] = await Promise.all([
     signedPhotoUrls((photoRows ?? []).map((p) => p.path)),
-    displayPhotoUrls([job.asset.id]),
+    displayPhotoUrls([job.asset.id], "thumb"),
   ]);
   const photos: JobPhoto[] = (photoRows ?? []).flatMap((p) => {
     const url = urls.get(p.path);

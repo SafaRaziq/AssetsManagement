@@ -94,7 +94,7 @@ export async function AssetList({ params, section }: Props) {
     seesAll ? supabase.from("departments").select("id, name").eq("organization_id", organization.id).order("name") : null,
     supabase.from("locations").select("id, parent_id, name, address, is_active").eq("organization_id", organization.id),
     // Own photo, else a photo of the same model (see displayPhotoUrls).
-    displayPhotoUrls((assets ?? []).map((a) => a.id)),
+    displayPhotoUrls((assets ?? []).map((a) => a.id), "thumb"),
   ]);
   const locationTree = buildLocationTree(locations.data ?? []);
   const locationPath = new Map(locationTree.map((l) => [l.id, l.path]));

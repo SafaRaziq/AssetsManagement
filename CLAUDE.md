@@ -293,4 +293,11 @@ Any asset type (IT, vehicles, furniture, office equipment, machinery…).
   glass cost ~38% more browser work while scrolling, so long public pages use `<FractalGlass still>` (login keeps the
   drift). `getCompanyInfo()` retries once (a hiccup showed the default name/colour). Lists still download full-size
   photos for small thumbnails (e.g. 447 px shown at 40 px, ~1.2 MB on /asset-requests): possible later improvement.
+- Photo previews (2026-12-22): every asset photo gets a small copy next to it (`photo-1.jpg` -> `photo-1.thumb.webp`,
+  480 px WebP, `lib/photo-thumbs.ts` with sharp, made in `saveAsset`; removed with the photo). Lists (asset list, folders,
+  dashboard, asset requests, maintenance job) pass "thumb" to `displayPhotoUrls()` / `signedPhotoUrls()` and fall back to the
+  full photo; asset + edit pages keep the full photo. SQL `photo_thumb_path()`; `is_visible_display_photo()` also allows the
+  preview of a borrowed same-model photo. `npm run photos:previews` made the 81 existing ones (12.7 MB -> 0.86 MB).
+  Images on /assets 458 -> 67 KB, /asset-requests 1,256 -> 108 KB. pgTAP 19_photo_previews (8): 460 total. 16 browser checks.
+  Brand logos (~430 KB on /master-data/brands) still full size: possible later improvement.
 - Next: Phase 9 (bulk import from Excel/CSV), Phase 10 (audit log).
