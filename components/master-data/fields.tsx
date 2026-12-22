@@ -18,6 +18,17 @@ import { useT } from "@/components/i18n/language-provider";
 
 type Base = { name: string; label: string; state: FormState; hint?: string; className?: string };
 
+/** The label of a field; a required field gets a small red star, so people see what they must fill in. */
+function FieldLabel({ htmlFor, text, required }: { htmlFor: string; text: string; required?: boolean }) {
+  const t = useT();
+  return (
+    <Label htmlFor={htmlFor}>
+      {t(text)}
+      {required && <span className="text-destructive" title={t("Required")} aria-hidden>*</span>}
+    </Label>
+  );
+}
+
 export const selectClass =
   "h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-xs dark:bg-input/30";
 
@@ -27,7 +38,7 @@ export function TextField({
   const t = useT(); // translates the label and hint when Malay is chosen
   return (
     <div className={cn("grid gap-2", className)}>
-      <Label htmlFor={`f-${name}`}>{t(label)}</Label>
+      <FieldLabel htmlFor={`f-${name}`} text={label} required={Boolean(props.required)} />
       <Input id={`f-${name}`} name={name} defaultValue={state?.values?.[name] ?? defaultValue} {...props} />
       {hint && <p className="text-xs text-muted-foreground">{t(hint)}</p>}
       <FieldError state={state} name={name} />
@@ -41,7 +52,7 @@ export function TextAreaField({
   const t = useT();
   return (
     <div className={cn("grid gap-2", className)}>
-      <Label htmlFor={`f-${name}`}>{t(label)}</Label>
+      <FieldLabel htmlFor={`f-${name}`} text={label} required={Boolean(props.required)} />
       <textarea
         id={`f-${name}`}
         name={name}
@@ -61,7 +72,7 @@ export function SelectField({
   const t = useT();
   return (
     <div className={cn("grid gap-2", className)}>
-      <Label htmlFor={`f-${name}`}>{t(label)}</Label>
+      <FieldLabel htmlFor={`f-${name}`} text={label} required={Boolean(props.required)} />
       <select
         // React resets a form after each submit, but a <select> goes back to the
         // option it had when it was FIRST shown, not to the new defaultValue.

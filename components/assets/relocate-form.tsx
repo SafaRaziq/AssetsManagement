@@ -42,7 +42,7 @@ export function RelocateForm({ assets, employees, locations, defaultAssetId }: P
       <div className="grid gap-2">
         <Label htmlFor="f-assetId">Asset</Label>
         {/* Category first, then type to search (components/assets/asset-picker.tsx). */}
-        <AssetPicker key={state?.values?.assetId ?? assetId} assets={assets}
+        <AssetPicker key={state?.values?.assetId ?? assetId} assets={assets} required
           defaultValue={state?.values?.assetId ?? assetId} onChange={setAssetId} />
         {asset && <p className="text-sm text-muted-foreground">Currently: {asset.current}</p>}
         <FieldError state={state} name="assetId" />

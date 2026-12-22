@@ -4,10 +4,11 @@ import { useActionState, useState } from "react";
 import { saveMaintenance } from "@/app/(app)/maintenance/actions";
 import { AssetPicker } from "@/components/assets/asset-picker";
 import { FieldError, FormMessage } from "@/components/forms/form-message";
+import { StepForm } from "@/components/forms/step-form";
 import { SubmitButton } from "@/components/forms/submit-button";
+import { useT } from "@/components/i18n/language-provider";
 import { TextAreaField, TextField, selectClass } from "@/components/master-data/fields";
 import type { PickerAsset } from "@/lib/asset-picker";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import {
   MAINTENANCE_STATUSES, MAINTENANCE_STATUS_LABELS, MAINTENANCE_TYPES, MAINTENANCE_TYPE_LABELS,
@@ -46,12 +47,14 @@ type Props = {
 };
 
 /**
- * Form to record a repair or a scheduled service, or to update one later
+ * Form to record a repair or a scheduled service, or to update one later, in 3
+ * small steps (Asset & type → The work → Dates; components/forms/step-form.tsx)
  * (e.g. Scheduled -> In progress -> Completed, and fill in the cost).
  * The date fields that matter depend on the type and status, so we keep those
  * two in React state and show only the useful fields.
  */
 export function MaintenanceForm({ assets, fixedAsset, record, currency, back, defaultType = "repair" }: Props) {
+  const t = useT();
   const [state, formAction] = useActionState(saveMaintenance, undefined);
   const v = (name: string, fallback: string | null | undefined) => state?.values?.[name] ?? fallback ?? "";
 
@@ -61,20 +64,26 @@ export function MaintenanceForm({ assets, fixedAsset, record, currency, back, de
   const today = todayIso();
 
   return (
-    <form action={formAction} className="grid gap-6">
-      <FormMessage state={state} />
-      <input type="hidden" name="id" value={record?.id ?? ""} />
-      <input type="hidden" name="back" value={back ?? ""} />
-
-      <Card>
-        <CardHeader>
-          <CardTitle>The job</CardTitle>
-          <CardDescription>
-            While a job is <strong>In progress</strong>, the asset is shown as &quot;Under maintenance&quot;.
-            When it is completed or cancelled, the asset goes back to In use (if someone holds it) or Available.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="grid gap-4 sm:grid-cols-2">
+    <StepForm
+      action={formAction}
+      state={state}
+      // Editing: Save is on every step (e.g. only the status changes to Completed).
+      submitOnEveryStep={Boolean(record)}
+      before={<>
+        <FormMessage state={state} />
+        <input type="hidden" name="id" value={record?.id ?? ""} />
+        <input type="hidden" name="back" value={back ?? ""} />
+      </>}
+      submit={<SubmitButton pendingText="Saving…">{record ? "Save changes" : "Save maintenance record"}</SubmitButton>}
+      steps={[
+        {
+          title: "Asset & type",
+          description: <>
+            {t("Which asset, and is it a repair or a scheduled service?")}{" "}
+            {t("While a job is In progress, the asset is shown as \"Under maintenance\".")}
+          </>,
+          fields: ["assetId", "type", "status"],
+          content: <div className="grid items-start gap-4 sm:grid-cols-2">
           {fixedAsset ? (
             <div className="grid gap-2 sm:col-span-2">
               <Label>Asset</Label>
@@ -86,7 +95,7 @@ export function MaintenanceForm({ assets, fixedAsset, record, currency, back, de
               <Label htmlFor="f-assetId">Asset</Label>
               {/* Category first, then type to search (components/assets/asset-picker.tsx).
                   key: after an error the picker starts again with the asset that was sent. */}
-              <AssetPicker key={v("assetId", "")} assets={assets} defaultValue={v("assetId", "")} />
+              <AssetPicker key={v("assetId", "")} assets={assets} required defaultValue={v("assetId", "")} />
               <FieldError state={state} name="assetId" />
             </div>
           )}
@@ -108,6 +117,13 @@ export function MaintenanceForm({ assets, fixedAsset, record, currency, back, de
             <FieldError state={state} name="status" />
           </div>
 
+          </div>,
+        },
+        {
+          title: "The work",
+          description: t("What is done, by whom and for how much. Only the first field is required."),
+          fields: ["title", "vendor", "cost", "description"],
+          content: <div className="grid items-start gap-4 sm:grid-cols-2">
           <TextField name="title" label="What is done" state={state} defaultValue={record?.title ?? ""} required
             maxLength={200} className="sm:col-span-2"
             placeholder={type === "scheduled" ? "e.g. Annual service, 10,000 km service" : "e.g. Keyboard replacement, screen repair"} />
@@ -119,15 +135,13 @@ export function MaintenanceForm({ assets, fixedAsset, record, currency, back, de
           <TextAreaField name="description" label="Details (optional)" state={state} className="sm:col-span-2"
             defaultValue={record?.description ?? ""} maxLength={2000}
             placeholder="What was wrong, what was replaced, warranty claim number…" />
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Dates</CardTitle>
-          <CardDescription>Only the dates that fit the type and status are shown.</CardDescription>
-        </CardHeader>
-        <CardContent className="grid gap-4 sm:grid-cols-2">
+          </div>,
+        },
+        {
+          title: "Dates",
+          description: t("Only the dates that fit the type and status are shown."),
+          fields: ["scheduledDate", "startedOn", "completedOn", "nextDueDate"],
+          content: <div className="grid items-start gap-4 sm:grid-cols-2">
           {type === "scheduled" && (
             <TextField name="scheduledDate" label="Planned date" type="date" state={state} required
               defaultValue={record?.scheduled_date ?? ""} />
@@ -144,10 +158,9 @@ export function MaintenanceForm({ assets, fixedAsset, record, currency, back, de
           <TextField name="nextDueDate" label="Next service due (optional)" type="date" state={state}
             defaultValue={record?.next_due_date ?? ""}
             hint="A reminder on the Maintenance page, e.g. one year after this service." />
-        </CardContent>
-      </Card>
-
-      <SubmitButton className="w-fit" pendingText="Saving…">{record ? "Save changes" : "Save maintenance record"}</SubmitButton>
-    </form>
+          </div>,
+        },
+      ]}
+    />
   );
 }

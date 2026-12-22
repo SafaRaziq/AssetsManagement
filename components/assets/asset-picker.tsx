@@ -23,6 +23,9 @@ type Props = {
   defaultValue?: string;
   /** Called with the new asset id ("" when cleared), e.g. to show its current holder. */
   onChange?: (assetId: string) => void;
+  /** An asset must be chosen: the search box is "required" while nothing is chosen,
+   *  so the browser (and "Next" in a step-by-step form) asks for it. */
+  required?: boolean;
 };
 
 /**
@@ -36,7 +39,7 @@ type Props = {
  * The id goes to the server in a hidden <input name="assetId">, so the form's
  * Server Action reads it exactly like the old <select>.
  */
-export function AssetPicker({ assets, name = "assetId", inputId = "f-assetId", defaultValue = "", onChange }: Props) {
+export function AssetPicker({ assets, name = "assetId", inputId = "f-assetId", defaultValue = "", onChange, required = false }: Props) {
   const listId = useId();
   const [selectedId, setSelectedId] = useState(defaultValue);
   const [categoryId, setCategoryId] = useState("");
@@ -122,6 +125,7 @@ export function AssetPicker({ assets, name = "assetId", inputId = "f-assetId", d
               value={text}
               placeholder="Type tag, name, serial no. or holder…"
               autoComplete="off"
+              required={required}
               className="pl-8"
               role="combobox"
               aria-expanded={open}

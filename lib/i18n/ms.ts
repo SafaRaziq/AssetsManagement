@@ -231,6 +231,43 @@ export const MS: Record<string, string> = {
   "Cancel this request?": "Batalkan permohonan ini?",
   "Only Administrators and ICT Officers can decide.": "Hanya Pentadbir dan Pegawai ICT boleh membuat keputusan.",
 
+  // ---- Step-by-step forms ----
+  "Steps": "Langkah",
+  "Step {n} of {total}": "Langkah {n} daripada {total}",
+  "Back": "Kembali",
+  "Next": "Seterusnya",
+  "Required": "Wajib",
+  "fixed": "tetap",
+  "What is it?": "Apakah aset ini?",
+  "Where & who": "Lokasi & pengguna",
+  "Purchase & details": "Pembelian & butiran",
+  "Photo & notes": "Foto & catatan",
+  "Name and category first. The asset tag (e.g. AST-00001) is created automatically when you save.":
+    "Nama dan kategori dahulu. Tag aset (cth. AST-00001) dicipta secara automatik apabila anda simpan.",
+  "Its status, where it is kept and who uses it. All optional except the status.":
+    "Status, tempat disimpan dan siapa yang menggunakannya. Semua pilihan kecuali status.",
+  "Hand the asset to an employee straight away (optional). Later moves are done with Relocate.":
+    "Serahkan aset kepada pekerja terus (pilihan). Pemindahan kemudian dibuat dengan Pindah Lokasi.",
+  "Purchase and warranty. All optional: fill in what you know.": "Pembelian dan waranti. Semua pilihan: isi apa yang anda tahu.",
+  "Purchase, warranty and the extra fields of {category}. All optional.":
+    "Pembelian, waranti dan medan tambahan {category}. Semua pilihan.",
+  "Details for {category}": "Butiran {category}",
+  "Optional. A photo helps people recognise the asset.": "Pilihan. Foto membantu orang mengenali aset ini.",
+  "Asset & type": "Aset & jenis",
+  "The work": "Kerja",
+  "Which asset, and is it a repair or a scheduled service?": "Aset yang mana, dan adakah ia pembaikan atau servis berjadual?",
+  "While a job is In progress, the asset is shown as \"Under maintenance\".":
+    "Semasa kerja Sedang berjalan, aset dipaparkan sebagai \"Dalam Penyelenggaraan\".",
+  "What is done, by whom and for how much. Only the first field is required.":
+    "Apa yang dibuat, oleh siapa dan berapa kosnya. Hanya medan pertama wajib.",
+  "Only the dates that fit the type and status are shown.": "Hanya tarikh yang sesuai dengan jenis dan status dipaparkan.",
+  "Method": "Kaedah",
+  "Reason & value": "Sebab & nilai",
+  "Which asset should be disposed of?": "Aset yang mana perlu dilupuskan?",
+  "Choose one. Each has a short explanation.": "Pilih satu. Setiap satu ada penerangan ringkas.",
+  "Why it should go, and what it may still be worth. An Administrator approves it after you send it.":
+    "Mengapa ia perlu dilupuskan, dan berapa nilainya. Pentadbir akan meluluskannya selepas anda hantar.",
+
   // ---- Asset returns ----
   "Return": "Pulangkan",
   "Return {name}": "Pulangkan {name}",

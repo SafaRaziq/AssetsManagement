@@ -1,8 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import {
-  ArrowRight, Car, ChartColumn, ClipboardList, Laptop, MapPinned, Printer, QrCode, Wrench,
-} from "lucide-react";
+import { ArrowRight, ChartColumn, ClipboardList, MapPinned, Wrench } from "lucide-react";
 import { FractalGlass } from "@/components/brand/fractal-glass";
 import { Button } from "@/components/ui/button";
 import { LandingFooter } from "@/components/landing/landing-footer";
@@ -46,13 +44,6 @@ const features = [
   },
 ];
 
-// Example cards in the hero picture (decoration only, not real data).
-const previewCards = [
-  { icon: Laptop, tag: "AST-00042", name: "Laptop · 14 inch", status: "In use", tone: "bg-emerald-500" },
-  { icon: Car, tag: "AST-00108", name: "Pickup truck", status: "Under maintenance", tone: "bg-amber-500" },
-  { icon: Printer, tag: "AST-00077", name: "Office printer", status: "Available", tone: "bg-sky-500" },
-];
-
 export default async function Home() {
   if (await getCurrentUser()) redirect("/dashboard");
   const company = await getCompanyInfo();
@@ -65,63 +56,40 @@ export default async function Home() {
       <LandingHeader companyName={companyName} isSetUp={company.isSetUp} />
 
       <main className="flex-1">
-        {/* ---------- Hero ---------- */}
-        <section className="mx-auto grid max-w-6xl items-center gap-12 px-6 pt-16 pb-20 lg:grid-cols-2 lg:pt-24">
-          <div className="text-center lg:text-left">
-            <span className="glass-panel inline-flex items-center rounded-full px-3 py-1 text-xs font-medium">
-              Internal system · for {companyName} staff
-            </span>
-            <h1 className="mt-6 text-4xl font-bold tracking-tight text-balance sm:text-6xl">
-              {companyName} <span className="text-primary">asset portal</span>
-            </h1>
-            <p className="mx-auto mt-6 max-w-xl text-lg text-pretty text-foreground/75 lg:mx-0">
-              Know where every company asset is, who has it, and what condition it is in.
-            </p>
-            <div className="mt-10 flex flex-col items-center justify-center gap-3 sm:flex-row lg:justify-start">
-              {company.isSetUp ? (
-                <>
-                  <Button size="lg" asChild className="shadow-lg">
-                    <Link href="/login">Log in <ArrowRight /></Link>
-                  </Button>
-                  <Button size="lg" variant="outline" asChild className="glass-panel">
-                    <Link href="/signup">Request an account</Link>
-                  </Button>
-                </>
-              ) : (
-                <Button size="lg" asChild className="shadow-lg">
-                  <Link href="/signup">Set up your company <ArrowRight /></Link>
+        {/* ---------- Hero: text only, big and bold ----------
+            One short headline in two lines (the second in the company colour),
+            one sentence, two buttons. No pictures: the type does the work. */}
+        <section className="mx-auto flex max-w-5xl flex-col items-center px-6 pt-24 pb-24 text-center sm:pt-32 sm:pb-28">
+          <p className="text-xs font-semibold tracking-[0.25em] text-foreground/60 uppercase">
+            {companyName} · Asset portal
+          </p>
+          <h1 className="mt-8 text-5xl leading-[0.95] font-extrabold tracking-tighter text-balance sm:text-7xl lg:text-8xl">
+            Every asset.
+            <span className="block text-primary">One place.</span>
+          </h1>
+          <p className="mt-8 max-w-xl text-lg text-pretty text-foreground/70 sm:text-xl">
+            Know where every company asset is, who has it, and what condition it is in.
+          </p>
+          <div className="mt-10 flex flex-col items-center gap-4 sm:flex-row">
+            {company.isSetUp ? (
+              <>
+                <Button size="lg" asChild className="h-12 rounded-full px-8 text-base shadow-lg">
+                  <Link href="/login">Log in <ArrowRight /></Link>
                 </Button>
-              )}
-            </div>
-            {company.isSetUp && (
-              <p className="mt-4 text-sm text-foreground/70">New here? Sign up and start right away.</p>
+                <Link href="/signup" className="text-base font-medium underline-offset-4 hover:underline">
+                  New here? Create an account
+                </Link>
+              </>
+            ) : (
+              <Button size="lg" asChild className="h-12 rounded-full px-8 text-base shadow-lg">
+                <Link href="/signup">Set up your company <ArrowRight /></Link>
+              </Button>
             )}
-          </div>
-
-          {/* Hero picture: a stack of frosted asset cards floating on the glass. */}
-          <div aria-hidden className="relative mx-auto hidden h-80 w-full max-w-md sm:block">
-            {previewCards.map((c, i) => (
-              <div key={c.tag}
-                className="glass-panel absolute flex w-72 items-center gap-4 rounded-2xl p-4 transition-transform duration-500 hover:-translate-y-1"
-                style={{ top: `${i * 6.5}rem`, left: `${[0, 4.5, 1.5][i]}rem`, rotate: `${[-3, 2, -1][i]}deg` }}>
-                <span className="flex size-11 items-center justify-center rounded-xl bg-primary text-primary-foreground">
-                  <c.icon className="size-5" />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="font-mono text-xs text-muted-foreground">{c.tag}</p>
-                  <p className="truncate font-medium">{c.name}</p>
-                  <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
-                    <span className={`size-2 rounded-full ${c.tone}`} /> {c.status}
-                  </p>
-                </div>
-                <QrCode className="size-8 text-muted-foreground/60" />
-              </div>
-            ))}
           </div>
         </section>
 
         {/* ---------- Asset sections strip ---------- */}
-        <section className="px-6">
+        <section id="asset-groups" className="scroll-mt-24 px-6">
           <ul className="glass-panel mx-auto flex max-w-5xl flex-wrap justify-center gap-x-10 gap-y-4 rounded-2xl px-6 py-6">
             {/* The asset sections, from SECTIONS in lib/assets.ts. */}
             {SECTIONS.map((s) => (
@@ -133,7 +101,7 @@ export default async function Home() {
         </section>
 
         {/* ---------- Features ---------- */}
-        <section className="mx-auto max-w-6xl px-6 py-20">
+        <section id="features" className="mx-auto max-w-6xl scroll-mt-24 px-6 py-20">
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {features.map((f) => (
               <div key={f.title} className="glass-panel rounded-2xl p-6 transition-transform duration-300 hover:-translate-y-1">
@@ -148,7 +116,7 @@ export default async function Home() {
         </section>
       </main>
 
-      <LandingFooter companyName={companyName} />
+      <LandingFooter companyName={companyName} isSetUp={company.isSetUp} />
     </div>
   );
 }

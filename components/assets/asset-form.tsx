@@ -6,10 +6,11 @@ import { saveAsset } from "@/app/(app)/assets/actions";
 import { quickAddBrand, quickAddModel } from "@/app/(app)/master-data/actions";
 import { QuickAdd } from "@/components/assets/quick-add";
 import { FieldError, FormMessage } from "@/components/forms/form-message";
+import { StepForm } from "@/components/forms/step-form";
 import { SubmitButton } from "@/components/forms/submit-button";
+import { useT } from "@/components/i18n/language-provider";
 import { CheckboxField, SelectField, TextAreaField, TextField, selectClass } from "@/components/master-data/fields";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { EDITABLE_STATUSES, NO_SECTION_HINTS, STATUS_LABELS, sectionInfo, statusChoices, type AssetSection, type AssetStatus } from "@/lib/assets";
 import type { Json, Tables } from "@/lib/types";
@@ -47,13 +48,15 @@ type Props = {
 };
 
 /**
- * Create / edit form for an asset. Standard fields are always shown; the
- * "Details for <category>" card changes when another category is chosen, because
- * every category has its own custom fields (defined in Master data → Categories).
+ * Create / edit form for an asset, in 4 small steps (components/forms/step-form.tsx):
+ *   1 What is it?  2 Where & who  3 Purchase & details  4 Photo & notes
+ * The "Details for <category>" fields in step 3 change when another category is
+ * chosen, because every category has its own custom fields (Master data → Categories).
  */
 export function AssetForm({
   asset, categories, departments, locations, brands: savedBrands, models: savedModels, employees, fields, currency, photoUrl,
 }: Props) {
+  const t = useT();
   const [state, formAction] = useActionState(saveAsset, undefined);
   // The chosen category is kept in React state so the custom fields can follow it.
   const [categoryId, setCategoryId] = useState(asset?.category_id ?? (categories.length === 1 ? categories[0].value : ""));
@@ -86,20 +89,29 @@ export function AssetForm({
   const statusEditable = !asset || (EDITABLE_STATUSES as readonly AssetStatus[]).includes(asset.status);
   const choices = statusChoices(Boolean(asset?.assigned_employee_id));
 
-  return (
-    <form action={formAction} className="grid gap-6">
-      <input type="hidden" name="id" value={asset?.id ?? ""} />
-      <FormMessage state={state} />
+  // Field names per step: after a server error the form opens the step with the problem.
+  const customNames = categoryFields.map((f) => `cf_${f.field_key}`);
 
-      <Card>
-        <CardHeader>
-          <CardTitle>General</CardTitle>
-          <CardDescription>
-            {asset ? <>Asset tag <span className="font-mono">{asset.asset_tag}</span> (fixed).</>
-              : "The asset tag (e.g. AST-00001) is created automatically when you save."}
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="grid gap-4 sm:grid-cols-2">
+  return (
+    <StepForm
+      action={formAction}
+      state={state}
+      // Editing: Save is on every step (often only one field changes).
+      submitOnEveryStep={Boolean(asset)}
+      before={<>
+        <input type="hidden" name="id" value={asset?.id ?? ""} />
+        <FormMessage state={state} />
+      </>}
+      submit={<SubmitButton pendingText="Saving…">{asset ? "Save changes" : "Create asset"}</SubmitButton>}
+      cancel={<Button variant="ghost" asChild><Link href={asset ? `/assets/${asset.id}` : "/assets"}>{t("Cancel")}</Link></Button>}
+      steps={[
+        {
+          title: "What is it?",
+          description: asset
+            ? <>{t("Asset tag")} <span className="font-mono">{asset.asset_tag}</span> ({t("fixed")}).</>
+            : t("Name and category first. The asset tag (e.g. AST-00001) is created automatically when you save."),
+          fields: ["name", "categoryId", "brandId", "modelId", "serialNumber", "oldTag"],
+          content: <div className="grid items-start gap-4 sm:grid-cols-2">
           <TextField name="name" label="Name" state={state} required defaultValue={asset?.name}
             placeholder={hints.name} className="sm:col-span-2" />
 
@@ -125,23 +137,6 @@ export function AssetForm({
             <FieldError state={state} name="categoryId" />
           </div>
 
-          {statusEditable ? (
-            <SelectField name="status" label="Status" state={state} defaultValue={asset?.status ?? "available"}
-              options={choices.map((s) => ({ value: s, label: STATUS_LABELS[s] }))}
-              hint={asset?.assigned_employee_id
-                ? "Damaged / Lost keep the holder. To take it back, use Relocate."
-                : "“In use” is set by Relocate, “Disposed” by the disposal workflow."} />
-          ) : (
-            <div className="grid gap-2">
-              <Label>Status</Label>
-              <p className="flex h-9 items-center text-sm">{STATUS_LABELS[asset!.status]} (changed by its workflow)</p>
-            </div>
-          )}
-
-          <SelectField name="departmentId" label="Department" state={state} defaultValue={asset?.department_id ?? ""}
-            options={[{ value: "", label: "— None —" }, ...departments]} />
-          <SelectField name="locationId" label="Location" state={state} defaultValue={asset?.location_id ?? ""}
-            options={[{ value: "", label: "— None —" }, ...locations]} />
           <div className="grid content-start gap-2">
             <Label htmlFor="f-brandId">Brand</Label>
             {/* key + onChange: same pattern as Category above */}
@@ -192,47 +187,58 @@ export function AssetForm({
             placeholder={hints.serial} />
           <TextField name="oldTag" label="Old / company tag (optional)" state={state} defaultValue={asset?.old_tag ?? ""}
             placeholder="e.g. ISB/FA/CP/2026/004-1" hint="Your own or previous tag. Searchable; may repeat." />
-        </CardContent>
-      </Card>
+          </div>,
+        },
+        {
+          title: "Where & who",
+          description: t("Its status, where it is kept and who uses it. All optional except the status."),
+          fields: ["status", "departmentId", "locationId", "assignEmployeeId", "assignedAt", "requestable"],
+          content: <div className="grid gap-5">
+            <div className="grid items-start gap-4 sm:grid-cols-2">
+          {statusEditable ? (
+            <SelectField name="status" label="Status" state={state} defaultValue={asset?.status ?? "available"}
+              options={choices.map((s) => ({ value: s, label: STATUS_LABELS[s] }))}
+              hint={asset?.assigned_employee_id
+                ? "Damaged / Lost keep the holder. To take it back, use Relocate."
+                : "“In use” is set by Relocate, “Disposed” by the disposal workflow."} />
+          ) : (
+            <div className="grid gap-2">
+              <Label>Status</Label>
+              <p className="flex h-9 items-center text-sm">{STATUS_LABELS[asset!.status]} (changed by its workflow)</p>
+            </div>
+          )}
 
-      {!asset && employees.length > 0 && (
-        <Card>
-          <CardHeader>
-            <CardTitle>Assign (optional)</CardTitle>
-            <CardDescription>
-              Hand the asset to an employee straight away. Later moves are done with Relocate.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="grid gap-4 sm:grid-cols-2">
+          <SelectField name="departmentId" label="Department" state={state} defaultValue={asset?.department_id ?? ""}
+            options={[{ value: "", label: "— None —" }, ...departments]} />
+          <SelectField name="locationId" label="Location" state={state} defaultValue={asset?.location_id ?? ""}
+            options={[{ value: "", label: "— None —" }, ...locations]} />
+            </div>
+            {!asset && employees.length > 0 && (
+              <div className="grid gap-4 rounded-lg border border-dashed p-4 sm:grid-cols-2">
+                <p className="text-sm text-muted-foreground sm:col-span-2">
+                  {t("Hand the asset to an employee straight away (optional). Later moves are done with Relocate.")}
+                </p>
             <SelectField name="assignEmployeeId" label="Assigned to" state={state} defaultValue=""
               options={[{ value: "", label: "— Nobody (in store) —" }, ...employees]} />
             <TextField name="assignedAt" label="Assigned date" type="date" state={state}
               defaultValue={new Date().toISOString().slice(0, 10)} hint="Can be in the past for older hand-outs." />
-          </CardContent>
-        </Card>
-      )}
-
-      {/* Restricted by default: staff can only ask for assets ticked here. */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Asset requests</CardTitle>
-          <CardDescription>
-            Staff and other users can only request assets that are ticked here AND Available (in the store).
-            Leave it unticked for spares, servers, network equipment and anything not meant to be handed out.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
+              </div>
+            )}
+            <div className="rounded-lg bg-muted/50 p-4">
           <CheckboxField name="requestable" label="Open for asset requests" state={state}
             defaultChecked={asset?.requestable ?? false}
             hint="When ticked, the asset is listed on the Asset requests page while it is Available. It stays ticked when handed out, so it is offered again when it comes back." />
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Purchase &amp; warranty</CardTitle>
-        </CardHeader>
-        <CardContent className="grid gap-4 sm:grid-cols-2">
+            </div>
+          </div>,
+        },
+        {
+          title: "Purchase & details",
+          description: categoryFields.length > 0
+            ? t("Purchase, warranty and the extra fields of {category}. All optional.", { category: categoryName ?? "" })
+            : t("Purchase and warranty. All optional: fill in what you know."),
+          fields: ["purchaseDate", "purchaseCost", "supplier", "warrantyExpiry", ...customNames],
+          content: <div className="grid gap-5">
+            <div className="grid items-start gap-4 sm:grid-cols-2">
           <TextField name="purchaseDate" label="Purchase date" type="date" state={state}
             defaultValue={asset?.purchase_date ?? ""} />
           <TextField name="purchaseCost" label={`Purchase cost (${currency})`} type="number" step="0.01" min="0"
@@ -241,16 +247,10 @@ export function AssetForm({
             placeholder={hints.supplier} />
           <TextField name="warrantyExpiry" label="Warranty expiry" type="date" state={state}
             defaultValue={asset?.warranty_expiry ?? ""} />
-        </CardContent>
-      </Card>
-
-      {categoryFields.length > 0 && (
-        <Card>
-          <CardHeader>
-            <CardTitle>Details for {categoryName}</CardTitle>
-            <CardDescription>Extra fields of this category.</CardDescription>
-          </CardHeader>
-          <CardContent className="grid gap-4 sm:grid-cols-2">
+            </div>
+            {categoryFields.length > 0 && (
+              <div className="grid gap-4 border-t pt-5 sm:grid-cols-2">
+                <p className="text-sm font-medium sm:col-span-2">{t("Details for {category}", { category: categoryName ?? "" })}</p>
             {categoryFields.map((f) => {
               const name = `cf_${f.field_key}`;
               const current = saved[f.field_key];
@@ -275,15 +275,15 @@ export function AssetForm({
                     defaultValue={current === undefined || typeof current === "object" ? "" : String(current)} />;
               }
             })}
-          </CardContent>
-        </Card>
-      )}
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Photo &amp; notes</CardTitle>
-        </CardHeader>
-        <CardContent className="grid gap-4">
+              </div>
+            )}
+          </div>,
+        },
+        {
+          title: "Photo & notes",
+          description: t("Optional. A photo helps people recognise the asset."),
+          fields: ["photo", "removePhoto", "notes"],
+          content: <div className="grid gap-4">
           {photoUrl && (
             <div className="flex items-end gap-4">
               {/* eslint-disable-next-line @next/next/no-img-element -- signed URL that expires; no image optimizer needed */}
@@ -299,15 +299,9 @@ export function AssetForm({
             <FieldError state={state} name="photo" />
           </div>
           <TextAreaField name="notes" label="Notes" state={state} defaultValue={asset?.notes ?? ""} rows={3} />
-        </CardContent>
-      </Card>
-
-      <div className="flex gap-2">
-        <SubmitButton pendingText="Saving…">{asset ? "Save changes" : "Create asset"}</SubmitButton>
-        <Button variant="outline" asChild>
-          <Link href={asset ? `/assets/${asset.id}` : "/assets"}>Cancel</Link>
-        </Button>
-      </div>
-    </form>
+          </div>,
+        },
+      ]}
+    />
   );
 }

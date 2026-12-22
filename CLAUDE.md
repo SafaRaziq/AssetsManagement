@@ -268,4 +268,9 @@ Any asset type (IT, vehicles, furniture, office equipment, machinery…).
   My assets with Return button, My returns, Return history) and the asset page; sidebar badge counts returns too;
   notification kinds asset_return / asset_return_decided. `ReturnAssetButton` stays mounted when waiting (else the
   success message vanishes on refresh). pgTAP 18_asset_returns (27): 452 total. 12 browser checks.
+- Landing + forms (2026-12-22): text-only hero ("Every asset. / One place.") and minimal footer (LINKS: Features,
+  Asset groups, Log in, Sign up; `#features` / `#asset-groups` anchors). `StepForm` (components/forms/step-form.tsx):
+  asset form 4 steps, maintenance 3, disposal request 3 (all inputs stay in the DOM, form is `noValidate`, steps are
+  checked with checkValidity; server field errors open their step; editing = Save on every step). Required fields
+  show a red star (fields.tsx `FieldLabel`); AssetPicker `required`. 23 browser checks.
 - Next: Phase 9 (bulk import from Excel/CSV), Phase 10 (audit log).

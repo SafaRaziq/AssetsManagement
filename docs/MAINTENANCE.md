@@ -118,7 +118,9 @@ friendly UI. The real rules are the RLS policies in `supabase/migrations/`, test
 | The glass design | "Fractal glass" block at the end of `app/globals.css` |
 | Light / dark theme colours | `:root` and `.dark` at the top of `app/globals.css` |
 | Assets per page in lists | `PAGE_SIZE` in `lib/assets.ts` |
-| Landing page texts | the arrays at the top of `app/page.tsx` |
+| Landing page texts | the arrays at the top of `app/page.tsx` (hero = the text-only block under "Hero") |
+| Landing page footer links | `LINKS` in `components/landing/landing-footer.tsx` |
+| Step-by-step forms (steps, Next / Back) | `components/forms/step-form.tsx`, used by the asset, maintenance and disposal-request forms (see recipe 5.8) |
 | A Malay translation | one line in `lib/i18n/ms.ts` (see recipe 5.7) |
 | The asset undertaking form (print) | `app/print/undertaking/[id]/page.tsx`, data from SQL `asset_request_form()` |
 
@@ -223,6 +225,15 @@ up in `lib/i18n/ms.ts`. A text that is not in the dictionary simply stays Englis
    text must match exactly (capitals, dots, `{placeholders}`).
 
 The BM / EN button (`components/i18n/language-toggle.tsx`) stores the choice in the cookie `lang`.
+
+### 5.8 Split a long form into steps
+
+Use `<StepForm>` (`components/forms/step-form.tsx`) instead of `<form>`; see `components/disposals/request-form.tsx`
+for the shortest example. Give it the Server Action, the form `state`, the submit button and a list of steps:
+`{ title, description, fields: ["input names in this step"], content: <the inputs> }`.
+All steps stay in the page (only hidden), so ONE submit sends every field. "Next" checks the `required` fields of
+the step first; a server error opens the step listed in `fields`. When editing, pass `submitOnEveryStep`.
+Required fields get a red star automatically (`TextField`, `SelectField`, `TextAreaField` with `required`).
 
 ---
 
