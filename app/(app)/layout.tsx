@@ -58,6 +58,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
       appName={APP_NAME}
       defaultCollapsed={collapsed}
       canManageMembers={canManageMembers}
+      canViewAuditLog={can(role, "viewAuditLog")}
       disposalsWaiting={disposalsWaiting ?? 0}
       assetRequestsWaiting={(assetRequestsWaiting ?? 0) + (returnsWaiting ?? 0)}
       itemRequestsWaiting={itemRequestsWaiting ?? 0}

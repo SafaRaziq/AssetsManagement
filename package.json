@@ -17,6 +17,7 @@
     "admin:create": "node --env-file=.env.local scripts/create-admin.mjs",
     "db:test:remote": "node --env-file=.env.local scripts/run-pgtap.mjs",
     "db:demo": "node --env-file=.env.local scripts/load-demo-data.mjs",
+    "db:demo:activity": "node --env-file=.env.local scripts/demo-activity.mjs",
     "photos:previews": "node --env-file=.env.local scripts/make-photo-previews.mjs"
   },
   "dependencies": {

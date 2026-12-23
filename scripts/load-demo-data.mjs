@@ -17,6 +17,8 @@
  * Part 4 (scripts/demo-command-center.mjs): better details for some assets (car
  * prices, plates, road tax), Monitor and TV categories, the Command Center room
  * with its video wall, TVs and operator screens, and a monitor per desktop user.
+ * Part 5 (scripts/demo-activity.mjs, run on its own: npm run db:demo:activity): 20 more of
+ * everything (employees, assets, maintenance + photos, requests, returns, disposals), done as the demo logins.
  *
  * It uses the server-only secret key (from .env.local), so it bypasses RLS:
  * never run code like this in the browser. Every step skips what is already

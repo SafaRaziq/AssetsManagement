@@ -7,6 +7,7 @@ import { ReturnAssetButton } from "@/components/asset-returns/return-button";
 import { RequestAssetButton } from "@/components/asset-requests/request-button";
 import { AssetPicture } from "@/components/assets/asset-picture";
 import { MovementHistory } from "@/components/assets/movement-history";
+import { AssetChangeHistory } from "@/components/audit/asset-change-history";
 import { DisposalStatusBadge } from "@/components/disposals/status-badge";
 import { MaintenanceTable } from "@/components/maintenance/maintenance-table";
 import { StatusBadge } from "@/components/assets/status-badge";
@@ -319,6 +320,9 @@ export default async function AssetDetailPage({ params, searchParams }: PageProp
           </CardContent>
         </Card>
       )}
+
+      {/* Audit log lines about this asset: Administrators and Auditors only. */}
+      {can(role, "viewAuditLog") && <AssetChangeHistory assetId={asset.id} />}
 
       <p className="text-xs text-muted-foreground">
         Created {formatDateTime(asset.created_at)}

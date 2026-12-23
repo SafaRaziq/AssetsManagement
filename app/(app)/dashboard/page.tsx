@@ -1,6 +1,6 @@
 import Link from "next/link";
 import {
-  Archive, ArrowRight, ArrowRightLeft, CircleCheck, type LucideIcon, Package,
+  Archive, ArrowRight, ArrowRightLeft, CircleCheck, HandHelping, type LucideIcon, Package, ShieldAlert,
   Sparkles, UserCheck, Wallet, Wrench,
 } from "lucide-react";
 import { AssetPicture } from "@/components/assets/asset-picture";
@@ -13,13 +13,12 @@ import { CountUp } from "@/components/dashboard/count-up";
 import { DashboardFilters } from "@/components/dashboard/dashboard-filters";
 import { DashboardGroup } from "@/components/dashboard/dashboard-group";
 import { DashboardLink, DashboardNav } from "@/components/dashboard/dashboard-nav";
-import { StatTile } from "@/components/app/stat-tile";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { displayPhotoUrls } from "@/lib/asset-pages";
 import { ASSET_STATUSES, SECTIONS, STATUS_LABELS, type AssetSection } from "@/lib/assets";
 import { cookies } from "next/headers";
 import { DASHBOARD_HIDDEN_COOKIE, dashboardHref, hiddenGroupsFrom, type DashboardFilterValues } from "@/lib/dashboard";
-import { formatDate, formatMoney, formatNumber, formatTimeAgo, MONTH_NAMES } from "@/lib/format";
+import { formatDate, formatMoney, formatTimeAgo, MONTH_NAMES } from "@/lib/format";
 import { requireUser } from "@/lib/auth";
 import { TIME_ZONE } from "@/lib/config";
 import { requireOrg } from "@/lib/org";
@@ -328,6 +327,27 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
   const maintValues = maintMonths.map((ym) => Math.round((maintRows ?? [])
     .filter((r) => shownIds.has(r.asset_id) && r.completed_on?.startsWith(ym))
     .reduce((sum, r) => sum + Number(r.cost ?? 0), 0)));
+
+  // ---- Staff only: their own requests (RLS returns only their own rows) and pictures of what they hold.
+  const [myAssetRequests, myReturns, myItemRequests] = seesAll ? [[], [], []] : await Promise.all([
+    supabase.from("asset_requests").select("status").eq("requested_by", user.id).then((r) => r.data ?? []),
+    supabase.from("asset_returns").select("status").eq("requested_by", user.id).then((r) => r.data ?? []),
+    supabase.from("item_requests").select("status").then((r) => r.data ?? []),
+  ]);
+  const allMine: string[] = [...myAssetRequests, ...myReturns, ...myItemRequests].map((r) => r.status);
+  // Every kind of request in five plain steps (an approved replacement is still being done).
+  const requestSteps = [
+    { label: t("Waiting"), count: allMine.filter((s) => s === "pending").length },
+    { label: t("Being done"), count: myItemRequests.filter((r) => r.status === "approved").length },
+    { label: t("Done"), count: myAssetRequests.filter((r) => r.status === "approved").length
+        + myReturns.filter((r) => r.status === "received").length + myItemRequests.filter((r) => r.status === "completed").length },
+    { label: t("Rejected"), count: allMine.filter((s) => s === "rejected").length },
+    { label: t("Cancelled"), count: allMine.filter((s) => s === "cancelled").length },
+  ];
+  const myOpenRequests = requestSteps[0].count + requestSteps[1].count;
+  const myHeld = seesAll ? [] : active.slice(0, 6);
+  const myPhotos = seesAll ? new Map() : await displayPhotoUrls(myHeld.map((a) => a.id), "thumb");
+  const myWarrantySoon = warrantySlices[1].count;
 
   // A sentence that says what is being shown, e.g. "IT assets · Laptop · bought in March 2025".
   const monthName = filters.month ? t(MONTH_NAMES[Number(filters.month) - 1]) : "";
@@ -719,10 +739,81 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
           </DashboardGroup>
         </>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <StatTile label={t("Assets assigned to you")} value={formatNumber(active.length)}
-            note={<Link href="/assets" className="underline">{t("See my assets")}</Link>} />
-        </div>
+        // ---- Staff: only what matters to them, in three small charts and a list.
+        <>
+          <dl className="animate-fade-up grid grid-cols-2 gap-px overflow-hidden rounded-xl border bg-border sm:grid-cols-4">
+            <Stat icon={Package} label={t("Assets I hold")} value={<CountUp value={active.length} />}
+              note={t("{n} in use", { n: inUse })} />
+            <Stat icon={Wrench} label={t("In repair or damaged")} value={<CountUp value={inRepair + damaged} />}
+              note={t("{n} damaged", { n: damaged })} tone="text-amber-600 dark:text-amber-400" />
+            <Stat icon={HandHelping} label={t("My open requests")} value={<CountUp value={myOpenRequests} />}
+              note={t("{n} in total", { n: allMine.length })} tone="text-blue-600 dark:text-blue-400" />
+            <Stat icon={ShieldAlert} label={t("Warranty ends soon")} value={<CountUp value={myWarrantySoon} />}
+              note={t("Within 90 days")} tone="text-red-600 dark:text-red-400" />
+          </dl>
+          {/* Two per row: the doughnuts need room for their legend. */}
+          <div className="grid gap-6 lg:grid-cols-2">
+            <Card className="animate-fade-up" style={{ "--i": 1 } as React.CSSProperties}>
+              <CardHeader>
+                <CardTitle>{t("My assets by status")}</CardTitle>
+                <CardDescription>{t("Everything assigned to you")}</CardDescription>
+              </CardHeader>
+              <CardContent><StatusDoughnut slices={statusSlices} /></CardContent>
+            </Card>
+            <Card className="animate-fade-up" style={{ "--i": 2 } as React.CSSProperties}>
+              <CardHeader>
+                <CardTitle>{t("Warranty of my assets")}</CardTitle>
+                <CardDescription>{t("Report a fault early while the warranty still covers it")}</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <LegendDoughnut slices={warrantySlices} centerLabel={t("assets")} ariaLabel={t("Warranty of my assets")} />
+              </CardContent>
+            </Card>
+            <Card className="animate-fade-up" style={{ "--i": 3 } as React.CSSProperties}>
+              <CardHeader>
+                <CardTitle>{t("My requests")}</CardTitle>
+                <CardDescription>{t("Asset requests, returns, replacements and upgrades")}</CardDescription>
+              </CardHeader>
+              <CardContent>
+                {allMine.length ? (
+                  <HorizontalBars labels={requestSteps.map((s) => s.label)} values={requestSteps.map((s) => s.count)}
+                    ariaLabel={t("My requests")} colorIndex={2} />
+                ) : (
+                  <p className="py-10 text-center text-sm text-muted-foreground">{t("You have not sent any request yet.")}</p>
+                )}
+              </CardContent>
+            </Card>
+          <Card className="animate-fade-up" style={{ "--i": 4 } as React.CSSProperties}>
+            <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
+              <div>
+                <CardTitle>{t("Assets I hold")}</CardTitle>
+                <CardDescription>{t("Open one to return it or ask for a replacement or upgrade")}</CardDescription>
+              </div>
+              <div className="flex gap-3 text-sm">
+                <Link href="/asset-requests" className="text-primary hover:underline">{t("Request an asset")}</Link>
+                <Link href="/assets" className="text-primary hover:underline">{t("See my assets")}</Link>
+              </div>
+            </CardHeader>
+            <CardContent>
+              {myHeld.length === 0 && <p className="text-sm text-muted-foreground">{t("No assets are assigned to you yet.")}</p>}
+              <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+                {myHeld.map((a) => (
+                  <li key={a.id}>
+                    <Link href={`/assets/${a.id}`} className="flex items-center gap-3 rounded-lg border p-2 transition-colors hover:bg-muted/50">
+                      <AssetPicture photoUrl={myPhotos.get(a.id)?.url} category={a.category?.name}
+                        section={a.category?.section as AssetSection | undefined} className="size-12 shrink-0 rounded-md" />
+                      <span className="min-w-0">
+                        <span className="block truncate text-sm font-medium">{a.name}</span>
+                        <span className="block truncate text-xs text-muted-foreground">{a.asset_tag} · {t(STATUS_LABELS[a.status])}</span>
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </CardContent>
+          </Card>
+          </div>
+        </>
       )}
     </DashboardNav>
   );

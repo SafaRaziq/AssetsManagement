@@ -298,6 +298,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"audit_log": {
+                  Row: {
+                    "action": string,"actor_id": string | null,"actor_name": string | null,"actor_role": string | null,"asset_id": string | null,"id": number,"new_values": Json | null,"occurred_at": string,"old_values": Json | null,"organization_id": string,"record_id": string | null,"record_label": string | null,"table_name": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "action": string,"actor_id"?: string | null,"actor_name"?: string | null,"actor_role"?: string | null,"asset_id"?: string | null,"id"?: never,"new_values"?: Json | null,"occurred_at"?: string,"old_values"?: Json | null,"organization_id": string,"record_id"?: string | null,"record_label"?: string | null,"table_name": string
+                  }
+                  Update: {
+                    "action"?: string,"actor_id"?: string | null,"actor_name"?: string | null,"actor_role"?: string | null,"asset_id"?: string | null,"id"?: never,"new_values"?: Json | null,"occurred_at"?: string,"old_values"?: Json | null,"organization_id"?: string,"record_id"?: string | null,"record_label"?: string | null,"table_name"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "audit_log_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"brands": {
                   Row: {
                     "created_at": string,"id": string,"is_active": boolean,"logo_path": string | null,"name": string,"organization_id": string,"sections": (Database["public"]['Enums']["asset_section"])[],"updated_at": string

@@ -5,7 +5,7 @@ import { useState } from "react";
 import { usePathname } from "next/navigation";
 import {
   ChevronRight, FileBarChart, HandHelping, LayoutDashboard, LayoutGrid, Menu,
-  Package, Recycle, UserCog, Users, Wrench, X, ArrowUpCircle,
+  Package, Recycle, ShieldCheck, UserCog, Users, Wrench, X, ArrowUpCircle,
 } from "lucide-react";
 import { NavLink } from "@/components/app/nav-link";
 import { BrandMark } from "@/components/brand/brand-mark";
@@ -28,6 +28,8 @@ type Props = {
   /** Initial state from the cookie, so the first render already has the right width. */
   defaultCollapsed: boolean;
   canManageMembers: boolean;
+  /** Audit log link under Settings (Administrators + Auditors). */
+  canViewAuditLog: boolean;
   canManageMasterData: boolean;
   /** Company settings link in the profile menu (Administrators + ICT Officers). */
   canViewCompanySettings: boolean;
@@ -58,7 +60,7 @@ type Props = {
  *   you pick a page or tap outside it.
  */
 export function AppShell({
-  appName, defaultCollapsed, canManageMembers, canManageMasterData, canViewCompanySettings, canViewAllAssets, disposalsWaiting, assetRequestsWaiting, itemRequestsWaiting, notifications, organization, brandColor, user, children,
+  appName, defaultCollapsed, canManageMembers, canViewAuditLog, canManageMasterData, canViewCompanySettings, canViewAllAssets, disposalsWaiting, assetRequestsWaiting, itemRequestsWaiting, notifications, organization, brandColor, user, children,
 }: Props) {
   const [collapsed, setCollapsed] = useState(defaultCollapsed);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -107,6 +109,7 @@ export function AppShell({
   const settingsItems = [
     { href: "/settings/profile", icon: UserCog, label: "My profile" },
     ...(canManageMembers ? [{ href: "/settings/members", icon: Users, label: "Users & members" }] : []),
+    ...(canViewAuditLog ? [{ href: "/settings/audit-log", icon: ShieldCheck, label: "Audit log" }] : []),
   ];
 
   return (

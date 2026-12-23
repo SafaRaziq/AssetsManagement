@@ -323,4 +323,20 @@ Any asset type (IT, vehicles, furniture, office equipment, machinery…).
   Asset request print (/print/undertaking/[id]) restyled as Asset Request Form IT/ARF/001; the paper forms print in ENGLISH
   like the originals (`components/print/paper-form.tsx`). pgTAP 22_item_requests (28): 506 total. 21 browser checks.
 - Dashboard layout (2026-12-23, after "too crowded" twice): banner = greeting + "Needs attention" drop-down top right (`components/dashboard/attention-menu.tsx`, radix Popover: waiting requests, low stock, expiring soon) + filters + slim strip of 6 numbers (`Stat`). Then CHARTS FIRST in 4 tabs (`chart-tabs.tsx`, only the open tab is drawn): Overview (status, value by asset group, purchases, top categories), Value & age (purchase cost vs book value per group, asset age), Departments & rooms, Warranty & maintenance (warranty doughnut, maintenance cost last 12 months). New chart shapes in charts.tsx: HorizontalBars, SimpleColumns, PairedColumns, LegendDoughnut. Below: Asset groups (hidden by default) + Recent activity, each with Hide / Show (cookie `dashboard_hidden`). 13 browser checks.
-- Next: Phase 9 (bulk import from Excel/CSV), Phase 10 (audit log).
+- Phase 9 (bulk import) SKIPPED (student's choice 2026-12-23): future work in the report.
+- Phase 10 audit log (2026-12-23): done. `audit_log` (23 tables now), written ONLY by trigger `audit_row_change()` on 18 tables
+  (not notifications / asset_movements / access_requests / profiles); UPDATE keeps only changed fields (old + new), skips id,
+  created/updated_at/_by, invitation token, next_asset_number; actor name + role copied; `asset_id` links maintenance /
+  requests / disposals to their asset. Read = Administrator + Auditor (RLS); nobody can edit or delete (no grants + guard
+  trigger; only a company delete takes its log along). Page /settings/audit-log under Settings in the sidebar (filters in the
+  URL, 50 per page, Excel / CSV = one row per changed field), "Change history" card on the asset page (Admin/Auditor).
+  Scripts run as the DB owner show as "System". pgTAP 23_audit_log (23): 529 total. 27 browser checks.
+- Staff dashboard (2026-12-23): 4 numbers (assets I hold, in repair or damaged, my open requests, warranty ends soon), charts
+  My assets by status, Warranty of my assets, My requests (all request kinds by step), and an Assets I hold list.
+- Demo data part 5 (2026-12-23): `scripts/demo-activity.mjs` (`npm run db:demo:activity`; skips if EMP-041 exists; `DRY_RUN=1`
+  rolls back): EMP-041…060, 20 assets (AST-00196…), 20 maintenance jobs + 37 demo photos ("Demo photo" band on the model
+  photo), 20 asset requests, 20 returns, 20 replacement / upgrade requests, 20 disposals. Every step runs AS the demo login
+  through the real RPCs (audit log shows names); disposal approval has no demo Admin login, so it is done by the DB owner
+  ("System" in the log, reviewed_by = first Administrator).
+- A Server Component cannot import a string constant from a "use client" file (it becomes a client reference): e.g.
+  `selectClass` from components/master-data/fields.tsx; the audit page keeps its own copy.
