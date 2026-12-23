@@ -18,3 +18,19 @@ export function dashboardHref(values: Partial<DashboardFilterValues>): string {
   }
   return query.size ? `/dashboard?${query}` : "/dashboard";
 }
+
+/**
+ * Dashboard groups that can be hidden with their "Hide" button (components/dashboard/dashboard-group.tsx).
+ * The choice is kept in a cookie for a year, so the server already draws the page the way the user left it.
+ */
+export const DASHBOARD_GROUPS = ["glance", "attention", "groups", "charts", "activity"] as const;
+export type DashboardGroupId = (typeof DASHBOARD_GROUPS)[number];
+export const DASHBOARD_HIDDEN_COOKIE = "dashboard_hidden";
+/** Hidden until the user opens them: the per-group tiles repeat the group buttons in the banner. */
+export const DEFAULT_HIDDEN_GROUPS: DashboardGroupId[] = ["groups"];
+
+/** Cookie text ("groups,charts", or "-" for nothing hidden) -> the hidden groups. */
+export function hiddenGroupsFrom(cookie: string | undefined): DashboardGroupId[] {
+  if (cookie === undefined) return DEFAULT_HIDDEN_GROUPS;
+  return cookie.split(",").filter((g): g is DashboardGroupId => (DASHBOARD_GROUPS as readonly string[]).includes(g));
+}

@@ -322,4 +322,5 @@ Any asset type (IT, vehicles, furniture, office equipment, machinery…).
   sidebar "Replacement & upgrade" + badge; dashboard Waiting rows; notification kinds item_request / item_request_decided.
   Asset request print (/print/undertaking/[id]) restyled as Asset Request Form IT/ARF/001; the paper forms print in ENGLISH
   like the originals (`components/print/paper-form.tsx`). pgTAP 22_item_requests (28): 506 total. 21 browser checks.
+- Tidy dashboard (2026-12-23): five groups (At a glance, Needs attention = waiting / low stock / expiring soon, Asset groups, Charts, Recent activity), each with a Hide / Show button (`components/dashboard/dashboard-group.tsx`, cookie `dashboard_hidden`, hidden group shows a one-line summary; "Asset groups" hidden by default, `DEFAULT_HIDDEN_GROUPS` in lib/dashboard.ts). Waiting list shows only kinds with something waiting. 7 browser checks.
 - Next: Phase 9 (bulk import from Excel/CSV), Phase 10 (audit log).

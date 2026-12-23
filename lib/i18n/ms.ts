@@ -621,4 +621,16 @@ export const MS: Record<string, string> = {
   "Rejected by {name}": "Ditolak oleh {name}",
   "Approved by {name}": "Diluluskan oleh {name}",
   "Saving…": "Menyimpan…",
+  // Dashboard groups (2026-12-23)
+  "At a glance": "Sekilas pandang",
+  "Charts": "Carta",
+  "Hide": "Sembunyi",
+  "Show": "Papar",
+  "Needs attention": "Perlu perhatian",
+  "Recent activity": "Aktiviti terkini",
+  "Status, departments, purchases and top categories": "Status, jabatan, pembelian dan kategori teratas",
+  "{a} movements · {b} newly added": "{a} pergerakan · {b} baru ditambah",
+  "{a} waiting · {b} low stock · {c} expiring": "{a} menunggu · {b} stok rendah · {c} hampir tamat",
+  "{n} assets · {value}": "{n} aset · {value}",
+  "Expiring soon": "Hampir tamat tempoh",
 };
