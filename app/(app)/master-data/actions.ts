@@ -121,8 +121,12 @@ export async function saveCategory(_prev: FormState, formData: FormData): Promis
   const parsed = categorySchema.safeParse(values);
   if (!parsed.success) return zodErrorState(parsed.error, values);
 
-  const { id, name, section, code, description, usefulLifeMonths, isActive } = parsed.data;
-  const row = { name, section, code, description, useful_life_months: usefulLifeMonths, is_active: isActive };
+  const { id, name, section, code, description, usefulLifeMonths, minAvailable, isActive } = parsed.data;
+  const row = {
+    name, section, code, description, useful_life_months: usefulLifeMonths,
+    min_available: minAvailable, // dashboard low stock alert (null = none)
+    is_active: isActive,
+  };
   const supabase = await createClient();
   const { data, error } = id
     ? await supabase.from("asset_categories").update(row).eq("id", id).select("id")

@@ -62,6 +62,13 @@ export const categorySchema = z.object({
         // Fewer than 6 months is almost always a typo for YEARS (and such items are an expense, not an asset).
     .pipe(z.number().int("Whole months only").min(6, "At least 6 months (did you mean years? 4 years = 48)")
       .max(1200, "At most 1200").nullable()),
+  // Low stock alert on the dashboard: empty = no alert.
+  minAvailable: z
+    .string()
+    .trim()
+    .prefault("")
+    .transform((v) => (v === "" ? null : Number(v)))
+    .pipe(z.number().int("Whole number only").min(0, "0 or more").max(100000, "At most 100000").nullable()),
   isActive: checkbox,
 });
 

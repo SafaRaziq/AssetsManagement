@@ -21,7 +21,7 @@ export default async function CategoryDetailPage({ params }: PageProps<"/master-
 
   const { data: category } = await supabase
     .from("asset_categories")
-    .select("id, name, section, code, description, useful_life_months, is_active")
+    .select("id, name, section, code, description, useful_life_months, min_available, is_active")
     .eq("organization_id", organization.id)
     .eq("id", id)
     .maybeSingle();

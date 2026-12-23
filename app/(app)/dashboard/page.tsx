@@ -1,6 +1,7 @@
 import Link from "next/link";
 import {
-  ArrowRight, CalendarClock, CircleCheck, type LucideIcon, Package, Sparkles, UserCheck, Wallet,
+  Archive, ArrowRight, ArrowRightLeft, CalendarClock, CircleCheck, ClipboardCheck, type LucideIcon, Package,
+  PackageX, Sparkles, UserCheck, Wallet, Wrench,
 } from "lucide-react";
 import { AssetPicture } from "@/components/assets/asset-picture";
 import { DepartmentColumns, StatusDoughnut, ValueByYearLine } from "@/components/dashboard/charts";
@@ -66,7 +67,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
       .eq("organization_id", organization.id)
       .order("created_at", { ascending: false })
       .range(from, to)),
-    supabase.from("asset_categories").select("id, name, section").eq("organization_id", organization.id).order("name"),
+    supabase.from("asset_categories").select("id, name, section, min_available").eq("organization_id", organization.id).order("name"),
     supabase.from("profiles").select("full_name").eq("id", user.id).maybeSingle(),
   ]);
   const categories = categoryRows ?? [];
@@ -98,6 +99,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
 
   // ---- 4. Headline numbers.
   const totalValue = active.reduce((sum, a) => sum + Number(a.purchase_cost ?? 0), 0);
+  const disposed = shown.length - active.length;
   const inUse = active.filter((a) => a.status === "in_use").length;
   const available = active.filter((a) => a.status === "available").length;
   const inRepair = active.filter((a) => a.status === "under_maintenance").length;
@@ -189,6 +191,58 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
   const expiryList = [...expiryRows.filter((r) => (r[2] as number) >= 0), ...expiryRows.filter((r) => (r[2] as number) < 0).reverse()];
   const expiredCount = expiryList.filter((r) => (r[2] as number) < 0).length;
 
+  // ---- 7. Low stock / availability alert.
+  // Every category with a "Minimum available" (Master data → Asset categories): how many of its
+  // assets are Available right now. The purchase year/month filter is NOT used here: a laptop
+  // bought in 2023 is just as ready for a new employee as one bought this year.
+  const stock = categories
+    .filter((c) => c.min_available !== null)
+    .filter((c) => (!filters.section || c.section === filters.section) && (!filters.category || c.id === filters.category))
+    .map((c) => ({
+      ...c,
+      minimum: c.min_available as number,
+      available: assets.filter((a) => a.category_id === c.id && a.status === "available").length,
+    }))
+    // Shortest first: the categories most below their minimum come first.
+    .sort((a, b) => (a.available - a.minimum) - (b.available - b.minimum) || a.name.localeCompare(b.name));
+  const lowStock = stock.filter((c) => c.available < c.minimum).length;
+
+  // ---- 8. Waiting for someone (counts only; RLS decides what this user may count)
+  //         and the latest relocations (asset_movements).
+  const waitingCount = (query: PromiseLike<{ count: number | null }>) => query.then((r) => r.count ?? 0);
+  const [requestsWaiting, returnsWaiting, disposalsToReview, disposalsToComplete, roleRequestsWaiting, movementResult] = seesAll
+    ? await Promise.all([
+        waitingCount(supabase.from("asset_requests").select("id", { count: "exact", head: true })
+          .eq("organization_id", organization.id).eq("status", "pending")),
+        waitingCount(supabase.from("asset_returns").select("id", { count: "exact", head: true })
+          .eq("organization_id", organization.id).eq("status", "pending")),
+        waitingCount(supabase.from("disposal_requests").select("id", { count: "exact", head: true })
+          .eq("organization_id", organization.id).eq("status", "pending")),
+        waitingCount(supabase.from("disposal_requests").select("id", { count: "exact", head: true })
+          .eq("organization_id", organization.id).eq("status", "approved")),
+        role === "admin"
+          ? waitingCount(supabase.from("role_requests").select("id", { count: "exact", head: true })
+              .eq("organization_id", organization.id).eq("status", "pending"))
+          : Promise.resolve(0),
+        supabase.from("asset_movements")
+          .select("id, moved_at, asset:assets(id, asset_tag, name), to_employee:employees!asset_movements_organization_id_to_employee_id_fkey(full_name), to_location:locations!asset_movements_organization_id_to_location_id_fkey(name)")
+          .eq("organization_id", organization.id)
+          .order("moved_at", { ascending: false })
+          .order("created_at", { ascending: false })
+          .limit(6),
+      ])
+    : [0, 0, 0, 0, 0, null];
+  const movements = movementResult?.data ?? [];
+  // One line per kind of request: text, how many, where to handle it.
+  const waiting = [
+    { label: t("Asset requests to approve"), count: requestsWaiting, href: "/asset-requests" },
+    { label: t("Asset returns to receive"), count: returnsWaiting, href: "/asset-requests" },
+    { label: t("Disposals to approve"), count: disposalsToReview, href: "/disposals" },
+    { label: t("Approved disposals to complete"), count: disposalsToComplete, href: "/disposals" },
+    ...(role === "admin" ? [{ label: t("Role change requests"), count: roleRequestsWaiting, href: "/settings/members" }] : []),
+  ];
+  const waitingTotal = waiting.reduce((sum, w) => sum + w.count, 0);
+
   // A sentence that says what is being shown, e.g. "IT assets · Laptop · bought in March 2025".
   const monthName = filters.month ? t(MONTH_NAMES[Number(filters.month) - 1]) : "";
   const filterText = [
@@ -223,19 +277,25 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
       {seesAll ? (
         <>
           {/* ---- Headline numbers ---- */}
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
             <KpiTile i={1} icon={Package} tone="bg-sky-500/15 text-sky-700 dark:text-sky-300"
-              label={t("Total assets")} value={<CountUp value={active.length} />} note={t("Not counting disposed")} />
-            <KpiTile i={2} icon={Wallet} tone="bg-violet-500/15 text-violet-700 dark:text-violet-300"
-              label={t("Purchase value")} value={<CountUp value={totalValue} currency={organization.currency} />}
-              note={active.length ? t("Average {amount} per asset", { amount: money(totalValue / active.length) }) : t("No assets")} />
-            <KpiTile i={3} icon={UserCheck} tone="bg-blue-500/15 text-blue-700 dark:text-blue-300"
-              label={t("In use")} value={<CountUp value={inUse} />} note={t("{n}% of assets are with an employee", { n: percent(inUse) })}
-              bar={percent(inUse)} barClass="bg-blue-500" />
-            <KpiTile i={4} icon={CircleCheck} tone="bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+              label={t("Registered assets")} value={<CountUp value={shown.length} />}
+              note={t("{a} in service · {b} disposed", { a: active.length, b: disposed })} />
+            <KpiTile i={2} icon={CircleCheck} tone="bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
               label={t("Available")} value={<CountUp value={available} />}
-              note={t("{a} under maintenance · {b} damaged", { a: inRepair, b: damaged })}
+              note={t("{n}% of assets in service", { n: percent(available) })}
               bar={percent(available)} barClass="bg-emerald-500" />
+            <KpiTile i={3} icon={UserCheck} tone="bg-blue-500/15 text-blue-700 dark:text-blue-300"
+              label={t("Assigned")} value={<CountUp value={inUse} />} note={t("{n}% of assets are with an employee", { n: percent(inUse) })}
+              bar={percent(inUse)} barClass="bg-blue-500" />
+            <KpiTile i={4} icon={Wrench} tone="bg-amber-500/15 text-amber-700 dark:text-amber-300"
+              label={t("Under maintenance")} value={<CountUp value={inRepair} />}
+              note={t("{n} more damaged, waiting for repair", { n: damaged })} />
+            <KpiTile i={5} icon={Archive} tone="bg-zinc-500/15 text-zinc-700 dark:text-zinc-300"
+              label={t("Disposed")} value={<CountUp value={disposed} />} note={t("Kept as history")} />
+            <KpiTile i={6} icon={Wallet} tone="bg-violet-500/15 text-violet-700 dark:text-violet-300"
+              label={t("Total asset value")} value={<CountUp value={totalValue} currency={organization.currency} />}
+              note={active.length ? t("Average {amount} per asset", { amount: money(totalValue / active.length) }) : t("No assets")} />
           </div>
 
           {/* ---- One tile per section (click = filter on it) ---- */}
@@ -268,15 +328,125 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
             })}
           </div>
 
-          <div className="grid gap-6 lg:grid-cols-2">
+          {/* ---- What needs attention: low stock, waiting requests, latest movements ---- */}
+          <div className="grid gap-6 lg:grid-cols-3">
             <Card className="animate-fade-up" style={{ "--i": 10 } as React.CSSProperties}>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <PackageX className={cn("size-4", lowStock ? "text-destructive" : "text-emerald-600 dark:text-emerald-400")} />
+                  {t("Low stock alert")}
+                </CardTitle>
+                <CardDescription>
+                  {stock.length === 0 ? t("No category has a minimum yet.")
+                    : lowStock ? t("{n} categories have fewer available than their minimum", { n: lowStock })
+                    : t("Every category has enough available")}
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                {stock.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">
+                    {t("Set a \"Minimum available\" on a category (e.g. Laptop = 5) to be warned when the store runs low.")}{" "}
+                    {can(role, "manageMasterData") && (
+                      <Link href="/master-data/categories" className="text-primary hover:underline">{t("Asset categories")}</Link>
+                    )}
+                  </p>
+                ) : (
+                  <ul className="grid gap-3">
+                    {stock.slice(0, 6).map((c) => {
+                      const short = c.available < c.minimum;
+                      return (
+                        <li key={c.id}>
+                          <DashboardLink href={dashboardHref({ category: c.id })} className="grid gap-1 rounded-md hover:bg-accent/50">
+                            <span className="flex items-baseline justify-between gap-2 text-sm">
+                              <span className="font-medium">{c.name}</span>
+                              <span className={cn("tabular-nums", short ? "font-semibold text-destructive" : "text-muted-foreground")}>
+                                {t("{a} available · min. {b}", { a: c.available, b: c.minimum })}
+                              </span>
+                            </span>
+                            {/* Bar: available compared with the minimum (full = minimum reached). */}
+                            <span className="h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden>
+                              <span className={cn("animate-grow-x block h-full rounded-full", short ? "bg-destructive" : "bg-emerald-500")}
+                                style={{ width: `${c.minimum ? Math.min(100, (c.available / c.minimum) * 100) : 100}%` }} />
+                            </span>
+                          </DashboardLink>
+                        </li>
+                      );
+                    })}
+                    {stock.length > 6 && <li className="text-sm text-muted-foreground">{t("and {n} more…", { n: stock.length - 6 })}</li>}
+                  </ul>
+                )}
+              </CardContent>
+            </Card>
+
+            <Card className="animate-fade-up" style={{ "--i": 11 } as React.CSSProperties}>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <ClipboardCheck className="size-4 text-primary" /> {t("Waiting for approval")}
+                </CardTitle>
+                <CardDescription>
+                  {waitingTotal ? t("{n} requests are waiting for someone", { n: waitingTotal }) : t("Nothing is waiting.")}
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <ul className="grid gap-1">
+                  {waiting.map((w) => (
+                    <li key={w.label}>
+                      <Link href={w.href} className="flex items-center justify-between gap-3 rounded-md px-2 py-1.5 text-sm hover:bg-accent">
+                        <span className={cn(!w.count && "text-muted-foreground")}>{w.label}</span>
+                        <span className={cn("min-w-7 rounded-full px-2 py-0.5 text-center text-xs font-semibold tabular-nums",
+                          w.count ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground")}>
+                          {w.count}
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </CardContent>
+            </Card>
+
+            <Card className="animate-fade-up" style={{ "--i": 12 } as React.CSSProperties}>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <ArrowRightLeft className="size-4 text-primary" /> {t("Recent asset movements")}
+                </CardTitle>
+                <CardDescription>{t("The latest relocations, of all assets")}</CardDescription>
+              </CardHeader>
+              <CardContent>
+                {movements.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">{t("No relocations recorded yet.")}</p>
+                ) : (
+                  <ul className="grid gap-1">
+                    {movements.map((m) => (
+                      <li key={m.id}>
+                        <Link href={m.asset ? `/assets/${m.asset.id}` : "#"} className="grid gap-0.5 rounded-md px-2 py-1.5 text-sm hover:bg-accent">
+                          <span className="flex items-baseline justify-between gap-2">
+                            <span className="truncate font-medium">{m.asset?.name ?? "—"}</span>
+                            <span className="shrink-0 text-xs text-muted-foreground">{formatTimeAgo(m.moved_at, t)}</span>
+                          </span>
+                          <span className="truncate text-xs text-muted-foreground">
+                            <span className="font-mono">{m.asset?.asset_tag}</span> →{" "}
+                            {/* No holder after the move = back in the store / a room. */}
+                            {m.to_employee?.full_name ?? t("No holder")}
+                            {m.to_location?.name && ` · ${m.to_location.name}`}
+                          </span>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+
+          <div className="grid gap-6 lg:grid-cols-2">
+            <Card className="animate-fade-up" style={{ "--i": 13 } as React.CSSProperties}>
               <CardHeader>
                 <CardTitle>{t("Assets by status")}</CardTitle>
                 <CardDescription>{t("Share of the assets shown, including disposed")}</CardDescription>
               </CardHeader>
               <CardContent><StatusDoughnut slices={statusSlices} /></CardContent>
             </Card>
-            <Card className="animate-fade-up" style={{ "--i": 11 } as React.CSSProperties}>
+            <Card className="animate-fade-up" style={{ "--i": 14 } as React.CSSProperties}>
               <CardHeader>
                 <CardTitle>{t("Assets by department")}</CardTitle>
                 <CardDescription>{t("Number of assets, not counting disposed")}</CardDescription>
@@ -290,7 +460,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
           </div>
 
           <div className="grid gap-6 lg:grid-cols-[2fr_1fr]">
-            <Card className="animate-fade-up" style={{ "--i": 12 } as React.CSSProperties}>
+            <Card className="animate-fade-up" style={{ "--i": 15 } as React.CSSProperties}>
               <CardHeader>
                 <CardTitle>
                   {filters.month ? t("Purchases per day in {month} {year}", { month: monthName, year: filters.year })
@@ -310,7 +480,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
                 ) : <p className="text-sm text-muted-foreground">{t("No purchase dates yet.")}</p>}
               </CardContent>
             </Card>
-            <Card className="animate-fade-up" style={{ "--i": 13 } as React.CSSProperties}>
+            <Card className="animate-fade-up" style={{ "--i": 16 } as React.CSSProperties}>
               <CardHeader>
                 <CardTitle>{t("Top categories")}</CardTitle>
                 <CardDescription>{t("Most assets, not counting disposed. Click one to filter.")}</CardDescription>
@@ -331,7 +501,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
                             </span>
                             <span className="h-2 rounded-full bg-muted">
                               <span className="animate-grow-x block h-full rounded-full bg-primary transition-[width] duration-700"
-                                style={{ width: `${(c.count / topMax) * 100}%`, "--i": 12 + index } as React.CSSProperties} />
+                                style={{ width: `${(c.count / topMax) * 100}%`, "--i": 15 + index } as React.CSSProperties} />
                             </span>
                           </DashboardLink>
                         </li>
@@ -345,7 +515,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
 
           <div className="grid gap-6 lg:grid-cols-2">
             {expiry && (
-              <Card className="animate-fade-up" style={{ "--i": 14 } as React.CSSProperties}>
+              <Card className="animate-fade-up" style={{ "--i": 17 } as React.CSSProperties}>
                 <CardHeader className="flex flex-row items-start justify-between gap-3">
                   <div className="grid gap-1.5">
                     <CardTitle className="flex items-center gap-2">
@@ -380,7 +550,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
               </Card>
             )}
 
-            <Card className="animate-fade-up" style={{ "--i": 15 } as React.CSSProperties}>
+            <Card className="animate-fade-up" style={{ "--i": 18 } as React.CSSProperties}>
               <CardHeader className="flex flex-row items-start justify-between gap-3">
                 <div className="grid gap-1.5">
                   <CardTitle>{t("Recently added")}</CardTitle>

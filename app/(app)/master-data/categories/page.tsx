@@ -20,7 +20,7 @@ export default async function CategoriesPage() {
   // "custom_field_definitions(count)" asks Supabase to count each category's fields.
   const { data } = await supabase
     .from("asset_categories")
-    .select("id, name, section, code, description, useful_life_months, is_active, custom_field_definitions(count)")
+    .select("id, name, section, code, description, useful_life_months, min_available, is_active, custom_field_definitions(count)")
     .eq("organization_id", organization.id);
   const categories = data ?? [];
 
@@ -76,13 +76,14 @@ export default async function CategoriesPage() {
           <CardContent>
             {categories.length ? (
               // Fixed column widths so the columns line up from one group card to the next.
-              <Table className="min-w-[760px] table-fixed">
+              <Table className="min-w-[860px] table-fixed">
                 <TableHeader>
                   <TableRow>
                     <TableHead>Name</TableHead>
                     <TableHead className="w-20">Code</TableHead>
                     <TableHead className="w-28">Useful life</TableHead>
                     <TableHead className="w-28">Custom fields</TableHead>
+                    <TableHead className="w-28" title="Low stock alert on the dashboard">Min. available</TableHead>
                     <TableHead className="w-24">Status</TableHead>
                     <TableHead className="w-72 text-right">Actions</TableHead>
                   </TableRow>
@@ -103,6 +104,7 @@ export default async function CategoriesPage() {
                         <TableCell className="font-mono text-xs">{c.code ?? "—"}</TableCell>
                         <TableCell>{c.useful_life_months ? `${c.useful_life_months} months` : "—"}</TableCell>
                         <TableCell>{fieldCount}</TableCell>
+                        <TableCell>{c.min_available ?? "—"}</TableCell>
                         <TableCell>
                           <Badge variant={c.is_active ? "secondary" : "outline"}>{activeLabel(c.is_active)}</Badge>
                         </TableCell>

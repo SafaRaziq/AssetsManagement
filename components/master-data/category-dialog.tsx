@@ -14,6 +14,7 @@ type Category = {
   code: string | null;
   description: string | null;
   useful_life_months: number | null;
+  min_available: number | null;
   is_active: boolean;
 };
 
@@ -55,6 +56,10 @@ export function CategoryDialog({ category, defaultSection, small }: {
               type="number" min={6} max={1200} defaultValue={category?.useful_life_months?.toString() ?? ""}
               hint="In MONTHS, for the book value in Reports: 48 = 4 years, 60 = 5 years, 120 = 10 years." />
           </div>
+          <TextField name="minAvailable" label="Minimum available (optional)" state={state}
+            type="number" min={0} max={100000} defaultValue={category?.min_available?.toString() ?? ""}
+            placeholder="e.g. 5"
+            hint="Low stock alert: the dashboard warns when fewer assets of this category are Available. Empty = no alert." />
           <TextAreaField name="description" label="Description (optional)" state={state}
             defaultValue={category?.description ?? ""} rows={2} />
           <CheckboxField name="isActive" label="Active" state={state} defaultChecked={category?.is_active ?? true}
