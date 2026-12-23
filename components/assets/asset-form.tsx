@@ -6,6 +6,7 @@ import { saveAsset } from "@/app/(app)/assets/actions";
 import { quickAddBrand, quickAddModel } from "@/app/(app)/master-data/actions";
 import { QuickAdd } from "@/components/assets/quick-add";
 import { FieldError, FormMessage } from "@/components/forms/form-message";
+import { MoneyField } from "@/components/forms/money-field";
 import { StepForm } from "@/components/forms/step-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { useT } from "@/components/i18n/language-provider";
@@ -241,8 +242,8 @@ export function AssetForm({
             <div className="grid items-start gap-4 sm:grid-cols-2">
           <TextField name="purchaseDate" label="Purchase date" type="date" state={state}
             defaultValue={asset?.purchase_date ?? ""} />
-          <TextField name="purchaseCost" label={`Purchase cost (${currency})`} type="number" step="0.01" min="0"
-            state={state} defaultValue={asset?.purchase_cost ?? ""} />
+          <MoneyField name="purchaseCost" label="Purchase cost" currency={currency}
+            state={state} defaultValue={asset?.purchase_cost} />
           <TextField name="supplier" label="Supplier" state={state} defaultValue={asset?.supplier ?? ""}
             placeholder={hints.supplier} />
           <TextField name="warrantyExpiry" label="Warranty expiry" type="date" state={state}

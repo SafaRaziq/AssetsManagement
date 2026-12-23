@@ -4,10 +4,11 @@ import { useActionState, useState } from "react";
 import { requestDisposal } from "@/app/(app)/disposals/actions";
 import { AssetPicker } from "@/components/assets/asset-picker";
 import { FieldError, FormMessage } from "@/components/forms/form-message";
+import { MoneyField } from "@/components/forms/money-field";
 import { StepForm } from "@/components/forms/step-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { useT } from "@/components/i18n/language-provider";
-import { TextAreaField, TextField } from "@/components/master-data/fields";
+import { TextAreaField } from "@/components/master-data/fields";
 import { Label } from "@/components/ui/label";
 import type { PickerAsset } from "@/lib/asset-picker";
 import { DISPOSAL_METHODS, DISPOSAL_METHOD_HINTS, DISPOSAL_METHOD_LABELS, type DisposalMethod } from "@/lib/disposal";
@@ -94,8 +95,8 @@ export function DisposalRequestForm({ assets, fixedAsset, currency }: Props) {
           content: <>
       <TextAreaField name="reason" label="Why should it go?" state={state} defaultValue="" required maxLength={1000}
         placeholder="e.g. Battery swollen and the laptop is 6 years old; repair costs more than a new one." />
-      <TextField name="estimatedValue" label={`Estimated value in ${currency} (optional)`} state={state}
-        defaultValue="" inputMode="decimal" placeholder="e.g. 200.00" className="sm:max-w-xs"
+      <MoneyField name="estimatedValue" label="Estimated value (optional)" currency={currency} state={state}
+        className="sm:max-w-xs"
         hint="What you expect to get for it. Leave empty if nothing." />
 
           </>,

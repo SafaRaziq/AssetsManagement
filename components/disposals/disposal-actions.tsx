@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import { Ban, Check, X } from "lucide-react";
 import { cancelDisposal, completeDisposal, reviewDisposal } from "@/app/(app)/disposals/actions";
 import { FormMessage } from "@/components/forms/form-message";
+import { MoneyField } from "@/components/forms/money-field";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { TextAreaField, TextField } from "@/components/master-data/fields";
 import { todayIso } from "@/lib/maintenance";
@@ -40,8 +41,8 @@ export function CompleteForm({ requestId, currency, sold }: { requestId: string;
       <div className="sm:col-span-2"><FormMessage state={state} /></div>
       <input type="hidden" name="requestId" value={requestId} />
       <TextField name="disposedOn" label="Disposed on" type="date" state={state} defaultValue={today} max={today} required />
-      <TextField name="disposalValue" label={`Received (${currency})${sold ? "" : ", optional"}`} state={state}
-        defaultValue="" inputMode="decimal" placeholder={sold ? "e.g. 150.00" : "Usually nothing"} />
+      <MoneyField name="disposalValue" label={sold ? "Received" : "Received (optional)"} currency={currency} state={state}
+        placeholder={sold ? "0.00" : "Usually nothing"} />
       <TextAreaField name="notes" label="Details (optional)" state={state} defaultValue="" maxLength={1000}
         className="sm:col-span-2" placeholder="Buyer or receiver, receipt / certificate number…" />
       <p className="text-xs text-muted-foreground sm:col-span-2">

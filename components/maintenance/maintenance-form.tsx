@@ -4,6 +4,7 @@ import { useActionState, useState } from "react";
 import { saveMaintenance } from "@/app/(app)/maintenance/actions";
 import { AssetPicker } from "@/components/assets/asset-picker";
 import { FieldError, FormMessage } from "@/components/forms/form-message";
+import { MoneyField } from "@/components/forms/money-field";
 import { StepForm } from "@/components/forms/step-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { useT } from "@/components/i18n/language-provider";
@@ -129,9 +130,8 @@ export function MaintenanceForm({ assets, fixedAsset, record, currency, back, de
             placeholder={type === "scheduled" ? "e.g. Annual service, 10,000 km service" : "e.g. Keyboard replacement, screen repair"} />
           <TextField name="vendor" label="Vendor / workshop (optional)" state={state} defaultValue={record?.vendor ?? ""}
             maxLength={200} placeholder="e.g. Tech Dynamic Sdn Bhd" />
-          <TextField name="cost" label={`Cost in ${currency} (optional)`} state={state} inputMode="decimal"
-            defaultValue={record?.cost === null || record?.cost === undefined ? "" : String(record.cost)}
-            placeholder="e.g. 180.00" />
+          <MoneyField name="cost" label="Cost (optional)" currency={currency} state={state}
+            defaultValue={record?.cost} />
           <TextAreaField name="description" label="Details (optional)" state={state} className="sm:col-span-2"
             defaultValue={record?.description ?? ""} maxLength={2000}
             placeholder="What was wrong, what was replaced, warranty claim number…" />

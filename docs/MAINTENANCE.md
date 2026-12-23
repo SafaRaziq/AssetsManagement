@@ -89,6 +89,7 @@ friendly UI. The real rules are the RLS policies in `supabase/migrations/`, test
 | The product name (AssetHub) | `APP_NAME` in `lib/config.ts` |
 | The company name, currency, tag prefix, colour | In the app: Settings → Company |
 | Date format or time zone | `LOCALE` / `TIME_ZONE` in `lib/config.ts`, formats in `lib/format.ts` |
+| A price box (RM in front, thousand commas) | `MoneyField` in `components/forms/money-field.tsx`; the symbol comes from `currencySymbol()` in `lib/format.ts` |
 | A section's name, icon, colour or form example texts | `SECTIONS` in `lib/assets.ts` |
 | A role's display name or description | `ROLE_LABELS` / `ROLE_DESCRIPTIONS` in `lib/permissions.ts` |
 | Which buttons a role sees | `PERMISSIONS` in `lib/permissions.ts` (and RLS, see 5.4) |

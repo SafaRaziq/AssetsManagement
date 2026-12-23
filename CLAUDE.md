@@ -340,3 +340,4 @@ Any asset type (IT, vehicles, furniture, office equipment, machinery…).
   ("System" in the log, reviewed_by = first Administrator).
 - A Server Component cannot import a string constant from a "use client" file (it becomes a client reference): e.g.
   `selectClass` from components/master-data/fields.tsx; the audit page keeps its own copy.
+- Price boxes (2026-12-23): `MoneyField` (components/forms/money-field.tsx): currency symbol in front ("MYR" -> "RM" via `currencySymbol()` in lib/format.ts), thousand commas while typing (cursor kept in place), cents added on leave. Used for purchase cost, maintenance cost, disposal estimated / received value. The Zod schemas already strip commas. 12 browser checks.

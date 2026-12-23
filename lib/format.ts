@@ -20,6 +20,16 @@ export function formatNumber(n: number): string {
   return n.toLocaleString(LOCALE);
 }
 
+/** "MYR" -> "RM" (the symbol people know; falls back to the code). Used in front of price boxes. */
+export function currencySymbol(currency: string): string {
+  try {
+    const parts = new Intl.NumberFormat(LOCALE, { style: "currency", currency }).formatToParts(0);
+    return parts.find((p) => p.type === "currency")?.value ?? currency;
+  } catch {
+    return currency; // not a known currency code
+  }
+}
+
 /** 4200 + "MYR" -> "MYR 4,200.00" */
 export function formatMoney(amount: number | null, currency: string): string {
   if (amount === null) return "—";
