@@ -804,6 +804,9 @@ isOneToOne: false
 "maintenance_file_deletable":
 { Args: { "p_path": string }; Returns: boolean
                            },
+"move_brand_folder":
+{ Args: { "p_category_id": string,"p_from_brand_id": string,"p_to_brand_name": string }; Returns: string
+                           },
 "my_asset_requests":
 { Args: Record<PropertyKey, never>; Returns: {
               "asset_id": string,"asset_name": string,"asset_tag": string,"created_at": string,"id": string,"reason": string,"review_notes": string,"reviewed_at": string,"status": Database["public"]['Enums']["asset_request_status"]

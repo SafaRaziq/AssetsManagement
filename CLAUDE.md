@@ -310,4 +310,5 @@ Any asset type (IT, vehicles, furniture, office equipment, machinery…).
   (`DashboardNav` with useTransition; no loading.tsx next to the dashboard page on purpose). Asset menu redesigned:
   overview card (total, value, status bar with clickable legend, search box) + section tilt cards (small pictures,
   available / in use / other bar, top categories, value; 3 + 2 layout). 19 + 8 browser checks; 24 pages smoke-tested.
+- Folder menu (2026-12-23): on the section and category folder pages Admin/ICT right-click (or the ⋯ button) a folder: New folder / Rename / Delete like a computer. Section page = categories (delete only when empty). Category page = brands (New folder = new brand in that section, shown as an empty folder; Rename = rename the brand everywhere; Delete when empty, else "move the assets to which brand?"). "No brand" folder: "Give these assets a brand" = RPC `move_brand_folder()` (makes the brand/models if missing). `components/assets/folder-menu.tsx`, `app/(app)/assets/section/folder-actions.ts`. pgTAP 20_brand_folders (12): 472 total. 10 browser checks.
 - Next: Phase 9 (bulk import from Excel/CSV), Phase 10 (audit log).

@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { FolderGrid, FolderWithMenu } from "@/components/assets/folder-menu";
 import { FolderCard, SectionHeader, folderDetail } from "@/components/assets/section-folders";
 import { sectionBySlug } from "@/lib/assets";
 import { requireOrg } from "@/lib/org";
@@ -12,6 +13,8 @@ export const metadata = { title: "Assets" };
  * one folder per category (Laptop, Desktop, ...). Opening a folder shows its
  * brands, and a brand folder shows the assets grouped by model.
  * The searchable table of the whole section is at /assets/section/it/list.
+ * Administrators / ICT Officers: right-click = New folder / Rename / Delete
+ * (components/assets/folder-menu.tsx).
  */
 export default async function SectionFoldersPage({ params }: PageProps<"/assets/section/[section]">) {
   const { organization, role } = await requireOrg();
@@ -40,18 +43,26 @@ export default async function SectionFoldersPage({ params }: PageProps<"/assets/
   // Categories that are switched off and empty are hidden.
   }).filter((f) => f.is_active || f.count > 0);
 
+  const canEdit = can(role, "manageMasterData");
+  const cards = folders.map((f) => {
+    const card = (
+      <FolderCard key={f.id} href={`/assets/section/${section.slug}/folder/${f.id}`} menuSpace={canEdit}
+        name={f.name} count={f.count} detail={f.count ? f.detail : "Empty"} muted={f.count === 0} />
+    );
+    return canEdit
+      ? <FolderWithMenu key={f.id} folder={{ kind: "category", id: f.id, name: f.name, count: f.count }}>{card}</FolderWithMenu>
+      : card;
+  });
+
   return (
     <div className="grid max-w-6xl gap-6">
       <SectionHeader section={section} title={section.label} crumbs={[]} isManager={can(role, "manageAssets")}
         description={`${(assets ?? []).length} assets in ${folders.length} categories. Open a folder to see its brands.`} />
 
-      {folders.length ? (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {folders.map((f) => (
-            <FolderCard key={f.id} href={`/assets/section/${section.slug}/folder/${f.id}`}
-              name={f.name} count={f.count} detail={f.count ? f.detail : "Empty"} muted={f.count === 0} />
-          ))}
-        </div>
+      {canEdit ? (
+        <FolderGrid kind="category" section={section.value}>{cards}</FolderGrid>
+      ) : folders.length ? (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{cards}</div>
       ) : (
         <p className="rounded-lg border p-8 text-center text-muted-foreground">
           No categories in {section.label} yet. Add them under Master data → Categories.

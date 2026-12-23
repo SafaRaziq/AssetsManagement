@@ -80,7 +80,7 @@ export function SectionHeader({ section, title, crumbs, description, isManager }
 }
 
 /** One folder: icon, name, number of assets and a short detail line. */
-export function FolderCard({ href, name, count, detail, muted = false }: {
+export function FolderCard({ href, name, count, detail, muted = false, menuSpace = false }: {
   href: string;
   name: string;
   count: number;
@@ -88,10 +88,13 @@ export function FolderCard({ href, name, count, detail, muted = false }: {
   detail: string;
   /** Grey folder, e.g. "No brand" or an empty category. */
   muted?: boolean;
+  /** Leave room on the right for the "⋯" folder menu button (components/assets/folder-menu.tsx). */
+  menuSpace?: boolean;
 }) {
   return (
     <Link href={href}
-      className="group flex items-center gap-4 rounded-xl border bg-card p-4 shadow-xs transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none">
+      className={cn("group flex items-center gap-4 rounded-xl border bg-card p-4 shadow-xs transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none",
+        menuSpace && "pr-11")}>
       <Folder className={cn("size-10 shrink-0 transition-colors",
         muted ? "fill-muted text-muted-foreground" : "fill-primary/15 text-primary group-hover:fill-primary/25")} />
       <div className="min-w-0 flex-1">
