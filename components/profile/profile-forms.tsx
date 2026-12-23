@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { changePassword, updateProfile } from "@/app/(app)/settings/profile/actions";
 import { FieldError, FormMessage } from "@/components/forms/form-message";
+import { NewPasswordField } from "@/components/forms/new-password-field";
 import { PasswordInput } from "@/components/forms/password-input";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { Input } from "@/components/ui/input";
@@ -43,11 +44,8 @@ export function ChangePasswordForm() {
         <PasswordInput id="currentPassword" name="currentPassword" autoComplete="current-password" required />
         <FieldError state={state} name="currentPassword" />
       </div>
-      <div className="grid gap-2">
-        <Label htmlFor="newPassword">New password</Label>
-        <PasswordInput id="newPassword" name="newPassword" autoComplete="new-password" required minLength={8} />
-        <FieldError state={state} name="newPassword" />
-      </div>
+      <NewPasswordField id="newPassword" name="newPassword" label="New password"
+        serverError={state?.fieldErrors?.newPassword?.[0]} />
       <div className="grid gap-2">
         <Label htmlFor="confirmPassword">Confirm new password</Label>
         <PasswordInput id="confirmPassword" name="confirmPassword" autoComplete="new-password" required minLength={8} />

@@ -3,7 +3,7 @@
 import { useActionState } from "react";
 import { addUser } from "@/app/(app)/settings/members/actions";
 import { FieldError, FormMessage } from "@/components/forms/form-message";
-import { PasswordInput } from "@/components/forms/password-input";
+import { NewPasswordField } from "@/components/forms/new-password-field";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -43,11 +43,8 @@ export function AddUserForm({ roles }: { roles: OrgRole[] }) {
           <Input id="add-jobTitle" name="jobTitle" defaultValue={state?.values?.jobTitle} />
           <FieldError state={state} name="jobTitle" />
         </div>
-        <div className="grid gap-2">
-          <Label htmlFor="add-password">First password</Label>
-          <PasswordInput id="add-password" name="password" autoComplete="new-password" required minLength={8} />
-          <FieldError state={state} name="password" />
-        </div>
+        <NewPasswordField id="add-password" name="password" label="First password"
+          serverError={state?.fieldErrors?.password?.[0]} />
       </div>
       <SubmitButton className="w-fit" pendingText="Adding…">Add user</SubmitButton>
     </form>

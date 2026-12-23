@@ -1,10 +1,17 @@
 import { z } from "zod";
+import { PASSWORD_MAX, PASSWORD_RULES } from "@/lib/password-rules";
 
-/** Rules shared by every "new password" field in the app. */
+/**
+ * Rules shared by every "new password" field in the app (sign-up, change password,
+ * admin add / edit user). The list itself is in lib/password-rules.ts, which the
+ * live checklist in the browser uses too.
+ */
 export const newPasswordSchema = z
   .string()
-  .min(8, "Password must be at least 8 characters")
-  .max(72, "Password is too long");
+  .max(PASSWORD_MAX, "Password is too long")
+  .refine((pw) => PASSWORD_RULES.every((rule) => rule.test(pw)), {
+    message: "Use at least 8 characters with a number, a special character and an uppercase letter",
+  });
 
 export const fullNameSchema = z.string().trim().min(2, "Enter a name (at least 2 characters)").max(100);
 

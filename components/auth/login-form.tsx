@@ -3,11 +3,9 @@
 import Link from "next/link";
 import { useActionState } from "react";
 import { login } from "@/app/(auth)/actions";
-import { FieldError, FormMessage } from "@/components/forms/form-message";
-import { PasswordInput } from "@/components/forms/password-input";
+import { FormMessage } from "@/components/forms/form-message";
+import { LiveField, checkEmail, checkLiveForm } from "@/components/forms/live-field";
 import { SubmitButton } from "@/components/forms/submit-button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { useT } from "@/components/i18n/language-provider";
 
 /**
@@ -21,20 +19,18 @@ export function LoginForm({ next, email, companySetUp }: { next?: string; email?
   const t = useT();
 
   return (
-    <form action={formAction} className="grid gap-4">
+    // noValidate + checkLiveForm: our own messages next to the fields instead of the browser's pop-up.
+    <form action={formAction} onSubmit={checkLiveForm} noValidate className="grid gap-4">
       <FormMessage state={state} />
       <input type="hidden" name="next" value={next ?? ""} />
-      <div className="grid gap-2">
-        <Label htmlFor="email">{t("E-mail")}</Label>
-        <Input id="email" name="email" type="email" autoComplete="email" required
-          defaultValue={state?.values?.email ?? email} />
-        <FieldError state={state} name="email" />
-      </div>
-      <div className="grid gap-2">
-        <Label htmlFor="password">{t("Password")}</Label>
-        <PasswordInput id="password" name="password" autoComplete="current-password" required />
-        <FieldError state={state} name="password" />
-      </div>
+      {/* key: after a failed log-in the boxes start again from the value the server sent back. */}
+      <LiveField key={`email-${state?.values?.email ?? ""}`} id="email" name="email" label="E-mail" type="email"
+        autoComplete="email" required check={checkEmail}
+        defaultValue={state?.values?.email ?? email} serverError={state?.fieldErrors?.email?.[0]} />
+      {/* Log-in only checks that a password was typed: the strength rules are for NEW passwords. */}
+      <LiveField key={`pw-${state?.error ?? ""}`} id="password" name="password" label="Password" password okText=""
+        autoComplete="current-password" required check={(v) => (v === "" ? "Enter your password" : null)}
+        serverError={state?.fieldErrors?.password?.[0]} />
       <SubmitButton className="w-full" pendingText={t("Logging in…")}>{t("Log in")}</SubmitButton>
       <p className="text-center text-sm text-muted-foreground">
         {t("No account yet?")}{" "}

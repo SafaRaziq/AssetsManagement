@@ -4,7 +4,7 @@ import { useActionState, useState } from "react";
 import { Pencil } from "lucide-react";
 import { editMember } from "@/app/(app)/settings/members/actions";
 import { FieldError, FormMessage } from "@/components/forms/form-message";
-import { PasswordInput } from "@/components/forms/password-input";
+import { NewPasswordField } from "@/components/forms/new-password-field";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { Button } from "@/components/ui/button";
 import {
@@ -58,12 +58,9 @@ function EditMemberForm({ memberId, fullName, jobTitle }: Omit<Props, "email">) 
         <Input id="edit-jobTitle" name="jobTitle" defaultValue={state?.values?.jobTitle ?? jobTitle} />
         <FieldError state={state} name="jobTitle" />
       </div>
-      <div className="grid gap-2">
-        <Label htmlFor="edit-newPassword">New password</Label>
-        <PasswordInput id="edit-newPassword" name="newPassword" autoComplete="new-password"
-          placeholder="Leave empty to keep the current password" />
-        <FieldError state={state} name="newPassword" />
-      </div>
+      {/* key: emptied again after a successful save. */}
+      <NewPasswordField key={state?.success} id="edit-newPassword" name="newPassword" label="New password" optional
+        hint="Leave empty to keep the current password" serverError={state?.fieldErrors?.newPassword?.[0]} />
       <SubmitButton className="w-fit" pendingText="Saving…">Save changes</SubmitButton>
     </form>
   );
