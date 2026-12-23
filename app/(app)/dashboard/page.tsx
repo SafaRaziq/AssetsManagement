@@ -1,10 +1,14 @@
 import Link from "next/link";
 import {
-  Archive, ArrowRight, ArrowRightLeft, CalendarClock, CircleCheck, ClipboardCheck, type LucideIcon, Package,
-  PackageX, Sparkles, UserCheck, Wallet, Wrench,
+  Archive, ArrowRight, ArrowRightLeft, CircleCheck, type LucideIcon, Package,
+  Sparkles, UserCheck, Wallet, Wrench,
 } from "lucide-react";
 import { AssetPicture } from "@/components/assets/asset-picture";
-import { DepartmentColumns, StatusDoughnut, ValueByYearLine } from "@/components/dashboard/charts";
+import { AttentionMenu } from "@/components/dashboard/attention-menu";
+import { ChartTabs } from "@/components/dashboard/chart-tabs";
+import {
+  DepartmentColumns, HorizontalBars, LegendDoughnut, PairedColumns, SimpleColumns, StatusDoughnut, ValueByYearLine,
+} from "@/components/dashboard/charts";
 import { CountUp } from "@/components/dashboard/count-up";
 import { DashboardFilters } from "@/components/dashboard/dashboard-filters";
 import { DashboardGroup } from "@/components/dashboard/dashboard-group";
@@ -20,7 +24,7 @@ import { requireUser } from "@/lib/auth";
 import { TIME_ZONE } from "@/lib/config";
 import { requireOrg } from "@/lib/org";
 import { ROLE_DESCRIPTIONS, ROLE_LABELS, can } from "@/lib/permissions";
-import { buildReport, fetchAll } from "@/lib/report-data";
+import { bookValue, buildReport, fetchAll } from "@/lib/report-data";
 import { parseFilters } from "@/lib/reports";
 import { createClient } from "@/lib/supabase/server";
 import { cn, isUuid } from "@/lib/utils";
@@ -67,7 +71,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
   // ---- 2. Load the data: all assets (page by page past 1,000 rows), categories, my name.
   const [assets, { data: categoryRows }, { data: profile }] = await Promise.all([
     fetchAll((from, to) => supabase.from("assets")
-      .select("id, asset_tag, name, status, purchase_cost, purchase_date, warranty_expiry, created_at, category_id, category:asset_categories(name, section), department:departments(name)")
+      .select("id, asset_tag, name, status, purchase_cost, purchase_date, warranty_expiry, created_at, category_id, category:asset_categories(name, section, useful_life_months), department:departments(name), location:locations(name)")
       .eq("organization_id", organization.id)
       .order("created_at", { ascending: false })
       .range(from, to)),
@@ -252,6 +256,78 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
     ...(role === "admin" ? [{ label: t("Role change requests"), count: roleRequestsWaiting, href: "/settings/members" }] : []),
   ];
   const waitingTotal = waiting.reduce((sum, w) => sum + w.count, 0);
+  // The number on the "Needs attention" button: waiting requests + low stock + dates ending soon (not the old expired ones).
+  const attentionCount = waitingTotal + lowStock + expiryList.filter((r) => (r[2] as number) >= 0).length;
+
+  // ---- 9. The extra charts (all about the assets in service = `active`).
+  // Today in the company time zone, e.g. "2026-12-23".
+  const todayStr = new Intl.DateTimeFormat("en-CA", { timeZone: TIME_ZONE }).format(new Date());
+  const book = (a: (typeof active)[number]) =>
+    bookValue(a.purchase_cost === null ? null : Number(a.purchase_cost), a.purchase_date, a.category?.useful_life_months ?? null, todayStr) ?? 0;
+  const totalBook = active.reduce((sum, a) => sum + book(a), 0);
+
+  // Purchase cost and book value per asset group (biggest first).
+  const valueByGroup = SECTIONS.map((sec) => {
+    const list = active.filter((a) => a.category?.section === sec.value);
+    return {
+      label: t(sec.label), count: list.length,
+      cost: Math.round(list.reduce((sum, a) => sum + Number(a.purchase_cost ?? 0), 0)),
+      book: Math.round(list.reduce((sum, a) => sum + book(a), 0)),
+    };
+  }).filter((g) => g.count > 0).sort((a, b) => b.cost - a.cost);
+
+  // Asset age: whole months since purchase, put in 6 buckets.
+  const monthsOld = (date: string) => {
+    const [y1, m1] = date.split("-").map(Number);
+    const [y2, m2] = todayStr.split("-").map(Number);
+    return (y2 - y1) * 12 + (m2 - m1);
+  };
+  const ageBuckets = [
+    { label: t("< 1 year"), test: (m: number) => m < 12 },
+    { label: t("1-2 years"), test: (m: number) => m >= 12 && m < 24 },
+    { label: t("2-3 years"), test: (m: number) => m >= 24 && m < 36 },
+    { label: t("3-5 years"), test: (m: number) => m >= 36 && m < 60 },
+    { label: t("5+ years"), test: (m: number) => m >= 60 },
+  ].map((b) => ({ label: b.label, count: active.filter((a) => a.purchase_date && b.test(monthsOld(a.purchase_date))).length }));
+  const noDate = active.filter((a) => !a.purchase_date).length;
+  if (noDate) ageBuckets.push({ label: t("No date"), count: noDate });
+
+  // Assets per room (top 7, the rest as "Other").
+  const locationCounts = new Map<string, number>();
+  for (const a of active) {
+    const name = a.location?.name ?? t("No location");
+    locationCounts.set(name, (locationCounts.get(name) ?? 0) + 1);
+  }
+  let byLocation = [...locationCounts].sort((a, b) => b[1] - a[1]);
+  if (byLocation.length > 8) {
+    const other = byLocation.slice(7).reduce((sum, [, n]) => sum + n, 0);
+    byLocation = [...byLocation.slice(0, 7), [t("Other"), other]];
+  }
+
+  // Warranty state of the assets in service.
+  const in90 = new Date(Date.parse(todayStr) + 90 * 86_400_000).toISOString().slice(0, 10);
+  const warrantySlices = [
+    { label: t("Under warranty"), color: "good" as const, count: active.filter((a) => a.warranty_expiry && a.warranty_expiry > in90).length },
+    { label: t("Ends within 90 days"), color: "warning" as const,
+      count: active.filter((a) => a.warranty_expiry && a.warranty_expiry >= todayStr && a.warranty_expiry <= in90).length },
+    { label: t("Expired"), color: "bad" as const, count: active.filter((a) => a.warranty_expiry && a.warranty_expiry < todayStr).length },
+    { label: t("No warranty date"), color: "none" as const, count: active.filter((a) => !a.warranty_expiry).length },
+  ];
+
+  // Maintenance cost of completed jobs per month, the last 12 months (only the assets shown).
+  const maintMonths = Array.from({ length: 12 }, (_, i) => {
+    const d = new Date(Date.UTC(Number(thisYear), Number(thisMonth) - 1 - (11 - i), 1));
+    return d.toISOString().slice(0, 7); // "2026-01"
+  });
+  const shownIds = new Set(shown.map((a) => a.id));
+  const { data: maintRows } = seesAll
+    ? await supabase.from("maintenance_records").select("asset_id, cost, completed_on")
+        .eq("organization_id", organization.id).eq("status", "completed").gte("completed_on", `${maintMonths[0]}-01`)
+    : { data: [] };
+  const maintLabels = maintMonths.map((ym) => `${t(MONTHS[Number(ym.slice(5)) - 1])} ${ym.slice(2, 4)}`);
+  const maintValues = maintMonths.map((ym) => Math.round((maintRows ?? [])
+    .filter((r) => shownIds.has(r.asset_id) && r.completed_on?.startsWith(ym))
+    .reduce((sum, r) => sum + Number(r.cost ?? 0), 0)));
 
   // A sentence that says what is being shown, e.g. "IT assets · Laptop · bought in March 2025".
   const monthName = filters.month ? t(MONTH_NAMES[Number(filters.month) - 1]) : "";
@@ -270,147 +346,71 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
         {/* A big sparkle that turns very slowly: a little life in the banner (stops for "reduce motion"). */}
         <Sparkles className="pointer-events-none absolute -right-4 -top-4 size-32 animate-[spin_40s_linear_infinite] text-primary/10 motion-reduce:animate-none" aria-hidden />
         <div className="relative grid gap-5">
-          <div>
-            <p className="text-sm text-muted-foreground" title={ROLE_DESCRIPTIONS[role]}>
-              {organization.name} · {t(ROLE_LABELS[role])}
-            </p>
-            <h1 className="text-2xl font-semibold sm:text-3xl">{t(greeting())}, {firstName}</h1>
-            {seesAll && <p className="mt-1 text-sm text-muted-foreground">{t("Showing:")} <b className="text-foreground">{filterText}</b></p>}
-          </div>
-          {seesAll && (
-            <DashboardFilters values={filters} years={purchaseYears} monthCounts={monthCounts}
-              today={{ year: thisYear, month: String(Number(thisMonth)) }} categories={categories} />
-          )}
-        </div>
-      </div>
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <p className="text-sm text-muted-foreground" title={ROLE_DESCRIPTIONS[role]}>
+                {organization.name} · {t(ROLE_LABELS[role])}
+              </p>
+              <h1 className="text-2xl font-semibold sm:text-3xl">{t(greeting())}, {firstName}</h1>
+              {seesAll && <p className="mt-1 text-sm text-muted-foreground">{t("Showing:")} <b className="text-foreground">{filterText}</b></p>}
+            </div>
+            {/* "Needs attention" drop-down: waiting requests, low stock, expiring dates. */}
+            {seesAll && (
+              <AttentionMenu count={attentionCount}>
+                <AttentionSection title={t("Waiting for approval")} count={waitingTotal}>
+                  {waitingTotal === 0 ? (
+                    <p className="text-sm text-muted-foreground">{t("Nothing is waiting.")}</p>
+                  ) : (
+                    <ul className="grid gap-0.5">
+                      {waiting.filter((w) => w.count > 0).map((w) => (
+                        <li key={w.label}>
+                          <Link href={w.href} className="flex items-center justify-between gap-3 rounded-md px-2 py-1.5 text-sm hover:bg-accent">
+                            <span>{w.label}</span>
+                            <span className="min-w-6 rounded-full bg-primary px-1.5 text-center text-xs font-semibold text-primary-foreground tabular-nums">{w.count}</span>
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </AttentionSection>
 
-      {seesAll ? (
-        <>
-          {/* ---- The page in five groups; each can be hidden with its "Hide" button (remembered in a cookie). ---- */}
-          <DashboardGroup id="glance" title={t("At a glance")} defaultHidden={hiddenGroups.includes("glance")}
-            summary={t("{n} assets · {value}", { n: shown.length, value: money(totalValue) })}>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
-            <KpiTile i={1} icon={Package} tone="bg-sky-500/15 text-sky-700 dark:text-sky-300"
-              label={t("Registered assets")} value={<CountUp value={shown.length} />}
-              note={t("{a} in service · {b} disposed", { a: active.length, b: disposed })} />
-            <KpiTile i={2} icon={CircleCheck} tone="bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
-              label={t("Available")} value={<CountUp value={available} />}
-              note={t("{n}% of assets in service", { n: percent(available) })}
-              bar={percent(available)} barClass="bg-emerald-500" />
-            <KpiTile i={3} icon={UserCheck} tone="bg-blue-500/15 text-blue-700 dark:text-blue-300"
-              label={t("Assigned")} value={<CountUp value={inUse} />} note={t("{n}% of assets are with an employee", { n: percent(inUse) })}
-              bar={percent(inUse)} barClass="bg-blue-500" />
-            <KpiTile i={4} icon={Wrench} tone="bg-amber-500/15 text-amber-700 dark:text-amber-300"
-              label={t("Under maintenance")} value={<CountUp value={inRepair} />}
-              note={t("{n} more damaged, waiting for repair", { n: damaged })} />
-            <KpiTile i={5} icon={Archive} tone="bg-zinc-500/15 text-zinc-700 dark:text-zinc-300"
-              label={t("Disposed")} value={<CountUp value={disposed} />} note={t("Kept as history")} />
-            <KpiTile i={6} icon={Wallet} tone="bg-violet-500/15 text-violet-700 dark:text-violet-300"
-              label={t("Total asset value")} value={<CountUp value={totalValue} currency={organization.currency} />}
-              note={active.length ? t("Average {amount} per asset", { amount: money(totalValue / active.length) }) : t("No assets")} />
-          </div>
-          </DashboardGroup>
-
-          <DashboardGroup id="attention" title={t("Needs attention")} defaultHidden={hiddenGroups.includes("attention")}
-            summary={t("{a} waiting · {b} low stock · {c} expiring", { a: waitingTotal, b: lowStock, c: expiryList.length })}>
-            {/* items-start: each card only as tall as its content (no big empty boxes). */}
-            <div className="grid items-start gap-6 lg:grid-cols-3">
-            <Card className="animate-fade-up" style={{ "--i": 11 } as React.CSSProperties}>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <ClipboardCheck className="size-4 text-primary" /> {t("Waiting for approval")}
-                </CardTitle>
-                <CardDescription>
-                  {waitingTotal ? t("{n} requests are waiting for someone", { n: waitingTotal }) : t("Nothing is waiting.")}
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                {/* Only the kinds that have something waiting (a list of zeros is just noise). */}
-                {/* Nothing waiting: the description above already says so. */}
-                {waitingTotal === 0 ? null : (
-                <ul className="grid gap-1">
-                  {waiting.filter((w) => w.count > 0).map((w) => (
-                    <li key={w.label}>
-                      <Link href={w.href} className="flex items-center justify-between gap-3 rounded-md px-2 py-1.5 text-sm hover:bg-accent">
-                        <span className={cn(!w.count && "text-muted-foreground")}>{w.label}</span>
-                        <span className={cn("min-w-7 rounded-full px-2 py-0.5 text-center text-xs font-semibold tabular-nums",
-                          w.count ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground")}>
-                          {w.count}
-                        </span>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-                )}
-              </CardContent>
-            </Card>
-            <Card className="animate-fade-up" style={{ "--i": 10 } as React.CSSProperties}>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <PackageX className={cn("size-4", lowStock ? "text-destructive" : "text-emerald-600 dark:text-emerald-400")} />
-                  {t("Low stock alert")}
-                </CardTitle>
-                <CardDescription>
-                  {stock.length === 0 ? t("No category has a minimum yet.")
-                    : lowStock ? t("{n} categories have fewer available than their minimum", { n: lowStock })
-                    : t("Every category has enough available")}
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                {stock.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">
-                    {t("Set a \"Minimum available\" on a category (e.g. Laptop = 5) to be warned when the store runs low.")}{" "}
-                    {can(role, "manageMasterData") && (
-                      <Link href="/master-data/categories" className="text-primary hover:underline">{t("Asset categories")}</Link>
-                    )}
-                  </p>
-                ) : (
-                  <ul className="grid gap-3">
-                    {stock.slice(0, 5).map((c) => {
-                      const short = c.available < c.minimum;
-                      return (
-                        <li key={c.id}>
-                          <DashboardLink href={dashboardHref({ category: c.id })} className="grid gap-1 rounded-md hover:bg-accent/50">
+                <AttentionSection title={t("Low stock alert")} count={lowStock}>
+                  {stock.length === 0 ? (
+                    <p className="text-sm text-muted-foreground">
+                      {t("Set a \"Minimum available\" on a category (e.g. Laptop = 5) to be warned when the store runs low.")}{" "}
+                      {can(role, "manageMasterData") && (
+                        <Link href="/master-data/categories" className="text-primary hover:underline">{t("Asset categories")}</Link>
+                      )}
+                    </p>
+                  ) : (
+                    <ul className="grid gap-2">
+                      {stock.slice(0, 6).map((c) => {
+                        const short = c.available < c.minimum;
+                        return (
+                          <li key={c.id} className="grid gap-1">
                             <span className="flex items-baseline justify-between gap-2 text-sm">
                               <span className="font-medium">{c.name}</span>
                               <span className={cn("tabular-nums", short ? "font-semibold text-destructive" : "text-muted-foreground")}>
                                 {t("{a} available · min. {b}", { a: c.available, b: c.minimum })}
                               </span>
                             </span>
-                            {/* Bar: available compared with the minimum (full = minimum reached). */}
                             <span className="h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden>
-                              <span className={cn("animate-grow-x block h-full rounded-full", short ? "bg-destructive" : "bg-emerald-500")}
+                              <span className={cn("block h-full rounded-full", short ? "bg-destructive" : "bg-emerald-500")}
                                 style={{ width: `${c.minimum ? Math.min(100, (c.available / c.minimum) * 100) : 100}%` }} />
                             </span>
-                          </DashboardLink>
-                        </li>
-                      );
-                    })}
-                    {stock.length > 5 && <li className="text-sm text-muted-foreground">{t("and {n} more…", { n: stock.length - 5 })}</li>}
-                  </ul>
-                )}
-              </CardContent>
-            </Card>
-            {expiry && (
-              <Card className="animate-fade-up" style={{ "--i": 17 } as React.CSSProperties}>
-                <CardHeader className="flex flex-row items-start justify-between gap-3">
-                  <div className="grid gap-1.5">
-                    <CardTitle className="flex items-center gap-2">
-                      <CalendarClock className="size-4 text-amber-600 dark:text-amber-400" /> {t("Expiring soon")}
-                    </CardTitle>
-                    <CardDescription>
-                      {t("Warranties, road tax and other dates: {a} coming up, {b} already expired", { a: expiryList.length - expiredCount, b: expiredCount })}
-                    </CardDescription>
-                  </div>
-                  <Link href="/reports/expiry" className="shrink-0 text-sm text-primary hover:underline">{t("Full report")}</Link>
-                </CardHeader>
-                <CardContent>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                </AttentionSection>
+
+                <AttentionSection title={t("Expiring soon")} count={expiryList.length - expiredCount}
+                  action={<Link href="/reports/expiry" className="text-xs text-primary hover:underline">{t("Full report")}</Link>}>
                   {expiryList.length === 0 ? (
                     <p className="text-sm text-muted-foreground">{t("Nothing expires in the next 30 days.")}</p>
                   ) : (
                     <ul className="grid gap-2 text-sm">
-                      {/* Row columns: alert, date, days left, what, tag, asset, … (see expiryReport). */}
-                      {/* Two short lines per asset: name + date, then tag + what expires. */}
                       {expiryList.slice(0, 5).map(([, date, left, what, tag, name]) => (
                         <li key={`${tag}-${what}`} className="grid gap-0.5">
                           <span className="flex items-baseline justify-between gap-2">
@@ -419,76 +419,68 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
                               {(left as number) < 0 ? t("expired {date}", { date: formatDate(date as string) }) : t("{date} ({n} days)", { date: formatDate(date as string), n: left as number })}
                             </span>
                           </span>
-                          <span className="truncate text-xs text-muted-foreground">
-                            <span className="font-mono">{tag}</span> · {t(String(what))}
-                          </span>
+                          <span className="truncate text-xs text-muted-foreground"><span className="font-mono">{tag}</span> · {t(String(what))}</span>
                         </li>
                       ))}
-                      {expiryList.length > 5 && <li className="text-muted-foreground">{t("and {n} more…", { n: expiryList.length - 5 })}</li>}
+                      {expiryList.length > 5 && <li className="text-xs text-muted-foreground">{t("and {n} more…", { n: expiryList.length - 5 })}</li>}
                     </ul>
                   )}
-                </CardContent>
-              </Card>
+                </AttentionSection>
+              </AttentionMenu>
             )}
-            </div>
-          </DashboardGroup>
-
-          <DashboardGroup id="groups" title={t("Asset groups")} defaultHidden={hiddenGroups.includes("groups")}
-            summary={sectionStats.map((s) => `${t(s.label)} ${s.count}`).join(" · ")}>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-            {sectionStats.map((s, index) => {
-              const activeTile = filters.section === s.value;
-              // Click = only this section (the period stays); click again = all sections.
-              const href = dashboardHref({ year: filters.year, month: filters.month, section: activeTile ? "" : s.value });
-              return (
-                <DashboardLink key={s.value} href={href}
-                  style={{ "--i": 5 + index } as React.CSSProperties}
-                  className={cn("animate-fade-up group rounded-xl border bg-gradient-to-br to-transparent p-4 transition hover:-translate-y-1 hover:shadow-lg",
-                    s.tint, activeTile && "ring-2 ring-primary")}>
-                  <div className="flex items-center justify-between">
-                    <span className={cn("flex size-9 items-center justify-center rounded-lg transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-6", s.tile)}>
-                      <s.icon className="size-4" />
-                    </span>
-                    <span className="text-2xl font-semibold"><CountUp value={s.count} /></span>
-                  </div>
-                  <p className="mt-3 text-sm font-medium">{t(s.label)}</p>
-                  <p className="text-xs text-muted-foreground">{money(s.worth)}</p>
-                  {/* Share of the biggest section, as a small bar. It grows in when the page opens
-                      and slides to its new length when a filter changes. */}
-                  <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted">
-                    <div className={cn("animate-grow-x h-full rounded-full transition-[width] duration-700", s.tile)}
-                      style={{ width: `${(s.count / biggestSection) * 100}%`, "--i": 5 + index } as React.CSSProperties} />
-                  </div>
-                </DashboardLink>
-              );
-            })}
           </div>
-          </DashboardGroup>
+          {seesAll && (
+            <DashboardFilters values={filters} years={purchaseYears} monthCounts={monthCounts}
+              today={{ year: thisYear, month: String(Number(thisMonth)) }} categories={categories} />
+          )}
+          {/* The headline numbers as one slim strip (was six big tiles). */}
+          {seesAll && (
+            <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border bg-border sm:grid-cols-3 xl:grid-cols-6">
+              <Stat icon={Package} label={t("Registered")} value={<CountUp value={shown.length} />}
+                note={t("{n} disposed", { n: disposed })} />
+              <Stat icon={CircleCheck} label={t("Available")} value={<CountUp value={available} />}
+                note={t("{n}% in service", { n: percent(available) })} tone="text-emerald-600 dark:text-emerald-400" />
+              <Stat icon={UserCheck} label={t("Assigned")} value={<CountUp value={inUse} />}
+                note={t("{n}% with staff", { n: percent(inUse) })} tone="text-blue-600 dark:text-blue-400" />
+              <Stat icon={Wrench} label={t("Under maintenance")} value={<CountUp value={inRepair} />}
+                note={t("{n} damaged", { n: damaged })} tone="text-amber-600 dark:text-amber-400" />
+              <Stat icon={Archive} label={t("Disposed")} value={<CountUp value={disposed} />} note={t("Kept as history")} />
+              <Stat icon={Wallet} label={t("Total asset value")} value={<CountUp value={totalValue} currency={organization.currency} />}
+                note={t("Book value now: {amount}", { amount: money(totalBook) })} tone="text-violet-600 dark:text-violet-400" />
+            </dl>
+          )}
+        </div>
+      </div>
 
-          <DashboardGroup id="charts" title={t("Charts")} defaultHidden={hiddenGroups.includes("charts")}
-            summary={t("Status, departments, purchases and top categories")}>
-            <div className="grid gap-6 lg:grid-cols-2">
-            <Card className="animate-fade-up" style={{ "--i": 13 } as React.CSSProperties}>
+      {seesAll ? (
+        <>
+          {/* ---- 1. Charts first, in tabs (only the open tab is drawn) ---- */}
+          <ChartTabs tabs={[
+            { id: "overview", label: t("Overview"), content: (
+              <>
+                <div className="grid gap-6 lg:grid-cols-2">
+            <Card className="animate-fade-up" style={{ "--i": 1 } as React.CSSProperties}>
               <CardHeader>
                 <CardTitle>{t("Assets by status")}</CardTitle>
                 <CardDescription>{t("Share of the assets shown, including disposed")}</CardDescription>
               </CardHeader>
               <CardContent><StatusDoughnut slices={statusSlices} /></CardContent>
             </Card>
-            <Card className="animate-fade-up" style={{ "--i": 14 } as React.CSSProperties}>
-              <CardHeader>
-                <CardTitle>{t("Assets by department")}</CardTitle>
-                <CardDescription>{t("Number of assets, not counting disposed")}</CardDescription>
-              </CardHeader>
-              <CardContent>
-                {byDepartment.length ? (
-                  <DepartmentColumns labels={byDepartment.map(([name]) => name)} values={byDepartment.map(([, n]) => n)} />
-                ) : <p className="text-sm text-muted-foreground">{t("No assets match these filters.")}</p>}
-              </CardContent>
-            </Card>
-            </div>
-            <div className="grid gap-6 lg:grid-cols-[2fr_1fr]">
-            <Card className="animate-fade-up" style={{ "--i": 15 } as React.CSSProperties}>
+              <Card className="animate-fade-up" style={{ "--i": 2 } as React.CSSProperties}>
+                <CardHeader>
+                  <CardTitle>{t("Value by asset group")}</CardTitle>
+                  <CardDescription>{t("What was paid for the assets in service, per asset group")}</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  {valueByGroup.length ? (
+                    <HorizontalBars labels={valueByGroup.map((g) => g.label)} values={valueByGroup.map((g) => g.cost)}
+                      currency={organization.currency} ariaLabel={t("Value by asset group")} />
+                  ) : <p className="text-sm text-muted-foreground">{t("No assets match these filters.")}</p>}
+                </CardContent>
+              </Card>
+                </div>
+                <div className="grid gap-6 lg:grid-cols-[2fr_1fr]">
+            <Card className="animate-fade-up" style={{ "--i": 3 } as React.CSSProperties}>
               <CardHeader>
                 <CardTitle>
                   {filters.month ? t("Purchases per day in {month} {year}", { month: monthName, year: filters.year })
@@ -508,7 +500,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
                 ) : <p className="text-sm text-muted-foreground">{t("No purchase dates yet.")}</p>}
               </CardContent>
             </Card>
-            <Card className="animate-fade-up" style={{ "--i": 16 } as React.CSSProperties}>
+            <Card className="animate-fade-up" style={{ "--i": 4 } as React.CSSProperties}>
               <CardHeader>
                 <CardTitle>{t("Top categories")}</CardTitle>
                 <CardDescription>{t("Most assets, not counting disposed. Click one to filter.")}</CardDescription>
@@ -539,7 +531,120 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
                 )}
               </CardContent>
             </Card>
-            </div>
+                </div>
+              </>
+            ) },
+            { id: "value", label: t("Value & age"), content: (
+              <div className="grid gap-6 lg:grid-cols-[3fr_2fr]">
+              <Card className="animate-fade-up" style={{ "--i": 1 } as React.CSSProperties}>
+                <CardHeader>
+                  <CardTitle>{t("Purchase cost and value now")}</CardTitle>
+                  <CardDescription>{t("Book value = purchase cost minus straight-line depreciation over the category's useful life")}</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  {valueByGroup.length ? (
+                    <PairedColumns labels={valueByGroup.map((g) => g.label)} currency={organization.currency}
+                      first={{ label: t("Purchase cost"), values: valueByGroup.map((g) => g.cost) }}
+                      second={{ label: t("Book value now"), values: valueByGroup.map((g) => g.book) }}
+                      ariaLabel={t("Purchase cost and value now")} />
+                  ) : <p className="text-sm text-muted-foreground">{t("No assets match these filters.")}</p>}
+                </CardContent>
+              </Card>
+              <Card className="animate-fade-up" style={{ "--i": 2 } as React.CSSProperties}>
+                <CardHeader>
+                  <CardTitle>{t("Asset age")}</CardTitle>
+                  <CardDescription>{t("How long ago the assets in service were bought")}</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <SimpleColumns labels={ageBuckets.map((b) => b.label)} values={ageBuckets.map((b) => b.count)}
+                    colorIndex={6} ariaLabel={t("Asset age")} />
+                </CardContent>
+              </Card>
+              </div>
+            ) },
+            { id: "places", label: t("Departments & rooms"), content: (
+              <div className="grid gap-6 lg:grid-cols-2">
+            <Card className="animate-fade-up" style={{ "--i": 1 } as React.CSSProperties}>
+              <CardHeader>
+                <CardTitle>{t("Assets by department")}</CardTitle>
+                <CardDescription>{t("Number of assets, not counting disposed")}</CardDescription>
+              </CardHeader>
+              <CardContent>
+                {byDepartment.length ? (
+                  <DepartmentColumns labels={byDepartment.map(([name]) => name)} values={byDepartment.map(([, n]) => n)} />
+                ) : <p className="text-sm text-muted-foreground">{t("No assets match these filters.")}</p>}
+              </CardContent>
+            </Card>
+              <Card className="animate-fade-up" style={{ "--i": 2 } as React.CSSProperties}>
+                <CardHeader>
+                  <CardTitle>{t("Assets by location")}</CardTitle>
+                  <CardDescription>{t("Where the assets in service are kept (top rooms)")}</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  {byLocation.length ? (
+                    <HorizontalBars labels={byLocation.map(([name]) => name)} values={byLocation.map(([, n]) => n)}
+                      colorIndex={2} ariaLabel={t("Assets by location")} />
+                  ) : <p className="text-sm text-muted-foreground">{t("No assets match these filters.")}</p>}
+                </CardContent>
+              </Card>
+              </div>
+            ) },
+            { id: "care", label: t("Warranty & maintenance"), content: (
+              <div className="grid gap-6 lg:grid-cols-2">
+              <Card className="animate-fade-up" style={{ "--i": 1 } as React.CSSProperties}>
+                <CardHeader>
+                  <CardTitle>{t("Warranty status")}</CardTitle>
+                  <CardDescription>{t("Assets in service, by their warranty end date")}</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <LegendDoughnut slices={warrantySlices} centerLabel={t("assets")} ariaLabel={t("Warranty status")} />
+                </CardContent>
+              </Card>
+              <Card className="animate-fade-up" style={{ "--i": 2 } as React.CSSProperties}>
+                <CardHeader>
+                  <CardTitle>{t("Maintenance cost")}</CardTitle>
+                  <CardDescription>{t("Completed jobs in the last 12 months, in {currency}", { currency: organization.currency })}</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <SimpleColumns labels={maintLabels} values={maintValues} currency={organization.currency}
+                    colorIndex={3} ariaLabel={t("Maintenance cost")} />
+                </CardContent>
+              </Card>
+              </div>
+            ) },
+          ]} />
+
+          {/* ---- 2. Optional groups below the charts; each has a Hide button (remembered in a cookie). ---- */}
+          <DashboardGroup id="groups" title={t("Asset groups")} defaultHidden={hiddenGroups.includes("groups")}
+            summary={sectionStats.map((s) => `${t(s.label)} ${s.count}`).join(" · ")}>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+            {sectionStats.map((s, index) => {
+              const activeTile = filters.section === s.value;
+              // Click = only this section (the period stays); click again = all sections.
+              const href = dashboardHref({ year: filters.year, month: filters.month, section: activeTile ? "" : s.value });
+              return (
+                <DashboardLink key={s.value} href={href}
+                  style={{ "--i": 5 + index } as React.CSSProperties}
+                  className={cn("animate-fade-up group rounded-xl border bg-gradient-to-br to-transparent p-4 transition hover:-translate-y-1 hover:shadow-lg",
+                    s.tint, activeTile && "ring-2 ring-primary")}>
+                  <div className="flex items-center justify-between">
+                    <span className={cn("flex size-9 items-center justify-center rounded-lg transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-6", s.tile)}>
+                      <s.icon className="size-4" />
+                    </span>
+                    <span className="text-2xl font-semibold"><CountUp value={s.count} /></span>
+                  </div>
+                  <p className="mt-3 text-sm font-medium">{t(s.label)}</p>
+                  <p className="text-xs text-muted-foreground">{money(s.worth)}</p>
+                  {/* Share of the biggest section, as a small bar. It grows in when the page opens
+                      and slides to its new length when a filter changes. */}
+                  <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted">
+                    <div className={cn("animate-grow-x h-full rounded-full transition-[width] duration-700", s.tile)}
+                      style={{ width: `${(s.count / biggestSection) * 100}%`, "--i": 5 + index } as React.CSSProperties} />
+                  </div>
+                </DashboardLink>
+              );
+            })}
+          </div>
           </DashboardGroup>
 
           <DashboardGroup id="activity" title={t("Recent activity")} defaultHidden={hiddenGroups.includes("activity")}
@@ -629,29 +734,31 @@ function greeting() {
   return hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
 }
 
-/** A headline number with a coloured icon, a note and (optionally) a percentage bar. */
-function KpiTile({ i, icon: Icon, tone, label, value, note, bar, barClass }: {
-  /** Position in the row: tile 2 appears a moment after tile 1, and so on. */
-  i: number;
-  icon: LucideIcon; tone: string; label: string; value: React.ReactNode; note: string; bar?: number; barClass?: string;
+/** One number of the slim strip in the banner: small icon + label, the number, a short note. */
+function Stat({ icon: Icon, label, value, note, tone = "text-muted-foreground" }: {
+  icon: LucideIcon; label: string; value: React.ReactNode; note: string; tone?: string;
 }) {
   return (
-    <Card className="animate-fade-up gap-3 py-5 transition hover:-translate-y-0.5 hover:shadow-lg"
-      style={{ "--i": i } as React.CSSProperties}>
-      <CardContent className="grid gap-3">
-        <div className="flex items-center justify-between">
-          <span className="text-sm text-muted-foreground">{label}</span>
-          <span className={cn("flex size-9 items-center justify-center rounded-lg", tone)}><Icon className="size-4" /></span>
-        </div>
-        <span className="text-2xl font-semibold tabular-nums">{value}</span>
-        {bar !== undefined && (
-          <div className="h-1.5 rounded-full bg-muted" role="img" aria-label={`${bar}%`}>
-            <div className={cn("animate-grow-x h-full rounded-full transition-[width] duration-700", barClass)}
-              style={{ width: `${bar}%`, "--i": i } as React.CSSProperties} />
-          </div>
-        )}
-        <span className="text-xs text-muted-foreground">{note}</span>
-      </CardContent>
-    </Card>
+    <div className="grid gap-0.5 bg-card/90 px-4 py-3">
+      <dt className="flex items-center gap-1.5 text-xs text-muted-foreground"><Icon className={cn("size-3.5", tone)} /> {label}</dt>
+      <dd className="truncate text-xl font-semibold tabular-nums">{value}</dd>
+      <dd className="truncate text-xs text-muted-foreground">{note}</dd>
+    </div>
+  );
+}
+
+/** One part of the "Needs attention" drop-down: a small heading with a count, then its list. */
+function AttentionSection({ title, count, action, children }: {
+  title: string; count: number; action?: React.ReactNode; children: React.ReactNode;
+}) {
+  return (
+    <section className="grid gap-2">
+      <h3 className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+        {title}
+        <span className={cn("rounded-full px-1.5 tabular-nums", count ? "bg-amber-500/20 text-amber-700 dark:text-amber-300" : "bg-muted")}>{count}</span>
+        {action && <span className="ml-auto normal-case tracking-normal">{action}</span>}
+      </h3>
+      {children}
+    </section>
   );
 }
