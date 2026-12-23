@@ -22,7 +22,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   // Disposal requests waiting for THIS user: Administrators approve pending
   // ones, ICT Officers complete approved ones. Others see no number.
   const disposalStatus = can(role, "approveDisposals") ? "pending" : can(role, "manageAssets") ? "approved" : null;
-  const [{ data: profile }, { count: disposalsWaiting }, { count: assetRequestsWaiting }, { count: returnsWaiting }, latestNotifications, unreadNotifications] = await Promise.all([
+  const [{ data: profile }, { count: disposalsWaiting }, { count: assetRequestsWaiting }, { count: returnsWaiting }, { count: itemRequestsWaiting }, latestNotifications, unreadNotifications] = await Promise.all([
     supabase.from("profiles").select("full_name, email").eq("id", user.id).single(),
     // Number shown next to "Disposals". head: true = count only, no rows.
     disposalStatus
@@ -38,6 +38,11 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
     can(role, "reviewAssetRequests")
       ? supabase.from("asset_returns").select("id", { count: "exact", head: true })
           .eq("organization_id", organization.id).eq("status", "pending")
+      : Promise.resolve({ count: 0 }),
+    // Number next to "Replacement & upgrade": waiting for approval or approved (to complete).
+    can(role, "reviewAssetRequests")
+      ? supabase.from("item_requests").select("id", { count: "exact", head: true })
+          .eq("organization_id", organization.id).in("status", ["pending", "approved"])
       : Promise.resolve({ count: 0 }),
     // The bell in the top bar: the 6 newest in the inbox + the unread number.
     loadNotifications(supabase, user.id, { limit: 6 }),
@@ -55,6 +60,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
       canManageMembers={canManageMembers}
       disposalsWaiting={disposalsWaiting ?? 0}
       assetRequestsWaiting={(assetRequestsWaiting ?? 0) + (returnsWaiting ?? 0)}
+      itemRequestsWaiting={itemRequestsWaiting ?? 0}
       notifications={{ latest: latestNotifications, unread: unreadNotifications }}
       canManageMasterData={can(role, "manageMasterData")}
       canViewCompanySettings={can(role, "viewCompanySettings")}

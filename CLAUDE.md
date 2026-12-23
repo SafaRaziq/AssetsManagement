@@ -313,4 +313,13 @@ Any asset type (IT, vehicles, furniture, office equipment, machinery…).
 - Folder menu (2026-12-23): on the section and category folder pages Admin/ICT right-click (or the ⋯ button) a folder: New folder / Rename / Delete like a computer. Section page = categories (delete only when empty). Category page = brands (New folder = new brand in that section, shown as an empty folder; Rename = rename the brand everywhere; Delete when empty, else "move the assets to which brand?"). "No brand" folder: "Give these assets a brand" = RPC `move_brand_folder()` (makes the brand/models if missing). `components/assets/folder-menu.tsx`, `app/(app)/assets/section/folder-actions.ts`. pgTAP 20_brand_folders (12): 472 total. 10 browser checks.
 - Asset categories page (2026-12-23): one card per asset group (SECTIONS order), categories A-Z, jump pills, "+ Add" per group starts in that group (`CategoryDialog defaultSection`). No DB change. 4 browser checks.
 - Dashboard attention (2026-12-23): 6 KPI tiles (registered, available, assigned, under maintenance, disposed, total value), Low stock alert (`asset_categories.min_available`, "Minimum available" on the category form, empty = no alert; counts Available assets, ignores the purchase period), Waiting for approval (counts of pending asset requests / returns / disposals, approved disposals, role requests for Admin), Recent asset movements (last 6 `asset_movements`). Cloud: Laptop minimum = 5. pgTAP 21 (6): 478 total. 13 browser checks.
+- Replacement item + upgrade requests (2026-12-23): `item_requests` (22 tables now), kind replacement / upgrade, forms
+  IT/ARIF/002 + IT/AURF/003 (codes, effective dates, labels in `lib/item-requests.ts`; NO logo, company name from the DB).
+  The holder (or Admin/ICT for them; applicant = asset's holder) fills C-E; Admin/ICT approve / reject, then fill section F
+  (complete). RPCs submit / review / complete / cancel_item_request + `item_request_list()` (list, detail and print; RLS rule
+  inside). Pages /item-requests (list), /new?kind=&asset=, /[id] (sections A-F + next step), print `/print/item-request/[id]`
+  (one A4 page, 3 signature columns, HOD signs on paper). Buttons "Replacement item" / "Upgrade" (IT only) on the asset page;
+  sidebar "Replacement & upgrade" + badge; dashboard Waiting rows; notification kinds item_request / item_request_decided.
+  Asset request print (/print/undertaking/[id]) restyled as Asset Request Form IT/ARF/001; the paper forms print in ENGLISH
+  like the originals (`components/print/paper-form.tsx`). pgTAP 22_item_requests (28): 506 total. 21 browser checks.
 - Next: Phase 9 (bulk import from Excel/CSV), Phase 10 (audit log).

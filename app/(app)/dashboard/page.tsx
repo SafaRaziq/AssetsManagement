@@ -210,12 +210,16 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
   // ---- 8. Waiting for someone (counts only; RLS decides what this user may count)
   //         and the latest relocations (asset_movements).
   const waitingCount = (query: PromiseLike<{ count: number | null }>) => query.then((r) => r.count ?? 0);
-  const [requestsWaiting, returnsWaiting, disposalsToReview, disposalsToComplete, roleRequestsWaiting, movementResult] = seesAll
+  const [requestsWaiting, returnsWaiting, itemsToReview, itemsToComplete, disposalsToReview, disposalsToComplete, roleRequestsWaiting, movementResult] = seesAll
     ? await Promise.all([
         waitingCount(supabase.from("asset_requests").select("id", { count: "exact", head: true })
           .eq("organization_id", organization.id).eq("status", "pending")),
         waitingCount(supabase.from("asset_returns").select("id", { count: "exact", head: true })
           .eq("organization_id", organization.id).eq("status", "pending")),
+        waitingCount(supabase.from("item_requests").select("id", { count: "exact", head: true })
+          .eq("organization_id", organization.id).eq("status", "pending")),
+        waitingCount(supabase.from("item_requests").select("id", { count: "exact", head: true })
+          .eq("organization_id", organization.id).eq("status", "approved")),
         waitingCount(supabase.from("disposal_requests").select("id", { count: "exact", head: true })
           .eq("organization_id", organization.id).eq("status", "pending")),
         waitingCount(supabase.from("disposal_requests").select("id", { count: "exact", head: true })
@@ -231,12 +235,14 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
           .order("created_at", { ascending: false })
           .limit(6),
       ])
-    : [0, 0, 0, 0, 0, null];
+    : [0, 0, 0, 0, 0, 0, 0, null];
   const movements = movementResult?.data ?? [];
   // One line per kind of request: text, how many, where to handle it.
   const waiting = [
     { label: t("Asset requests to approve"), count: requestsWaiting, href: "/asset-requests" },
     { label: t("Asset returns to receive"), count: returnsWaiting, href: "/asset-requests" },
+    { label: t("Replacement / upgrade requests to approve"), count: itemsToReview, href: "/item-requests" },
+    { label: t("Approved replacements / upgrades to complete"), count: itemsToComplete, href: "/item-requests" },
     { label: t("Disposals to approve"), count: disposalsToReview, href: "/disposals" },
     { label: t("Approved disposals to complete"), count: disposalsToComplete, href: "/disposals" },
     ...(role === "admin" ? [{ label: t("Role change requests"), count: roleRequestsWaiting, href: "/settings/members" }] : []),

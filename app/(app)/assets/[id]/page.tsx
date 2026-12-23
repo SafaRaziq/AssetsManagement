@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { AlertCircle, CircleCheck, HandHelping, MapPinned, Pencil, Printer, QrCode, Recycle, ScanBarcode, Wrench } from "lucide-react";
+import { AlertCircle, ArrowUpCircle, CircleCheck, HandHelping, MapPinned, Pencil, Printer, QrCode, Recycle, ScanBarcode, Wrench } from "lucide-react";
 import { deleteAsset } from "@/app/(app)/assets/actions";
 import { BackLink } from "@/components/app/back-link";
 import { ReturnAssetButton } from "@/components/asset-returns/return-button";
@@ -165,6 +165,19 @@ export default async function AssetDetailPage({ params, searchParams }: PageProp
           {/* The holder can send it back to HQ (needs repair, upgrade, no longer needed...). */}
           {heldByMe && (asset.status === "in_use" || asset.status === "damaged") && (
             <ReturnAssetButton asset={asset} waiting={!!pendingReturn} size="default" />
+          )}
+          {/* Replacement part / upgrade (forms ARIF, AURF): the holder, or ICT for them. Upgrades only for IT assets. */}
+          {asset.holder && asset.status !== "disposed" && (heldByMe || can(role, "reviewAssetRequests")) && (
+            <>
+              <Button variant="outline" asChild>
+                <Link href={`/item-requests/new?kind=replacement&asset=${asset.id}`}><Wrench /> Replacement item</Link>
+              </Button>
+              {section?.value === "it" && (
+                <Button variant="outline" asChild>
+                  <Link href={`/item-requests/new?kind=upgrade&asset=${asset.id}`}><ArrowUpCircle /> Upgrade</Link>
+                </Button>
+              )}
+            </>
           )}
           {isManager && section && asset.status !== "disposed" && (
             <Button variant="outline" asChild>

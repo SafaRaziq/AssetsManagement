@@ -5,7 +5,7 @@ import { useState } from "react";
 import { usePathname } from "next/navigation";
 import {
   ChevronRight, FileBarChart, HandHelping, LayoutDashboard, LayoutGrid, Menu,
-  Package, Recycle, UserCog, Users, Wrench, X,
+  Package, Recycle, UserCog, Users, Wrench, X, ArrowUpCircle,
 } from "lucide-react";
 import { NavLink } from "@/components/app/nav-link";
 import { BrandMark } from "@/components/brand/brand-mark";
@@ -37,6 +37,8 @@ type Props = {
   disposalsWaiting: number;
   /** Asset requests waiting for a decision (Administrators / ICT Officers; 0 for others). */
   assetRequestsWaiting: number;
+  /** Replacement / upgrade requests to approve or complete (Administrators / ICT Officers; 0 for others). */
+  itemRequestsWaiting: number;
   /** The bell in the top bar: newest notifications + how many are unread. */
   notifications: { latest: NotificationItem[]; unread: number };
   organization: { id: string; name: string };
@@ -56,7 +58,7 @@ type Props = {
  *   you pick a page or tap outside it.
  */
 export function AppShell({
-  appName, defaultCollapsed, canManageMembers, canManageMasterData, canViewCompanySettings, canViewAllAssets, disposalsWaiting, assetRequestsWaiting, notifications, organization, brandColor, user, children,
+  appName, defaultCollapsed, canManageMembers, canManageMasterData, canViewCompanySettings, canViewAllAssets, disposalsWaiting, assetRequestsWaiting, itemRequestsWaiting, notifications, organization, brandColor, user, children,
 }: Props) {
   const [collapsed, setCollapsed] = useState(defaultCollapsed);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -84,6 +86,8 @@ export function AppShell({
       : { href: "/assets", icon: Package, label: "My assets" },
     // Everyone may ask for an asset; the number = requests waiting for a decision.
     { href: "/asset-requests", icon: HandHelping, label: "Asset requests", badge: assetRequestsWaiting },
+    // Replacement parts and upgrades for an asset someone uses (forms ARIF / AURF).
+    { href: "/item-requests", icon: ArrowUpCircle, label: "Replacement & upgrade", badge: itemRequestsWaiting },
     // Reports with Excel / CSV export (not for Staff).
     ...(canViewAllAssets ? [{ href: "/reports", icon: FileBarChart, label: "Reports" }] : []),
   ];
