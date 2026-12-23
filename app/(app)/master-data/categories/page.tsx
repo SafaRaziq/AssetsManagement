@@ -5,11 +5,12 @@ import { CategoryDialog } from "@/components/master-data/category-dialog";
 import { DeleteButton } from "@/components/master-data/delete-button";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { SECTION_LABELS } from "@/lib/assets";
+import { SECTIONS } from "@/lib/assets";
 import { activeLabel, requireMasterDataAccess } from "@/lib/master-data";
 import { createClient } from "@/lib/supabase/server";
+import { cn } from "@/lib/utils";
 
 export const metadata = { title: "Asset categories" };
 
@@ -17,12 +18,20 @@ export default async function CategoriesPage() {
   const { organization } = await requireMasterDataAccess();
   const supabase = await createClient();
   // "custom_field_definitions(count)" asks Supabase to count each category's fields.
-  const { data: categories } = await supabase
+  const { data } = await supabase
     .from("asset_categories")
     .select("id, name, section, code, description, useful_life_months, is_active, custom_field_definitions(count)")
-    .eq("organization_id", organization.id)
-    .order("section")
-    .order("name");
+    .eq("organization_id", organization.id);
+  const categories = data ?? [];
+
+  // One card per asset group (IT assets, Company vehicles, ...), in the same order as the
+  // menu. Inside a group the categories are sorted A-Z (ignoring capital letters).
+  const groups = SECTIONS.map((section) => ({
+    section,
+    categories: categories
+      .filter((c) => c.section === section.value)
+      .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" })),
+  }));
 
   return (
     <div className="grid max-w-5xl gap-6">
@@ -30,65 +39,94 @@ export default async function CategoriesPage() {
         <div>
           <h1 className="text-2xl font-semibold">Asset categories</h1>
           <p className="text-muted-foreground">
-            Kinds of assets, e.g. Laptop or Vehicle. Open a category to define its extra fields.
+            Kinds of assets, e.g. Laptop or Vehicle, grouped by asset group. Open a category to define its extra fields.
           </p>
         </div>
         <CategoryDialog />
       </div>
 
-      <Card>
-        <CardContent>
-          {categories?.length ? (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Name</TableHead>
-                  <TableHead>Section</TableHead>
-                  <TableHead>Code</TableHead>
-                  <TableHead>Useful life</TableHead>
-                  <TableHead>Custom fields</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {categories.map((c) => {
-                  const fieldCount = c.custom_field_definitions[0]?.count ?? 0;
-                  return (
-                    <TableRow key={c.id}>
-                      <TableCell>
-                        <Link href={`/master-data/categories/${c.id}`} className="font-medium hover:underline">
-                          {c.name}
-                        </Link>
-                        {c.description && <div className="text-sm text-muted-foreground">{c.description}</div>}
-                      </TableCell>
-                      <TableCell>{SECTION_LABELS[c.section]}</TableCell>
-                      <TableCell className="font-mono text-xs">{c.code ?? "—"}</TableCell>
-                      <TableCell>{c.useful_life_months ? `${c.useful_life_months} months` : "—"}</TableCell>
-                      <TableCell>{fieldCount}</TableCell>
-                      <TableCell>
-                        <Badge variant={c.is_active ? "secondary" : "outline"}>{activeLabel(c.is_active)}</Badge>
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex items-start justify-end gap-2">
-                          <Button size="sm" variant="ghost" asChild>
-                            <Link href={`/master-data/categories/${c.id}`}>Fields <ChevronRight /></Link>
-                          </Button>
-                          <CategoryDialog category={c} />
-                          <DeleteButton action={deleteCategory.bind(null, c.id)}
-                            confirmMessage={`Delete the category "${c.name}" and its ${fieldCount} custom field(s)?`} />
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
-          ) : (
-            <p className="py-8 text-center text-muted-foreground">No categories yet. Add your first one.</p>
-          )}
-        </CardContent>
-      </Card>
+      {/* Quick jump links to each group. */}
+      <nav aria-label="Asset groups" className="flex flex-wrap gap-2">
+        {groups.map(({ section, categories }) => (
+          <a key={section.value} href={`#group-${section.slug}`}
+            className="inline-flex items-center gap-2 rounded-full border bg-card px-3 py-1 text-sm hover:bg-muted">
+            <section.icon className="size-4" />
+            {section.label}
+            <span className="text-muted-foreground tabular-nums">{categories.length}</span>
+          </a>
+        ))}
+      </nav>
+
+      {groups.map(({ section, categories }) => (
+        <Card key={section.value} id={`group-${section.slug}`} className="scroll-mt-20">
+          <CardHeader className="flex flex-row items-center justify-between gap-3">
+            <CardTitle className="flex items-center gap-3 text-lg">
+              <span className={cn("grid size-9 place-items-center rounded-lg", section.tile)}>
+                <section.icon className="size-5" />
+              </span>
+              <span>
+                {section.label}
+                <span className="block text-sm font-normal text-muted-foreground">
+                  {categories.length} {categories.length === 1 ? "category" : "categories"} · {section.description}
+                </span>
+              </span>
+            </CardTitle>
+            <CategoryDialog defaultSection={section.value} small />
+          </CardHeader>
+          <CardContent>
+            {categories.length ? (
+              // Fixed column widths so the columns line up from one group card to the next.
+              <Table className="min-w-[760px] table-fixed">
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Name</TableHead>
+                    <TableHead className="w-20">Code</TableHead>
+                    <TableHead className="w-28">Useful life</TableHead>
+                    <TableHead className="w-28">Custom fields</TableHead>
+                    <TableHead className="w-24">Status</TableHead>
+                    <TableHead className="w-72 text-right">Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {categories.map((c) => {
+                    const fieldCount = c.custom_field_definitions[0]?.count ?? 0;
+                    return (
+                      <TableRow key={c.id}>
+                        <TableCell>
+                          <Link href={`/master-data/categories/${c.id}`} className="font-medium hover:underline">
+                            {c.name}
+                          </Link>
+                          {c.description && (
+                            <div className="truncate text-sm text-muted-foreground">{c.description}</div>
+                          )}
+                        </TableCell>
+                        <TableCell className="font-mono text-xs">{c.code ?? "—"}</TableCell>
+                        <TableCell>{c.useful_life_months ? `${c.useful_life_months} months` : "—"}</TableCell>
+                        <TableCell>{fieldCount}</TableCell>
+                        <TableCell>
+                          <Badge variant={c.is_active ? "secondary" : "outline"}>{activeLabel(c.is_active)}</Badge>
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex items-start justify-end gap-2">
+                            <Button size="sm" variant="ghost" asChild>
+                              <Link href={`/master-data/categories/${c.id}`}>Fields <ChevronRight /></Link>
+                            </Button>
+                            <CategoryDialog category={c} />
+                            <DeleteButton action={deleteCategory.bind(null, c.id)}
+                              confirmMessage={`Delete the category "${c.name}" and its ${fieldCount} custom field(s)?`} />
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            ) : (
+              <p className="py-4 text-center text-sm text-muted-foreground">No categories in this group yet.</p>
+            )}
+          </CardContent>
+        </Card>
+      ))}
     </div>
   );
 }

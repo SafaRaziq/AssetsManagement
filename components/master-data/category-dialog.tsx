@@ -17,8 +17,16 @@ type Category = {
   is_active: boolean;
 };
 
-/** "Add category" button (no `category`) or "Edit" button (with `category`). */
-export function CategoryDialog({ category }: { category?: Category }) {
+/**
+ * "Add category" button (no `category`) or "Edit" button (with `category`).
+ * `defaultSection` + `small` = the little "Add" button in one asset group's card:
+ * the new category starts in that group.
+ */
+export function CategoryDialog({ category, defaultSection, small }: {
+  category?: Category;
+  defaultSection?: AssetSection;
+  small?: boolean;
+}) {
   const editing = Boolean(category);
 
   return (
@@ -26,7 +34,9 @@ export function CategoryDialog({ category }: { category?: Category }) {
       title={editing ? "Edit category" : "Add category"}
       trigger={editing
         ? <Button size="sm" variant="outline"><Pencil /> Edit</Button>
-        : <Button><Plus /> Add category</Button>}
+        : small
+          ? <Button size="sm" variant="ghost"><Plus /> Add</Button>
+          : <Button><Plus /> Add category</Button>}
       action={saveCategory}
       submitLabel={editing ? "Save changes" : "Add category"}
     >
@@ -35,7 +45,7 @@ export function CategoryDialog({ category }: { category?: Category }) {
           <input type="hidden" name="id" value={category?.id ?? ""} />
           <TextField name="name" label="Name" state={state} required defaultValue={category?.name}
             placeholder="e.g. Laptop, Vehicle, Furniture" />
-          <SelectField name="section" label="Section" state={state} defaultValue={category?.section ?? "it"}
+          <SelectField name="section" label="Asset group" state={state} defaultValue={category?.section ?? defaultSection ?? "it"}
             options={SECTIONS.map((s) => ({ value: s.value, label: s.label }))}
             hint="The menu list this category's assets appear in." />
           <div className="grid gap-4 sm:grid-cols-2">
