@@ -22,7 +22,7 @@ export function AssetPicture({
   if (photoUrl) {
     return (
       // eslint-disable-next-line @next/next/no-img-element -- signed URL that expires; no image optimizer needed
-      <img src={photoUrl} alt="" className={cn("aspect-[4/3] w-full rounded-lg bg-white object-contain p-2", className)} />
+      <img src={photoUrl} alt="" className={cn("aspect-[4/3] w-full rounded-lg photo-paper object-contain p-2", className)} />
     );
   }
   const info = SECTIONS.find((s) => s.value === section);

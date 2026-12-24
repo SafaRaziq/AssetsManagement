@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PictureCard } from "@/components/assets/picture-card";
 import { ChevronRight, Folder, List, MapPinned, Plus, Search } from "lucide-react";
 import { AssetPicture } from "@/components/assets/asset-picture";
 import { StatusBadge } from "@/components/assets/status-badge";
@@ -121,8 +122,11 @@ export type FolderAsset = {
   held_department: { name: string } | null;
 };
 
-/** The assets of one brand folder, grouped by model: one card with a table per model. */
-export function ModelGroups({ assets, locationPath, photos, category }: {
+/**
+ * The assets of one brand folder, grouped by model: first a picture card per model
+ * (photo big, like the brand cards), then one card with a table per model.
+ */
+export function ModelGroups({ assets, locationPath, photos, category, tile }: {
   assets: FolderAsset[];
   /** location id -> "HQ › Open office" */
   locationPath: Map<string, string>;
@@ -130,6 +134,8 @@ export function ModelGroups({ assets, locationPath, photos, category }: {
   photos: Map<string, DisplayPhoto>;
   /** The folder's category: its icon is shown for assets without any picture. */
   category: { name: string; section: AssetSection };
+  /** Section colour classes (letter on a model card without a photo). */
+  tile: string;
 }) {
   // Group by model name; assets without a model go last under "No model".
   const groups = new Map<string, FolderAsset[]>();
@@ -139,10 +145,22 @@ export function ModelGroups({ assets, locationPath, photos, category }: {
   }
   const ordered = [...groups.entries()].sort(([x], [y]) => (x === "" ? 1 : y === "" ? -1 : x.localeCompare(y)));
 
+  // Anchor of each model's table, e.g. #model-2 (the picture cards jump there).
+  const anchor = (i: number) => `model-${i + 1}`;
+
   return (
     <div className="grid gap-6">
-      {ordered.map(([model, rows]) => (
-        <Card key={model || "none"}>
+      {/* One picture card per model, the same style as the brand cards. Click = its table below. */}
+      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        {ordered.map(([model, rows], i) => (
+          <PictureCard key={model || "none"} href={`#${anchor(i)}`} name={model || "No model"} tile={tile} muted={!model}
+            pictureUrl={rows.map((r) => photos.get(r.id)?.url).find(Boolean)} count={rows.length}
+            detail={`${rows.filter((r) => r.status === "in_use").length} in use · ${rows.filter((r) => r.status === "available").length} available`} />
+        ))}
+      </div>
+
+      {ordered.map(([model, rows], i) => (
+        <Card key={model || "none"} id={anchor(i)} className="scroll-mt-20">
           <CardHeader>
             <CardTitle className="flex items-center gap-3">
               {/* The model's picture: the first asset of the group that has one. */}

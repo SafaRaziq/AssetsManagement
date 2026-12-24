@@ -137,7 +137,7 @@ export default async function AssetMenuPage() {
       </div>
 
       {/* ---- 1. Hero: all assets ---- */}
-      <section className="animate-fade-up relative overflow-hidden rounded-3xl bg-linear-to-br from-primary via-primary to-primary/75 p-6 text-primary-foreground shadow-xl sm:p-8"
+      <section className="animate-fade-up relative overflow-hidden rounded-3xl bg-linear-to-br from-primary via-primary to-primary/75 p-6 text-primary-foreground shadow-xl sm:p-8 dark:border dark:border-white/10 dark:from-primary/45 dark:via-primary/25 dark:to-primary/10 dark:text-foreground"
         aria-label={t("All assets")}>
         {/* Decoration: two soft lights that drift slowly, and a dot pattern fading to the left. */}
         <span aria-hidden className="menu-orb pointer-events-none absolute -top-28 -right-20 size-80 rounded-full bg-white/25 blur-3xl" />
@@ -224,7 +224,7 @@ export default async function AssetMenuPage() {
                         // eslint-disable-next-line @next/next/no-img-element -- signed preview URL that expires
                         <img key={path} src={photoUrls.get(path)} alt="" loading="lazy"
                           style={{ "--r": `${(i - (s.photos.length - 1) / 2) * 7}deg` } as React.CSSProperties}
-                          className="-ml-3 size-14 rounded-xl border-2 border-card bg-white object-contain p-0.5 shadow-md transition-all duration-500 ease-out first:ml-0 group-hover:ml-1 group-hover:first:ml-0 group-hover:[transform:rotate(var(--r))_translateY(-4px)] motion-reduce:transition-none" />
+                          className="-ml-3 size-14 rounded-xl border-2 border-card photo-paper object-contain p-0.5 shadow-md transition-all duration-500 ease-out first:ml-0 group-hover:ml-1 group-hover:first:ml-0 group-hover:[transform:rotate(var(--r))_translateY(-4px)] motion-reduce:transition-none" />
                       ))}
                       {s.total > s.photos.length && (
                         <span className="-ml-3 flex h-14 min-w-14 items-center justify-center rounded-xl border-2 border-card bg-muted px-1.5 text-xs font-semibold text-muted-foreground shadow-md transition-all duration-500 group-hover:ml-1">
@@ -349,7 +349,7 @@ function StatusRing({ counts, total, label }: { counts: Record<string, number>; 
       <div className="absolute inset-0 rounded-full bg-white/15" />
       <div className="menu-ring absolute inset-0 rounded-full drop-shadow-md" style={{ background: gradient }} />
       {/* The hole: the company colour with the total. */}
-      <div className="absolute inset-[18px] flex flex-col items-center justify-center rounded-full bg-primary shadow-inner ring-4 ring-white/10">
+      <div className="absolute inset-[18px] flex flex-col items-center justify-center rounded-full bg-primary shadow-inner ring-4 ring-white/10 dark:bg-card">
         <span className="text-4xl font-semibold leading-none tracking-tight"><CountUp value={total} /></span>
         <span className="mt-1 text-xs opacity-80">{label}</span>
       </div>

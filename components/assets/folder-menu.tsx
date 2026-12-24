@@ -47,11 +47,13 @@ function itemsFor(folder: FolderRef) {
 }
 
 /** One folder (the card is passed in as children) with its right-click and "⋯" menus. */
-export function FolderWithMenu({ folder, brandNames, children }: {
+export function FolderWithMenu({ folder, brandNames, children, onPicture = false }: {
   folder: FolderRef;
   /** Existing brands of this section: suggestions in the "move to" box. */
   brandNames?: string[];
   children: React.ReactNode;
+  /** The folder is a picture card: put the "⋯" button as a round white button in the top-right corner. */
+  onPicture?: boolean;
 }) {
   const [dialog, setDialog] = useState<Dialogs>(null);
   const items = itemsFor(folder);
@@ -66,7 +68,9 @@ export function FolderWithMenu({ folder, brandNames, children }: {
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <button type="button" aria-label={`Folder options for ${folder.name}`}
-                  className="absolute top-1/2 right-2 -translate-y-1/2 rounded-md p-1 text-muted-foreground opacity-60 hover:bg-accent hover:opacity-100 focus-visible:opacity-100">
+                  className={onPicture
+                    ? "absolute top-3 right-3 rounded-full border border-slate-200 bg-white/90 p-1.5 text-slate-700 shadow-sm backdrop-blur-sm hover:bg-white"
+                    : "absolute top-1/2 right-2 -translate-y-1/2 rounded-md p-1 text-muted-foreground opacity-60 hover:bg-accent hover:opacity-100 focus-visible:opacity-100"}>
                   <MoreHorizontal className="size-4" />
                 </button>
               </DropdownMenuTrigger>

@@ -348,3 +348,8 @@ Any asset type (IT, vehicles, furniture, office equipment, machinery…).
   with a status ring that draws itself (`@property --ring-sweep`), status pills, search; section cards with fanning photos,
   light sweep, big faint icon; "Recently added" strip (`.ribbon-track`, pauses on hover). CSS block "Asset menu" in globals.css.
   3 spare Epson EB-X51 projectors AST-00218…220 added straight in the cloud DB (IT Store, requestable). 9 browser checks.
+- Folder picture cards + dark mode (2026-12-24): `PictureCard` (components/assets/picture-card.tsx, h-60, same style as the brand
+  cards): brand folders of a category show the brand logo (`brandLogoUrls()` in lib/asset-pages.ts; "⋯" menu = `onPicture`);
+  a brand folder starts with one card per model (photo) that jumps to its table (#model-n). Dark mode is dark EVERYWHERE:
+  `glass-sheet` = navy glass in dark, `.dark .sheet-light` swaps --color-navy / --color-cream; "ink" ribbon = lighter navy;
+  Asset menu hero = deep tint. Photos / logos keep white `photo-paper` (most are white-background JPGs), dimmed in dark mode.

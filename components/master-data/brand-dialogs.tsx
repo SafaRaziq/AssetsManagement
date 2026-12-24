@@ -44,7 +44,7 @@ export function BrandDialog({ brand, triggerClassName }: {
             <Label htmlFor="f-logo">Logo (optional)</Label>
             <div className="flex items-center gap-3">
               {/* The current logo, or an empty slot. */}
-              <span className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-lg border bg-white">
+              <span className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-lg border photo-paper">
                 {brand?.logoUrl
                   // eslint-disable-next-line @next/next/no-img-element -- signed Storage URL, not a static image
                   ? <img src={brand.logoUrl} alt="" className="size-full object-contain p-1" />
