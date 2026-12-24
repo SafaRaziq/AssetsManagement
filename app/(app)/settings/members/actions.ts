@@ -10,7 +10,7 @@ import { siteUrl } from "@/lib/site";
 import type { OrgRole } from "@/lib/types";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
-import { addUserSchema, editMemberSchema, inviteSchema, updateMemberSchema } from "@/lib/validations/member";
+import { addUserSchema, editMemberSchema, inviteSchema, resetPasswordSchema, updateMemberSchema } from "@/lib/validations/member";
 
 /**
  * Member & invitation management. Every action re-checks on the server, and
@@ -286,6 +286,8 @@ export async function editMember(_prev: FormState, formData: FormData): Promise<
       ...(nameChanged && { user_metadata: { full_name: parsed.data.fullName } }),
     });
     if (authError) return { error: authError.message, values: safeValues };
+    // A new password also answers an open "Forgot password?" request of this person.
+    if (passwordChanged) await supabase.rpc("close_password_reset", { p_user_id: member.user_id, p_done: true });
   }
 
   revalidatePath(MEMBERS_PATH);
@@ -315,6 +317,68 @@ export async function decideRoleRequest(
     p_note: (note?.trim() || null) as string, // NULL = no note (generator types it as non-null)
   });
   if (error) return { error: error.message };
+  revalidatePath("/", "layout");
+  return {};
+}
+
+/* ---------------------------------------------------------------------------
+ * "Forgot password?" requests (card "Password reset requests").
+ * ------------------------------------------------------------------------- */
+
+/**
+ * Set a new password for someone who forgot theirs, then close their request
+ * (close_password_reset() also moves the notifications to Archived).
+ * Same safety checks as editMember: Administrators only, not their own account,
+ * only a member of THIS company who belongs to no other organization.
+ */
+export async function resetForgottenPassword(_prev: FormState, formData: FormData): Promise<FormState> {
+  const user = await requireUser();
+  const { organization, role } = await requireOrg();
+  if (!can(role, "manageMembers")) return { error: "Only Administrators can set passwords." };
+
+  const parsed = resetPasswordSchema.safeParse(formValues(formData));
+  // Never echo the password back to the browser: no values in the answer.
+  if (!parsed.success) return zodErrorState(parsed.error);
+  if (parsed.data.userId === user.id) return { error: 'To change your own password, use "My profile".' };
+
+  const supabase = await createClient();
+  // RLS: only finds the member when they are in OUR organization.
+  const { data: member } = await supabase
+    .from("organization_members")
+    .select("user_id")
+    .eq("organization_id", organization.id)
+    .eq("user_id", parsed.data.userId)
+    .maybeSingle();
+  if (!member) return { error: "Member not found." };
+
+  const admin = createAdminClient();
+  const { count, error: countError } = await admin
+    .from("organization_members")
+    .select("id", { count: "exact", head: true })
+    .eq("user_id", member.user_id)
+    .neq("organization_id", organization.id);
+  if (countError) return { error: countError.message };
+  if ((count ?? 0) > 0) return { error: "This user also belongs to another organization, so only they can change their password." };
+
+  const { error: authError } = await admin.auth.admin.updateUserById(member.user_id, { password: parsed.data.newPassword });
+  if (authError) return { error: authError.message };
+
+  const { error } = await supabase.rpc("close_password_reset", { p_user_id: member.user_id, p_done: true });
+  if (error) return { error: error.message };
+
+  revalidatePath(MEMBERS_PATH);
+  revalidatePath("/", "layout"); // the badge next to "Users & members"
+  return { success: "New password set. Give it to them; they can change it later in My profile." };
+}
+
+/** Close a request without changing the password (e.g. the person remembered it). */
+export async function dismissPasswordReset(userId: string): Promise<{ error?: string }> {
+  const { role } = await requireOrg();
+  if (!can(role, "manageMembers")) return { error: "Only Administrators can do this." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("close_password_reset", { p_user_id: userId, p_done: false });
+  if (error) return { error: error.message };
+  revalidatePath(MEMBERS_PATH);
   revalidatePath("/", "layout");
   return {};
 }

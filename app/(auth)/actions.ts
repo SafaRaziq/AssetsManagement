@@ -7,7 +7,7 @@ import { safeNextPath } from "@/lib/auth";
 import { formValues, zodErrorState, type FormState } from "@/lib/form";
 import { getCompanyInfo } from "@/lib/org";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { loginSchema, signUpSchema } from "@/lib/validations/auth";
+import { forgotPasswordSchema, loginSchema, signUpSchema } from "@/lib/validations/auth";
 
 /**
  * Server Actions for authentication.
@@ -134,4 +134,27 @@ export async function logout(formData?: FormData) {
   revalidatePath("/", "layout");
   const next = formData?.get("next");
   redirect(typeof next === "string" && next ? `/login?next=${encodeURIComponent(safeNextPath(next))}` : "/login");
+}
+
+/**
+ * "Forgot password?" There is no e-mail in this system, so the request goes to
+ * the Administrators (request_password_reset() saves it and a trigger notifies
+ * them); one of them sets a new password on Users & members and tells the person.
+ * The answer is ALWAYS the same, whether the e-mail has an account or not, so
+ * this page cannot be used to find out who has an account.
+ */
+export async function requestPasswordReset(_prev: FormState, formData: FormData): Promise<FormState> {
+  const values = formValues(formData);
+  const parsed = forgotPasswordSchema.safeParse(values);
+  if (!parsed.success) return zodErrorState(parsed.error, values);
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("request_password_reset", { p_email: parsed.data.email });
+  if (error) {
+    if (isConnectionError(error)) return { error: CONNECTION_ERROR, values };
+    return { error: "Something went wrong. Please try again.", values };
+  }
+  return {
+    success: "Request sent. If this e-mail has an account, an Administrator has been told. They will set a new password and give it to you.",
+  };
 }

@@ -7,6 +7,7 @@ import { RoleRequestActions } from "@/components/members/role-request-actions";
 import { InvitationActions } from "@/components/members/invitation-actions";
 import { InviteForm } from "@/components/members/invite-form";
 import { MemberActions } from "@/components/members/member-actions";
+import { PasswordResetActions } from "@/components/members/password-reset-actions";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -26,7 +27,7 @@ export default async function MembersPage() {
   if (!can(role, "manageMembers")) notFound();
 
   const supabase = await createClient();
-  const [{ data: members }, { data: invitations }, { data: requests }, { data: roleRequests }] = await Promise.all([
+  const [{ data: members }, { data: invitations }, { data: requests }, { data: roleRequests }, { data: resets }] = await Promise.all([
     supabase
       .from("organization_members")
       .select("id, user_id, role, status, job_title, created_at, profile:profiles!organization_members_user_id_fkey(full_name, email)")
@@ -49,6 +50,13 @@ export default async function MembersPage() {
     supabase
       .from("role_requests")
       .select("id, user_id, role_before, requested_role, reason, created_at")
+      .eq("organization_id", organization.id)
+      .eq("status", "pending")
+      .order("created_at"),
+    // People who pressed "Forgot password?" on the log-in page.
+    supabase
+      .from("password_reset_requests")
+      .select("id, user_id, full_name, email, created_at")
       .eq("organization_id", organization.id)
       .eq("status", "pending")
       .order("created_at"),
@@ -86,7 +94,47 @@ export default async function MembersPage() {
         </div>
       </div>
 
-      {/* First, because these people are waiting (the bell in the top bar links here). */}
+      {/* Forgot password: first, because these people cannot log in until you act. */}
+      {resets && resets.length > 0 && (
+        <Card className="border-primary/40">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              Password reset requests <Badge>{resets.length}</Badge>
+            </CardTitle>
+            <CardDescription>
+              These people pressed &quot;Forgot password?&quot; on the log-in page. Make sure it is really them
+              (ask in person or call them), set a new password and tell them.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Name</TableHead>
+                  <TableHead>Asked</TableHead>
+                  <TableHead className="text-right">Action</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {resets.map((r) => (
+                  <TableRow key={r.id}>
+                    <TableCell>
+                      <div className="font-medium">{r.full_name || "—"}</div>
+                      <div className="text-sm text-muted-foreground">{r.email}</div>
+                    </TableCell>
+                    <TableCell>{formatDate(r.created_at)}</TableCell>
+                    <TableCell className="text-right">
+                      <PasswordResetActions userId={r.user_id} name={r.full_name || r.email} />
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* People waiting for approval (the bell in the top bar links here). */}
       {requests && requests.length > 0 && (
         <Card className="border-primary/40">
           <CardHeader>

@@ -32,3 +32,9 @@ export const editMemberSchema = z.object({
   jobTitle: jobTitleSchema,
   newPassword: z.union([z.literal(""), newPasswordSchema]),
 });
+
+/** Administrator sets a new password for someone who asked on "Forgot password?". */
+export const resetPasswordSchema = z.object({
+  userId: z.uuid(),
+  newPassword: newPasswordSchema, // the 4 rules of lib/password-rules.ts
+});

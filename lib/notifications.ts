@@ -1,6 +1,4 @@
-import {
-  CircleCheck, CircleX, HandHelping, IdCard, Mail, PackageCheck, Recycle, ShieldCheck, ShieldQuestion, UserPlus, type LucideIcon, PackageOpen, Undo2, Wrench, BadgeCheck,
-} from "lucide-react";
+import { BadgeCheck, CircleCheck, CircleX, HandHelping, IdCard, KeyRound, Mail, PackageCheck, PackageOpen, Recycle, ShieldCheck, ShieldQuestion, Undo2, UserPlus, Wrench, type LucideIcon } from "lucide-react";
 import { formatTimeAgo } from "@/lib/format";
 import type { Database } from "@/lib/supabase/database.types";
 import type { createClient } from "@/lib/supabase/server";
@@ -41,6 +39,7 @@ export const NOTIFICATION_STYLE: Record<NotificationKind, { icon: LucideIcon; cl
   disposal_approved: { icon: CircleCheck, className: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400" },
   disposal_rejected: { icon: CircleX,     className: "bg-destructive/15 text-destructive" },
   message:           { icon: Mail,        className: "bg-sky-500/15 text-sky-600 dark:text-sky-400" },
+  password_reset:    { icon: KeyRound,    className: "bg-amber-500/15 text-amber-600 dark:text-amber-400" },
   role_request:      { icon: ShieldQuestion, className: "bg-violet-500/15 text-violet-600 dark:text-violet-400" },
   role_request_decided: { icon: ShieldCheck, className: "bg-violet-500/15 text-violet-600 dark:text-violet-400" },
   employee_registered: { icon: IdCard,    className: "bg-teal-500/15 text-teal-600 dark:text-teal-400" },

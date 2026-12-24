@@ -792,4 +792,11 @@ export const MS: Record<string, string> = {
   "Extra fields": "Medan tambahan",
   "Total purchase value": "Jumlah nilai belian",
   "The newest assets in the register. Point at the strip to stop it.": "Aset terbaru dalam daftar. Halakan tetikus pada jalur untuk menghentikannya.",
+  "Forgot password?": "Lupa kata laluan?",
+  "Ask for a new password": "Minta kata laluan baharu",
+  "Back to log in": "Kembali ke log masuk",
+  "Type the e-mail you log in with. An Administrator will set a new password and give it to you.": "Taip e-mel yang anda gunakan untuk log masuk. Pentadbir akan menetapkan kata laluan baharu dan memberikannya kepada anda.",
+  "Request sent. If this e-mail has an account, an Administrator has been told. They will set a new password and give it to you.": "Permintaan dihantar. Jika e-mel ini mempunyai akaun, Pentadbir telah dimaklumkan. Mereka akan menetapkan kata laluan baharu dan memberikannya kepada anda.",
+  "Something went wrong. Please try again.": "Sesuatu tidak kena. Sila cuba lagi.",
+  "Forgot password": "Lupa kata laluan",
 };

@@ -31,6 +31,10 @@ export function LoginForm({ next, email, companySetUp }: { next?: string; email?
       <LiveField key={`pw-${state?.error ?? ""}`} id="password" name="password" label="Password" password okText=""
         autoComplete="current-password" required check={(v) => (v === "" ? "Enter your password" : null)}
         serverError={state?.fieldErrors?.password?.[0]} />
+      {/* Forgot password: asks an Administrator to set a new one (app/(auth)/forgot-password). */}
+      <Link href="/forgot-password" className="-mt-2 justify-self-end text-sm font-medium text-primary underline-offset-4 hover:underline">
+        {t("Forgot password?")}
+      </Link>
       <SubmitButton className="w-full" pendingText={t("Logging in…")}>{t("Log in")}</SubmitButton>
       <p className="text-center text-sm text-muted-foreground">
         {t("No account yet?")}{" "}

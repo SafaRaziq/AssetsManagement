@@ -778,6 +778,38 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"password_reset_requests": {
+                  Row: {
+                    "created_at": string,"email": string,"full_name": string,"handled_at": string | null,"handled_by": string | null,"id": string,"organization_id": string,"status": Database["public"]['Enums']["password_reset_status"],"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"email": string,"full_name"?: string,"handled_at"?: string | null,"handled_by"?: string | null,"id"?: string,"organization_id": string,"status"?: Database["public"]['Enums']["password_reset_status"],"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"email"?: string,"full_name"?: string,"handled_at"?: string | null,"handled_by"?: string | null,"id"?: string,"organization_id"?: string,"status"?: Database["public"]['Enums']["password_reset_status"],"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "password_reset_requests_handled_by_fkey"
+      columns: ["handled_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "password_reset_requests_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "password_reset_requests_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"profiles": {
                   Row: {
                     "avatar_url": string | null,"created_at": string,"email": string,"full_name": string,"id": string,"updated_at": string
@@ -857,6 +889,9 @@ isOneToOne: false
                            },
 "cancel_item_request":
 { Args: { "p_request_id": string }; Returns: undefined
+                           },
+"close_password_reset":
+{ Args: { "p_done": boolean,"p_user_id": string }; Returns: undefined
                            },
 "complete_disposal":
 { Args: { "p_disposal_value"?: number,"p_disposed_on"?: string,"p_notes"?: string,"p_request_id": string }; Returns: undefined
@@ -949,6 +984,9 @@ isOneToOne: false
 "request_disposal":
 { Args: { "p_asset_id": string,"p_estimated_value"?: number,"p_method": Database["public"]['Enums']["disposal_method"],"p_reason": string }; Returns: string
                            },
+"request_password_reset":
+{ Args: { "p_email": string }; Returns: undefined
+                           },
 "request_role":
 { Args: { "p_reason"?: string,"p_role": Database["public"]['Enums']["org_role"] }; Returns: string
                            },
@@ -983,7 +1021,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "access_request_status": "pending"|"approved"|"rejected","asset_request_status": "pending"|"approved"|"rejected"|"cancelled","asset_return_reason": "repair"|"upgrade"|"not_needed"|"leaving"|"other","asset_return_status": "pending"|"received"|"rejected"|"cancelled","asset_section": "it"|"vehicle"|"machinery"|"furniture"|"office_equipment","asset_status": "available"|"in_use"|"under_maintenance"|"damaged"|"lost"|"disposed","custom_field_type": "text"|"number"|"date"|"boolean"|"select","disposal_method": "sold"|"donated"|"recycled"|"scrapped"|"written_off","disposal_status": "pending"|"approved"|"rejected"|"completed"|"cancelled","invitation_status": "pending"|"accepted"|"revoked"|"expired","item_request_kind": "replacement"|"upgrade","item_request_status": "pending"|"approved"|"rejected"|"completed"|"cancelled","maintenance_photo_stage": "before"|"during"|"after","maintenance_status": "scheduled"|"in_progress"|"completed"|"cancelled","maintenance_type": "scheduled"|"repair","member_status": "active"|"suspended","notification_kind": "access_request"|"disposal_pending"|"disposal_approved"|"disposal_rejected"|"message"|"role_request"|"role_request_decided"|"employee_registered"|"asset_request"|"asset_request_decided"|"asset_return"|"asset_return_decided"|"item_request"|"item_request_decided","org_role": "owner"|"admin"|"asset_manager"|"staff"|"viewer"|"auditor"
+            "access_request_status": "pending"|"approved"|"rejected","asset_request_status": "pending"|"approved"|"rejected"|"cancelled","asset_return_reason": "repair"|"upgrade"|"not_needed"|"leaving"|"other","asset_return_status": "pending"|"received"|"rejected"|"cancelled","asset_section": "it"|"vehicle"|"machinery"|"furniture"|"office_equipment","asset_status": "available"|"in_use"|"under_maintenance"|"damaged"|"lost"|"disposed","custom_field_type": "text"|"number"|"date"|"boolean"|"select","disposal_method": "sold"|"donated"|"recycled"|"scrapped"|"written_off","disposal_status": "pending"|"approved"|"rejected"|"completed"|"cancelled","invitation_status": "pending"|"accepted"|"revoked"|"expired","item_request_kind": "replacement"|"upgrade","item_request_status": "pending"|"approved"|"rejected"|"completed"|"cancelled","maintenance_photo_stage": "before"|"during"|"after","maintenance_status": "scheduled"|"in_progress"|"completed"|"cancelled","maintenance_type": "scheduled"|"repair","member_status": "active"|"suspended","notification_kind": "access_request"|"disposal_pending"|"disposal_approved"|"disposal_rejected"|"message"|"role_request"|"role_request_decided"|"employee_registered"|"asset_request"|"asset_request_decided"|"asset_return"|"asset_return_decided"|"item_request"|"item_request_decided"|"password_reset","org_role": "owner"|"admin"|"asset_manager"|"staff"|"viewer"|"auditor","password_reset_status": "pending"|"done"|"dismissed"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -1103,7 +1141,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "access_request_status": ["pending", "approved", "rejected"],"asset_request_status": ["pending", "approved", "rejected", "cancelled"],"asset_return_reason": ["repair", "upgrade", "not_needed", "leaving", "other"],"asset_return_status": ["pending", "received", "rejected", "cancelled"],"asset_section": ["it", "vehicle", "machinery", "furniture", "office_equipment"],"asset_status": ["available", "in_use", "under_maintenance", "damaged", "lost", "disposed"],"custom_field_type": ["text", "number", "date", "boolean", "select"],"disposal_method": ["sold", "donated", "recycled", "scrapped", "written_off"],"disposal_status": ["pending", "approved", "rejected", "completed", "cancelled"],"invitation_status": ["pending", "accepted", "revoked", "expired"],"item_request_kind": ["replacement", "upgrade"],"item_request_status": ["pending", "approved", "rejected", "completed", "cancelled"],"maintenance_photo_stage": ["before", "during", "after"],"maintenance_status": ["scheduled", "in_progress", "completed", "cancelled"],"maintenance_type": ["scheduled", "repair"],"member_status": ["active", "suspended"],"notification_kind": ["access_request", "disposal_pending", "disposal_approved", "disposal_rejected", "message", "role_request", "role_request_decided", "employee_registered", "asset_request", "asset_request_decided", "asset_return", "asset_return_decided", "item_request", "item_request_decided"],"org_role": ["owner", "admin", "asset_manager", "staff", "viewer", "auditor"]
+            "access_request_status": ["pending", "approved", "rejected"],"asset_request_status": ["pending", "approved", "rejected", "cancelled"],"asset_return_reason": ["repair", "upgrade", "not_needed", "leaving", "other"],"asset_return_status": ["pending", "received", "rejected", "cancelled"],"asset_section": ["it", "vehicle", "machinery", "furniture", "office_equipment"],"asset_status": ["available", "in_use", "under_maintenance", "damaged", "lost", "disposed"],"custom_field_type": ["text", "number", "date", "boolean", "select"],"disposal_method": ["sold", "donated", "recycled", "scrapped", "written_off"],"disposal_status": ["pending", "approved", "rejected", "completed", "cancelled"],"invitation_status": ["pending", "accepted", "revoked", "expired"],"item_request_kind": ["replacement", "upgrade"],"item_request_status": ["pending", "approved", "rejected", "completed", "cancelled"],"maintenance_photo_stage": ["before", "during", "after"],"maintenance_status": ["scheduled", "in_progress", "completed", "cancelled"],"maintenance_type": ["scheduled", "repair"],"member_status": ["active", "suspended"],"notification_kind": ["access_request", "disposal_pending", "disposal_approved", "disposal_rejected", "message", "role_request", "role_request_decided", "employee_registered", "asset_request", "asset_request_decided", "asset_return", "asset_return_decided", "item_request", "item_request_decided", "password_reset"],"org_role": ["owner", "admin", "asset_manager", "staff", "viewer", "auditor"],"password_reset_status": ["pending", "done", "dismissed"]
           }
         }
 } as const

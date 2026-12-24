@@ -41,6 +41,8 @@ type Props = {
   assetRequestsWaiting: number;
   /** Replacement / upgrade requests to approve or complete (Administrators / ICT Officers; 0 for others). */
   itemRequestsWaiting: number;
+  /** "Forgot password?" requests waiting for a new password (Administrators; 0 for others). */
+  membersWaiting: number;
   /** The bell in the top bar: newest notifications + how many are unread. */
   notifications: { latest: NotificationItem[]; unread: number };
   organization: { id: string; name: string };
@@ -60,7 +62,7 @@ type Props = {
  *   you pick a page or tap outside it.
  */
 export function AppShell({
-  appName, defaultCollapsed, canManageMembers, canViewAuditLog, canManageMasterData, canViewCompanySettings, canViewAllAssets, disposalsWaiting, assetRequestsWaiting, itemRequestsWaiting, notifications, organization, brandColor, user, children,
+  appName, defaultCollapsed, canManageMembers, canViewAuditLog, canManageMasterData, canViewCompanySettings, canViewAllAssets, disposalsWaiting, assetRequestsWaiting, itemRequestsWaiting, membersWaiting, notifications, organization, brandColor, user, children,
 }: Props) {
   const [collapsed, setCollapsed] = useState(defaultCollapsed);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -108,7 +110,8 @@ export function AppShell({
   // Company settings is NOT here: it is in the profile menu (top right).
   const settingsItems = [
     { href: "/settings/profile", icon: UserCog, label: "My profile" },
-    ...(canManageMembers ? [{ href: "/settings/members", icon: Users, label: "Users & members" }] : []),
+    // The number = "Forgot password?" requests waiting for a new password.
+    ...(canManageMembers ? [{ href: "/settings/members", icon: Users, label: "Users & members", badge: membersWaiting }] : []),
     ...(canViewAuditLog ? [{ href: "/settings/audit-log", icon: ShieldCheck, label: "Audit log" }] : []),
   ];
 

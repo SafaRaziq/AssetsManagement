@@ -348,3 +348,9 @@ Any asset type (IT, vehicles, furniture, office equipment, machinery…).
   with a status ring that draws itself (`@property --ring-sweep`), status pills, search; section cards with fanning photos,
   light sweep, big faint icon; "Recently added" strip (`.ribbon-track`, pauses on hover). CSS block "Asset menu" in globals.css.
   3 spare Epson EB-X51 projectors AST-00218…220 added straight in the cloud DB (IT Store, requestable). 9 browser checks.
+- Forgot password (2026-12-24): NO e-mail; "Forgot password?" on the log-in page -> public /forgot-password -> RPC
+  `request_password_reset(email)` (anon; saves a request only for an ACTIVE member, one open per person, same answer
+  always) -> `password_reset_requests` (24 tables) + notification kind `password_reset` to Administrators. Users &
+  members: card "Password reset requests" (Set new password = `resetForgottenPassword`, admin client; Dismiss) +
+  sidebar badge; setting a password in Edit user also closes the request (`close_password_reset`). pgTAP 25 (16): 565 total.
+  Browser-tested logged-out side (6 checks); the Administrator side needs an Admin login (there is no demo Admin).
