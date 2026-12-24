@@ -790,4 +790,6 @@ export const MS: Record<string, string> = {
   "Review notes": "Catatan semakan",
   "Open for asset requests": "Dibuka untuk permohonan aset",
   "Extra fields": "Medan tambahan",
+  "Total purchase value": "Jumlah nilai belian",
+  "The newest assets in the register. Point at the strip to stop it.": "Aset terbaru dalam daftar. Halakan tetikus pada jalur untuk menghentikannya.",
 };

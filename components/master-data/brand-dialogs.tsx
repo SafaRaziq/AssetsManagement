@@ -19,12 +19,18 @@ type Row = { id: string; name: string; is_active: boolean };
  * Toyota only for Company vehicles, HP for IT assets AND Office equipment, etc.
  * The optional logo (PNG/JPG/WebP, max 1 MB) is shown beside the brand name.
  */
-export function BrandDialog({ brand }: { brand?: Row & { sections: AssetSection[]; logoUrl?: string } }) {
+export function BrandDialog({ brand, triggerClassName }: {
+  brand?: Row & { sections: AssetSection[]; logoUrl?: string };
+  /** Set = the Edit button is a small round pencil with these classes (used on the brand picture card). */
+  triggerClassName?: string;
+}) {
   return (
     <FormDialog
       title={brand ? "Edit brand" : "Add brand"}
       trigger={brand
-        ? <Button size="sm" variant="outline"><Pencil /> Edit</Button>
+        ? triggerClassName
+          ? <Button size="icon" variant="outline" className={triggerClassName} aria-label={`Edit ${brand.name}`} title="Edit"><Pencil /></Button>
+          : <Button size="sm" variant="outline"><Pencil /> Edit</Button>
         : <Button><Plus /> Add brand</Button>}
       action={saveBrand}
       submitLabel={brand ? "Save changes" : "Add brand"}

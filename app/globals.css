@@ -461,3 +461,41 @@
   .hero-letter, .hero-arch, .ribbon-track { animation: none; }
   .spin-slow { animation: none; }
 }
+
+/* =============================================================================
+ * Asset menu (app/(app)/assets/menu/page.tsx)
+ *   .menu-ring    the status ring draws itself round once (a growing conic mask)
+ *   .menu-orb     soft lights in the hero that drift slowly back and forth
+ *   .menu-shine   a light that sweeps across a section card on hover
+ *   .menu-marquee the "Recently added" strip stops while the mouse is on it
+ * All off for people who ask their computer for less motion.
+ * ========================================================================== */
+/* @property lets the browser animate a custom angle (a normal variable would jump). */
+@property --ring-sweep {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 360deg;
+}
+@keyframes ring-draw { from { --ring-sweep: 0deg; } to { --ring-sweep: 360deg; } }
+.menu-ring {
+  /* The hole in the middle is drawn by the centre circle; the mask only hides the part not drawn yet. */
+  mask-image: conic-gradient(#000 var(--ring-sweep), transparent 0);
+  animation: ring-draw 1.4s cubic-bezier(0.22, 1, 0.36, 1) 0.2s both;
+}
+
+@keyframes orb-drift {
+  0%, 100% { translate: 0 0; scale: 1; }
+  50% { translate: -40px 30px; scale: 1.15; }
+}
+.menu-orb { animation: orb-drift 14s ease-in-out infinite; animation-delay: var(--orb-delay, 0s); }
+
+.menu-shine { translate: 0 0; transition: translate 0s; }
+.group:hover .menu-shine { translate: 500% 0; transition: translate 1s ease-out; }
+
+.menu-marquee:hover .ribbon-track,
+.menu-marquee:focus-within .ribbon-track { animation-play-state: paused; }
+
+@media (prefers-reduced-motion: reduce) {
+  .menu-ring, .menu-orb { animation: none; }
+  .group:hover .menu-shine { translate: 0 0; transition: none; }
+}
