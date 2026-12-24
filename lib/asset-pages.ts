@@ -1,7 +1,6 @@
 import "server-only";
 import { notFound } from "next/navigation";
 import { ASSET_FILES_BUCKET, type AssetSection } from "@/lib/assets";
-import { BRAND_LOGOS_BUCKET } from "@/lib/brands";
 import { buildLocationTree } from "@/lib/locations";
 import { requireOrg } from "@/lib/org";
 import { can } from "@/lib/permissions";
@@ -146,19 +145,5 @@ export async function displayPhotoUrls(assetIds: string[], size: PhotoSize = "fu
     const url = urls.get(row.photo_path);
     if (url) result.set(row.asset_id, { url, own: row.own });
   }
-  return result;
-}
-
-/**
- * Brand logos (private bucket "brand-logos"): one signed URL per logo path, valid for
- * one hour, asked for in ONE request. Returns logo path -> URL.
- */
-export async function brandLogoUrls(paths: (string | null | undefined)[]): Promise<Map<string, string>> {
-  const result = new Map<string, string>();
-  const wanted = [...new Set(paths.filter((p): p is string => Boolean(p)))];
-  if (wanted.length === 0) return result;
-  const supabase = await createClient();
-  const { data } = await supabase.storage.from(BRAND_LOGOS_BUCKET).createSignedUrls(wanted, 60 * 60);
-  for (const item of data ?? []) if (item.path && item.signedUrl) result.set(item.path, item.signedUrl);
   return result;
 }

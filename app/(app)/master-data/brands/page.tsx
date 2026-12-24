@@ -64,8 +64,8 @@ export default async function BrandsPage() {
           backLabel="Back"
           front={
             <>
-              {/* The picture: white "photo paper" (logos are made for white; dimmed a little in dark mode). */}
-              <div className="photo-paper flex flex-1 items-center justify-center bg-linear-to-b from-white via-white to-slate-100 px-10 pt-8 pb-24">
+              {/* The picture: always white (logos are made for a white background), also in dark mode. */}
+              <div className="flex flex-1 items-center justify-center bg-linear-to-b from-white via-white to-slate-100 px-10 pt-8 pb-24">
                 {logo ? (
                   // eslint-disable-next-line @next/next/no-img-element -- signed Storage URL, not a static image
                   <img src={logo} alt={`${b.name} logo`}
@@ -107,7 +107,7 @@ export default async function BrandsPage() {
             <>
               <h3 className="mb-2 flex items-center gap-2 font-semibold">
                 {logo && (
-                  <span className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-md border photo-paper">
+                  <span className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-md border bg-white">
                     {/* eslint-disable-next-line @next/next/no-img-element -- signed Storage URL, not a static image */}
                     <img src={logo} alt="" className="size-full object-contain p-0.5" />
                   </span>

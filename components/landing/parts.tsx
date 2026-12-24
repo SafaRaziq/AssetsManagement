@@ -63,7 +63,7 @@ export function PillLink({ href, children, tone = "brand", className }: {
 /**
  * A tilted ribbon whose words scroll sideways forever (CSS .ribbon-track).
  * The words are there twice, so the loop has no gap. Every second word is an outline.
- * tone "brand" = company colour band; "ink" = navy band in light mode, a lighter navy band with cream text in dark mode.
+ * tone "brand" = company colour band; "ink" = navy band in light mode, cream band in dark mode.
  */
 export function Ribbon({ words, tone, tilt, reverse = false }: {
   words: string[];
@@ -79,7 +79,7 @@ export function Ribbon({ words, tone, tilt, reverse = false }: {
   ));
   return (
     <div style={{ rotate: `${tilt}deg` }}
-      className={cn("relative -left-[10%] w-[120%] py-3 shadow-2xl sm:py-4", tone === "brand" ? "bg-primary text-primary-foreground" : "bg-ink text-background dark:bg-[#16244f] dark:text-cream")}>
+      className={cn("relative -left-[10%] w-[120%] py-3 shadow-2xl sm:py-4", tone === "brand" ? "bg-primary text-primary-foreground" : "bg-ink text-background")}>
       <div className="ribbon-track font-display text-5xl uppercase sm:text-7xl" data-reverse={reverse || undefined}>
         {row(0)}
         {row(1)}
@@ -114,9 +114,9 @@ export function NumberedList({ items }: { items: { title: string; text: string; 
 }
 
 /**
- * A sheet section: a big frosted glass sheet that floats on the fractal glass.
- * Light mode: white glass with navy text; dark mode: navy glass with cream text
- * (glass-sheet + sheet-light in app/globals.css do the switch).
+ * A light section: a big frosted glass sheet (glass-sheet: white in light mode,
+ * cream in dark mode) that floats on the fractal glass; text is always navy and
+ * the company colour inside is the light-mode one (sheet-light).
  */
 export function CreamSheet({ id, children }: { id?: string; children: React.ReactNode }) {
   return (

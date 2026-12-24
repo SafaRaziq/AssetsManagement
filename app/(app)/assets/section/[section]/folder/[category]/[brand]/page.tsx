@@ -54,7 +54,7 @@ export default async function BrandFolderPage({ params }: PageProps<"/assets/sec
 
       {assets?.length ? (
         <ModelGroups assets={assets} locationPath={locationPath} photos={photos}
-          category={{ name: category.name, section: section.value }} tile={section.tile} />
+          category={{ name: category.name, section: section.value }} />
       ) : (
         <p className="rounded-lg border p-8 text-center text-muted-foreground">No assets in this folder.</p>
       )}

@@ -388,10 +388,9 @@
  * (--primary from brand-scope) is the only accent.
  *   text-ink / bg-ink : navy in light mode, cream in dark mode
  *   navy / cream      : fixed colours (text on the light sheets, ribbons)
- *   glass-sheet       : big frosted sheet for the "light" sections (white glass in
- *                       light mode, navy glass in dark mode)
- *   .sheet-light      : inside a sheet: light mode = navy text and the light-mode company
- *                       colour; dark mode = navy and cream swap (cream text on navy)
+ *   glass-sheet       : big frosted sheet for the light sections (white in light
+ *                       mode, cream in dark mode; text always navy)
+ *   .sheet-light      : inside a sheet the company colour is the "light mode" one
  *   .hero-letter      : the letters of the big hero word rise one by one on load
  *   .hero-arch        : the arch in the company colour behind the hero word; it grows up
  *                       from the bottom (clip-path, so the letters inside do not move)
@@ -411,23 +410,15 @@
   border: 1px solid rgb(255 255 255 / 0.7);
   box-shadow: 0 30px 80px -30px rgb(11 21 51 / 0.3);
   .dark & {
-    /* Dark mode: navy glass (not cream), so the whole page is dark. */
-    background-color: rgb(15 27 61 / 0.78);
-    border-color: rgb(255 255 255 / 0.12);
-    box-shadow: 0 30px 80px -30px rgb(0 0 0 / 0.7);
+    background-color: rgb(246 240 230 / 0.9);
+    border-color: rgb(255 255 255 / 0.6);
+    box-shadow: 0 30px 80px -30px rgb(0 0 0 / 0.6);
   }
 }
-/* Inside a sheet the text is written as "navy" (and buttons as navy with cream text).
-   In light mode the sheet is white and the company colour is the light-mode one.
-   In dark mode the sheet is navy: navy and cream simply swap places inside it,
-   so the same markup gives cream text on navy without a dark: class on every line. */
-.sheet-light {
+.sheet-light,
+.dark .sheet-light {
   --primary: var(--brand-on-light);
   --primary-foreground: var(--brand-on-light-text);
-}
-.dark .sheet-light {
-  --color-navy: #f6f0e6;
-  --color-cream: #0b1533;
 }
 
 @keyframes hero-letter-in {
@@ -507,15 +498,4 @@
 @media (prefers-reduced-motion: reduce) {
   .menu-ring, .menu-orb { animation: none; }
   .group:hover .menu-shine { translate: 0 0; transition: none; }
-}
-
-/* =============================================================================
- * photo-paper: the white background behind product photos and brand logos.
- * Most photos are JPGs with a white background of their own, so they must sit on
- * white (on a dark box they would show as white rectangles). In dark mode the
- * paper AND the picture are dimmed a little, so they do not glare on the navy page.
- * ========================================================================== */
-@utility photo-paper {
-  background-color: #fff;
-  .dark & { filter: brightness(0.82) saturate(0.95); }
 }
