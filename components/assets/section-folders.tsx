@@ -7,6 +7,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { DisplayPhoto } from "@/lib/asset-pages";
+import type { TFunction } from "@/lib/i18n";
+import { getT } from "@/lib/i18n/server";
 import type { AssetSection, AssetStatus, SECTIONS } from "@/lib/assets";
 import { cn } from "@/lib/utils";
 
@@ -22,7 +24,7 @@ import { cn } from "@/lib/utils";
 type Section = (typeof SECTIONS)[number];
 type Crumb = { label: string; href?: string };
 
-export function SectionHeader({ section, title, crumbs, description, isManager }: {
+export async function SectionHeader({ section, title, crumbs, description, isManager }: {
   section: Section;
   title: string;
   /** Path below the section, e.g. [{ label: "Laptop", href: "..." }, { label: "Dell" }]. */
@@ -31,12 +33,13 @@ export function SectionHeader({ section, title, crumbs, description, isManager }
   /** Managers get the New asset and Relocate buttons. */
   isManager: boolean;
 }) {
+  const t = await getT(); // English / Malay (lib/i18n)
   const base = `/assets/section/${section.slug}`;
-  const all: Crumb[] = [{ label: section.label, href: base }, ...crumbs];
+  const all: Crumb[] = [{ label: t(section.label), href: base }, ...crumbs];
   return (
     <div className="grid gap-4">
       {/* Breadcrumbs: where am I in the folders? Every part except the last is a link back. */}
-      <nav aria-label="Folders" className="flex flex-wrap items-center gap-1 text-sm text-muted-foreground">
+      <nav aria-label={t("Folders")} className="flex flex-wrap items-center gap-1 text-sm text-muted-foreground">
         {all.map((c, i) => (
           <span key={i} className="flex items-center gap-1">
             {i > 0 && <ChevronRight className="size-3.5" />}
@@ -54,15 +57,15 @@ export function SectionHeader({ section, title, crumbs, description, isManager }
         </div>
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" asChild>
-            <Link href={`${base}/list`}><List /> List view</Link>
+            <Link href={`${base}/list`}><List /> {t("List view")}</Link>
           </Button>
           {isManager && (
             <>
               <Button variant="outline" asChild>
-                <Link href={`${base}/relocate`}><MapPinned /> Relocate</Link>
+                <Link href={`${base}/relocate`}><MapPinned /> {t("Relocate")}</Link>
               </Button>
               <Button asChild>
-                <Link href={`/assets/new?section=${section.slug}`}><Plus /> New asset</Link>
+                <Link href={`/assets/new?section=${section.slug}`}><Plus /> {t("New asset")}</Link>
               </Button>
             </>
           )}
@@ -72,8 +75,8 @@ export function SectionHeader({ section, title, crumbs, description, isManager }
       {/* Searching leaves the folders: the results are shown in the List view. */}
       <form action={`${base}/list`} role="search" className="relative max-w-md">
         <Search className="absolute top-2.5 left-2.5 size-4 text-muted-foreground" />
-        <Input name="q" placeholder={`Search ${section.label}: name, tag, old tag or serial`} className="pl-8"
-          aria-label="Search" />
+        <Input name="q" placeholder={t("Search {section}: name, tag, old tag or serial", { section: t(section.label) })} className="pl-8"
+          aria-label={t("Search")} />
       </form>
     </div>
   );
@@ -122,7 +125,7 @@ export type FolderAsset = {
 };
 
 /** The assets of one brand folder, grouped by model: one card with a table per model. */
-export function ModelGroups({ assets, locationPath, photos, category }: {
+export async function ModelGroups({ assets, locationPath, photos, category }: {
   assets: FolderAsset[];
   /** location id -> "HQ › Open office" */
   locationPath: Map<string, string>;
@@ -131,6 +134,7 @@ export function ModelGroups({ assets, locationPath, photos, category }: {
   /** The folder's category: its icon is shown for assets without any picture. */
   category: { name: string; section: AssetSection };
 }) {
+  const t = await getT();
   // Group by model name; assets without a model go last under "No model".
   const groups = new Map<string, FolderAsset[]>();
   for (const a of assets) {
@@ -148,9 +152,9 @@ export function ModelGroups({ assets, locationPath, photos, category }: {
               {/* The model's picture: the first asset of the group that has one. */}
               <AssetPicture photoUrl={rows.map((r) => photos.get(r.id)?.url).find(Boolean)}
                 category={category.name} section={category.section} className="size-14 p-1" iconClassName="size-7" />
-              {model || "No model"}
+              {model || t("No model")}
               <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
-                {rows.length} {rows.length === 1 ? "asset" : "assets"}
+                {t(rows.length === 1 ? "{n} asset" : "{n} assets", { n: rows.length })}
               </span>
             </CardTitle>
           </CardHeader>
@@ -158,11 +162,11 @@ export function ModelGroups({ assets, locationPath, photos, category }: {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Asset</TableHead>
-                  <TableHead>Serial number</TableHead>
-                  <TableHead>Assigned to</TableHead>
-                  <TableHead>Location</TableHead>
-                  <TableHead>Status</TableHead>
+                  <TableHead>{t("Asset")}</TableHead>
+                  <TableHead>{t("Serial number")}</TableHead>
+                  <TableHead>{t("Assigned to")}</TableHead>
+                  <TableHead>{t("Location")}</TableHead>
+                  <TableHead>{t("Status")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -191,9 +195,9 @@ export function ModelGroups({ assets, locationPath, photos, category }: {
                         // A whole department holds it (shared printer, Wi-Fi, TV...).
                         <>
                           <div>{a.held_department.name}</div>
-                          <div className="text-xs text-muted-foreground">Shared</div>
+                          <div className="text-xs text-muted-foreground">{t("Shared")}</div>
                         </>
-                      ) : <span className="text-muted-foreground">In store</span>}
+                      ) : <span className="text-muted-foreground">{t("In store")}</span>}
                     </TableCell>
                     <TableCell className="max-w-48 truncate">{locationPath.get(a.location_id ?? "") ?? "—"}</TableCell>
                     <TableCell><StatusBadge status={a.status} /></TableCell>
@@ -208,7 +212,10 @@ export function ModelGroups({ assets, locationPath, photos, category }: {
   );
 }
 
-/** "3 brands · 5 in use" style detail line for a folder. */
-export function folderDetail(parts: [number, string, string][]): string {
-  return parts.map(([n, one, many]) => `${n} ${n === 1 ? one : many}`).join(" · ");
+/**
+ * "3 brands · 5 in use" style detail line for a folder.
+ * Each part = [number, text for one, text for many], e.g. [3, "{n} brand", "{n} brands"].
+ */
+export function folderDetail(parts: [number, string, string][], t: TFunction): string {
+  return parts.map(([n, one, many]) => t(n === 1 ? one : many, { n })).join(" · ");
 }

@@ -15,6 +15,7 @@ import { requireOrg } from "@/lib/org";
 import { can } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
 import { isUuid } from "@/lib/utils";
+import { getT } from "@/lib/i18n/server";
 
 export const metadata = { title: "Disposal request" };
 
@@ -33,6 +34,7 @@ const NOTICES: Record<string, string> = {
  * Right: the next step, only for the people who may do it.
  */
 export default async function DisposalPage({ params, searchParams }: PageProps<"/disposals/[id]">) {
+  const t = await getT(); // English / Malay (lib/i18n)
   const { id } = await params;
   const { notice } = await searchParams;
   const { organization, role } = await requireOrg();
@@ -63,11 +65,11 @@ export default async function DisposalPage({ params, searchParams }: PageProps<"
       <BackLink href="/disposals">Disposals</BackLink>
 
       {typeof notice === "string" && NOTICES[notice] && (
-        <Alert><CircleCheck /><AlertDescription>{NOTICES[notice]}</AlertDescription></Alert>
+        <Alert><CircleCheck /><AlertDescription>{t(NOTICES[notice])}</AlertDescription></Alert>
       )}
 
       <div>
-        <p className="text-sm text-muted-foreground">Disposal request · {DISPOSAL_METHOD_LABELS[r.method]}</p>
+        <p className="text-sm text-muted-foreground">{t("Disposal request")} · {t(DISPOSAL_METHOD_LABELS[r.method])}</p>
         <h1 className="flex flex-wrap items-center gap-3 text-2xl font-semibold">
           <Link href={`/assets/${r.asset.id}`} className="hover:underline">
             <span className="font-mono text-lg text-muted-foreground">{r.asset.asset_tag}</span> {r.asset.name}
@@ -75,10 +77,10 @@ export default async function DisposalPage({ params, searchParams }: PageProps<"
           <DisposalStatusBadge status={r.status} />
         </h1>
         <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-          Asset now: <StatusBadge status={r.asset.status} />
-          {holderLabel(r.asset.holder, r.asset.held_department) && <span>held by {holderLabel(r.asset.holder, r.asset.held_department)}</span>}
+          {t("Asset now:")} <StatusBadge status={r.asset.status} />
+          {holderLabel(r.asset.holder, r.asset.held_department, t) && <span>{t("held by {name}", { name: holderLabel(r.asset.holder, r.asset.held_department, t) ?? "" })}</span>}
           {r.asset.purchase_cost !== null && (
-            <span>· bought for {money(r.asset.purchase_cost)} on {formatDate(r.asset.purchase_date)}</span>
+            <span>· {t("bought for {amount} on {date}", { amount: money(r.asset.purchase_cost), date: formatDate(r.asset.purchase_date) })}</span>
           )}
         </p>
       </div>
@@ -86,38 +88,38 @@ export default async function DisposalPage({ params, searchParams }: PageProps<"
       <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
         {/* What happened so far, as a simple timeline. */}
         <Card>
-          <CardHeader><CardTitle>History of this request</CardTitle></CardHeader>
+          <CardHeader><CardTitle>{t("History of this request")}</CardTitle></CardHeader>
           <CardContent>
             <ol className="grid gap-5 border-l pl-5">
-              <Step title={`Requested by ${r.requester?.full_name ?? "—"}`} when={formatDateTime(r.created_at)} done>
+              <Step title={t("Requested by {name}", { name: r.requester?.full_name ?? "—" })} when={formatDateTime(r.created_at)} done>
                 <p>{r.reason}</p>
                 <p className="text-muted-foreground">
-                  Method: {DISPOSAL_METHOD_LABELS[r.method]}
-                  {r.estimated_value !== null && <> · estimated value {money(r.estimated_value)}</>}
+                  {t("Method")}: {t(DISPOSAL_METHOD_LABELS[r.method])}
+                  {r.estimated_value !== null && <> · {t("estimated value {amount}", { amount: money(r.estimated_value) })}</>}
                 </p>
               </Step>
 
               {r.reviewed_at ? (
-                <Step title={`${r.status === "rejected" ? "Rejected" : "Approved"} by ${r.reviewer?.full_name ?? "—"}`}
+                <Step title={t(r.status === "rejected" ? "Rejected by {name}" : "Approved by {name}", { name: r.reviewer?.full_name ?? "—" })}
                   when={formatDateTime(r.reviewed_at)} done>
                   {r.review_notes && <p>{r.review_notes}</p>}
                 </Step>
               ) : r.status === "pending" && (
-                <Step title="Waiting for an Administrator to approve or reject" />
+                <Step title={t("Waiting for an Administrator to approve or reject")} />
               )}
 
               {r.status === "completed" ? (
-                <Step title={`Disposed on ${formatDate(r.disposed_on)}`}
-                  when={r.completer?.full_name ? `Recorded by ${r.completer.full_name}` : undefined} done>
-                  <p>Amount received: {money(r.disposal_value)}</p>
+                <Step title={t("Disposed on {date}", { date: formatDate(r.disposed_on) })}
+                  when={r.completer?.full_name ? t("Recorded by {name}", { name: r.completer.full_name }) : undefined} done>
+                  <p>{t("Amount received: {amount}", { amount: money(r.disposal_value) })}</p>
                   {r.disposal_notes && <p>{r.disposal_notes}</p>}
                 </Step>
               ) : r.status === "approved" && (
-                <Step title="Waiting for the asset to be disposed of" />
+                <Step title={t("Waiting for the asset to be disposed of")} />
               )}
 
               {r.status === "cancelled" && (
-                <Step title={`Cancelled${r.canceller?.full_name ? ` by ${r.canceller.full_name}` : ""}`}
+                <Step title={r.canceller?.full_name ? t("Cancelled by {name}", { name: r.canceller.full_name }) : t("Cancelled")}
                   when={formatDateTime(r.updated_at)} done />
               )}
             </ol>
@@ -129,8 +131,8 @@ export default async function DisposalPage({ params, searchParams }: PageProps<"
           {canReview && (
             <Card>
               <CardHeader>
-                <CardTitle>Approve or reject</CardTitle>
-                <CardDescription>Nothing changes on the asset yet when you approve.</CardDescription>
+                <CardTitle>{t("Approve or reject")}</CardTitle>
+                <CardDescription>{t("Nothing changes on the asset yet when you approve.")}</CardDescription>
               </CardHeader>
               <CardContent><ReviewForm requestId={r.id} /></CardContent>
             </Card>
@@ -138,11 +140,11 @@ export default async function DisposalPage({ params, searchParams }: PageProps<"
           {r.status === "pending" && !canReview && (
             <Card>
               <CardHeader>
-                <CardTitle>Next step</CardTitle>
+                <CardTitle>{t("Next step")}</CardTitle>
                 <CardDescription>
-                  {isAdmin && isRequester
+                  {t(isAdmin && isRequester
                     ? "This is your own request: another Administrator must approve or reject it."
-                    : "An Administrator must approve or reject this request."}
+                    : "An Administrator must approve or reject this request.")}
                 </CardDescription>
               </CardHeader>
             </Card>
@@ -150,8 +152,8 @@ export default async function DisposalPage({ params, searchParams }: PageProps<"
           {canComplete && (
             <Card>
               <CardHeader>
-                <CardTitle>Mark as disposed</CardTitle>
-                <CardDescription>Do this when the asset has really left the company.</CardDescription>
+                <CardTitle>{t("Mark as disposed")}</CardTitle>
+                <CardDescription>{t("Do this when the asset has really left the company.")}</CardDescription>
               </CardHeader>
               <CardContent>
                 <CompleteForm requestId={r.id} currency={organization.currency} sold={r.method === "sold"} />
@@ -161,8 +163,8 @@ export default async function DisposalPage({ params, searchParams }: PageProps<"
           {canCancel && (
             <Card>
               <CardHeader>
-                <CardTitle>Changed your mind?</CardTitle>
-                <CardDescription>The asset stays in the register as it is.</CardDescription>
+                <CardTitle>{t("Changed your mind?")}</CardTitle>
+                <CardDescription>{t("The asset stays in the register as it is.")}</CardDescription>
               </CardHeader>
               <CardContent><CancelForm requestId={r.id} /></CardContent>
             </Card>

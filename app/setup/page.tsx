@@ -10,6 +10,7 @@ import { requireUser } from "@/lib/auth";
 import { APP_NAME } from "@/lib/config";
 import { getCompanyInfo, getCurrentOrg } from "@/lib/org";
 import { createClient } from "@/lib/supabase/server";
+import { getT } from "@/lib/i18n/server";
 
 export const metadata = { title: "Set up" };
 
@@ -22,6 +23,7 @@ export const metadata = { title: "Set up" };
  *   member yet (then they can press "Join" — no approval needed).
  */
 export default async function SetupPage() {
+  const t = await getT(); // English / Malay (lib/i18n)
   const user = await requireUser();
   if (await getCurrentOrg()) redirect("/dashboard");
   const company = await getCompanyInfo();
@@ -32,15 +34,15 @@ export default async function SetupPage() {
       <AuthShell companyName={companyName} color={company.brandColor}>
         <Card>
           <CardHeader>
-            <CardTitle>Set up your company</CardTitle>
+            <CardTitle>{t("Set up your company")}</CardTitle>
             <CardDescription>
-              This is done once. You become the Administrator and can add your colleagues afterwards.
+              {t("This is done once. You become the Administrator and can add your colleagues afterwards.")}
             </CardDescription>
           </CardHeader>
           <CardContent className="grid gap-6">
             <OrganizationForm action={setupCompany} submitLabel="Set up company" />
             <form action={logout} className="flex justify-end">
-              <Button variant="ghost" type="submit">Log out</Button>
+              <Button variant="ghost" type="submit">{t("Log out")}</Button>
             </form>
           </CardContent>
         </Card>
@@ -57,18 +59,17 @@ export default async function SetupPage() {
 
   const content = membership?.status === "suspended"
     ? {
-        icon: Ban, title: "Account suspended", canAsk: false,
-        text: <>Your account <b>{user.email}</b> is suspended in {companyName}. Ask an administrator to reactivate it.</>,
+        icon: Ban, title: t("Account suspended"), canAsk: false,
+        text: t("Your account {email} is suspended in {company}. Ask an administrator to reactivate it.", { email: user.email ?? "", company: companyName }),
       }
     : request?.status === "rejected"
       ? {
-          icon: Ban, title: "Access declined", canAsk: false,
-          text: <>An administrator of {companyName} declined access for <b>{user.email}</b>. Contact them if this is a mistake.</>,
+          icon: Ban, title: t("Access declined"), canAsk: false,
+          text: t("An administrator of {company} declined access for {email}. Contact them if this is a mistake.", { email: user.email ?? "", company: companyName }),
         }
       : {
-          icon: UserPlus, title: `Join ${companyName}`, canAsk: true,
-          text: <>Your account <b>{user.email}</b> is not a user of {companyName} yet. Join now: you start as Staff and
-            an administrator can change your role later.</>,
+          icon: UserPlus, title: t("Join {company}", { company: companyName }), canAsk: true,
+          text: t("Your account {email} is not a user of {company} yet. Join now: you start as Staff and an administrator can change your role later.", { email: user.email ?? "", company: companyName }),
         };
 
   return (
@@ -83,9 +84,9 @@ export default async function SetupPage() {
         </CardHeader>
         <CardContent className="grid gap-2">
           {content.canAsk && (
-            <form action={joinCompany}><Button type="submit" className="w-full">Join {companyName}</Button></form>
+            <form action={joinCompany}><Button type="submit" className="w-full">{t("Join {company}", { company: companyName })}</Button></form>
           )}
-          <form action={logout}><Button variant="outline" type="submit" className="w-full">Log out</Button></form>
+          <form action={logout}><Button variant="outline" type="submit" className="w-full">{t("Log out")}</Button></form>
         </CardContent>
       </Card>
     </AuthShell>

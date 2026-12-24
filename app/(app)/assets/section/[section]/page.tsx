@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { FolderGrid, FolderWithMenu } from "@/components/assets/folder-menu";
 import { FolderCard, SectionHeader, folderDetail } from "@/components/assets/section-folders";
 import { sectionBySlug } from "@/lib/assets";
+import { getT } from "@/lib/i18n/server";
 import { requireOrg } from "@/lib/org";
 import { can } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
@@ -21,6 +22,7 @@ export default async function SectionFoldersPage({ params }: PageProps<"/assets/
   if (!can(role, "viewAllAssets")) notFound(); // staff use "My assets" instead
   const section = sectionBySlug((await params).section);
   if (!section) notFound();
+  const t = await getT(); // English / Malay (lib/i18n)
 
   const supabase = await createClient();
   const [{ data: categories }, { data: assets }] = await Promise.all([
@@ -38,7 +40,7 @@ export default async function SectionFoldersPage({ params }: PageProps<"/assets/
     return {
       ...c,
       count: rows.length,
-      detail: folderDetail([[brands.size, "brand", "brands"], [rows.filter((a) => a.status === "in_use").length, "in use", "in use"]]),
+      detail: folderDetail([[brands.size, "{n} brand", "{n} brands"], [rows.filter((a) => a.status === "in_use").length, "{n} in use", "{n} in use"]], t),
     };
   // Categories that are switched off and empty are hidden.
   }).filter((f) => f.is_active || f.count > 0);
@@ -47,7 +49,7 @@ export default async function SectionFoldersPage({ params }: PageProps<"/assets/
   const cards = folders.map((f) => {
     const card = (
       <FolderCard key={f.id} href={`/assets/section/${section.slug}/folder/${f.id}`} menuSpace={canEdit}
-        name={f.name} count={f.count} detail={f.count ? f.detail : "Empty"} muted={f.count === 0} />
+        name={f.name} count={f.count} detail={f.count ? f.detail : t("Empty")} muted={f.count === 0} />
     );
     return canEdit
       ? <FolderWithMenu key={f.id} folder={{ kind: "category", id: f.id, name: f.name, count: f.count }}>{card}</FolderWithMenu>
@@ -56,8 +58,8 @@ export default async function SectionFoldersPage({ params }: PageProps<"/assets/
 
   return (
     <div className="grid max-w-6xl gap-6">
-      <SectionHeader section={section} title={section.label} crumbs={[]} isManager={can(role, "manageAssets")}
-        description={`${(assets ?? []).length} assets in ${folders.length} categories. Open a folder to see its brands.`} />
+      <SectionHeader section={section} title={t(section.label)} crumbs={[]} isManager={can(role, "manageAssets")}
+        description={t("{n} assets in {c} categories. Open a folder to see its brands.", { n: (assets ?? []).length, c: folders.length })} />
 
       {canEdit ? (
         <FolderGrid kind="category" section={section.value}>{cards}</FolderGrid>
@@ -65,7 +67,7 @@ export default async function SectionFoldersPage({ params }: PageProps<"/assets/
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{cards}</div>
       ) : (
         <p className="rounded-lg border p-8 text-center text-muted-foreground">
-          No categories in {section.label} yet. Add them under Master data → Categories.
+          {t("No categories in {section} yet. Add them under Master data → Categories.", { section: t(section.label) })}
         </p>
       )}
     </div>

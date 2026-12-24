@@ -6,6 +6,7 @@ import { registerMyEmployee, requestRole } from "@/app/(app)/settings/profile/ac
 import { FormMessage } from "@/components/forms/form-message";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { SelectField, TextAreaField, TextField } from "@/components/master-data/fields";
+import { useT } from "@/components/i18n/language-provider";
 import { ROLE_LABELS } from "@/lib/permissions";
 import type { OrgRole } from "@/lib/types";
 
@@ -17,6 +18,7 @@ type Option = { value: string; label: string };
  * on Users & members; the answer arrives as a notification.
  */
 export function RoleRequestForm({ roles }: { roles: OrgRole[] }) {
+  const t = useT();
   const [state, action] = useActionState(requestRole, undefined);
   const options = roles.map((r) => ({ value: r, label: ROLE_LABELS[r] }));
 
@@ -27,7 +29,7 @@ export function RoleRequestForm({ roles }: { roles: OrgRole[] }) {
         hint="An Administrator decides. You get a notification with the answer." />
       <TextAreaField name="reason" label="Why? (optional)" state={state} maxLength={500} rows={3}
         placeholder="e.g. I now look after the laptops of the Finance team." />
-      <SubmitButton className="w-fit" pendingText="Sending…"><ShieldQuestion /> Send request</SubmitButton>
+      <SubmitButton className="w-fit" pendingText="Sending…"><ShieldQuestion /> {t("Send request")}</SubmitButton>
     </form>
   );
 }
@@ -42,6 +44,7 @@ export function RegisterEmployeeForm({ fullName, departments, locations }: {
   departments: Option[];
   locations: Option[];
 }) {
+  const t = useT();
   const [state, action] = useActionState(registerMyEmployee, undefined);
   // An empty first option: the person must really choose (the form refuses "").
   const choose = { value: "", label: "Choose…" };
@@ -59,7 +62,7 @@ export function RegisterEmployeeForm({ fullName, departments, locations }: {
       <TextField name="phone" label="Phone (optional)" state={state} maxLength={50} type="tel"
         placeholder="e.g. 012-345 6789" />
       <div className="sm:col-span-2">
-        <SubmitButton className="w-fit" pendingText="Saving…"><IdCard /> Register me as staff</SubmitButton>
+        <SubmitButton className="w-fit" pendingText="Saving…"><IdCard /> {t("Register me as staff")}</SubmitButton>
       </div>
     </form>
   );

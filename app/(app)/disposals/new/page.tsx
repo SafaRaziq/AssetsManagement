@@ -4,6 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { requireAssetManager } from "@/lib/asset-pages";
 import { fetchPickerAssets, pickerLabel } from "@/lib/asset-picker";
 import { createClient } from "@/lib/supabase/server";
+import { getT } from "@/lib/i18n/server";
 
 export const metadata = { title: "Request disposal" };
 
@@ -12,6 +13,7 @@ export const metadata = { title: "Request disposal" };
  * Administrator and ICT Officer only (others get 404).
  */
 export default async function NewDisposalPage({ searchParams }: PageProps<"/disposals/new">) {
+  const t = await getT(); // English / Malay (lib/i18n)
   const { organization } = await requireAssetManager();
   const wanted = (await searchParams).asset;
   const supabase = await createClient();
@@ -28,18 +30,17 @@ export default async function NewDisposalPage({ searchParams }: PageProps<"/disp
 
   return (
     <div className="grid max-w-3xl gap-6">
-      <BackLink href={found ? `/assets/${found.id}` : "/disposals"}>{found ? "Back to asset" : "Disposals"}</BackLink>
+      <BackLink href={found ? `/assets/${found.id}` : "/disposals"}>{t(found ? "Back to asset" : "Disposals")}</BackLink>
       <div>
-        <h1 className="text-2xl font-semibold">Request disposal</h1>
+        <h1 className="text-2xl font-semibold">{t("Request disposal")}</h1>
         <p className="text-muted-foreground">
-          An Administrator (not you) approves or rejects the request. Nothing changes on the asset until it is
-          marked as disposed.
+          {t("An Administrator (not you) approves or rejects the request. Nothing changes on the asset until it is marked as disposed.")}
         </p>
       </div>
       <Card>
         <CardHeader>
-          <CardTitle>The request</CardTitle>
-          <CardDescription>Assets that already have an open request are not in the list.</CardDescription>
+          <CardTitle>{t("The request")}</CardTitle>
+          <CardDescription>{t("Assets that already have an open request are not in the list.")}</CardDescription>
         </CardHeader>
         <CardContent>
           <DisposalRequestForm

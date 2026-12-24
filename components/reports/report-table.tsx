@@ -2,6 +2,7 @@ import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, Table
 import { formatDate, formatMoney, formatNumber } from "@/lib/format";
 import type { CellValue, ColumnType, ReportTable } from "@/lib/reports";
 import { cn } from "@/lib/utils";
+import { Tr } from "@/components/i18n/tr";
 
 /** On screen we show at most this many rows; the export always has all of them. */
 export const SCREEN_ROWS = 500;
@@ -21,7 +22,7 @@ function show(value: CellValue, type: ColumnType, currency: string) {
  */
 export function ReportTableView({ table, currency }: { table: ReportTable; currency: string }) {
   if (table.rows.length === 0) {
-    return <p className="py-8 text-center text-sm text-muted-foreground">Nothing matches these filters.</p>;
+    return <p className="py-8 text-center text-sm text-muted-foreground"><Tr>Nothing matches these filters.</Tr></p>;
   }
   const right = (type: ColumnType) => type === "money" || type === "number";
   return (
@@ -29,7 +30,7 @@ export function ReportTableView({ table, currency }: { table: ReportTable; curre
       <TableHeader>
         <TableRow>
           {table.columns.map((c) => (
-            <TableHead key={c.label} className={cn("whitespace-nowrap", right(c.type) && "text-right")}>{c.label}</TableHead>
+            <TableHead key={c.label} className={cn("whitespace-nowrap", right(c.type) && "text-right")}><Tr>{c.label}</Tr></TableHead>
           ))}
         </TableRow>
       </TableHeader>

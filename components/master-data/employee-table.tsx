@@ -8,6 +8,7 @@ import { EmployeeDialog } from "@/components/master-data/employee-dialog";
 import type { UsedStaffNo } from "@/components/master-data/staff-no-field";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { useT } from "@/components/i18n/language-provider";
 import { Input } from "@/components/ui/input";
 import { selectClass } from "@/components/master-data/fields";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -59,6 +60,7 @@ export function EmployeeTable({ employees, locationPath, loginName, options }: {
   loginName: Record<string, string>;
   options: { departments: Option[]; locations: Option[]; logins: Option[]; usedStaffNos: UsedStaffNo[] };
 }) {
+  const t = useT();
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<SortKey>("name-asc");
   const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -86,25 +88,25 @@ export function EmployeeTable({ employees, locationPath, loginName, options }: {
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search name, staff no., job title or department"
-            aria-label="Search employees"
+            placeholder={t("Search name, staff no., job title or department")}
+            aria-label={t("Search employees")}
             className="pl-8"
           />
         </div>
         <label className="flex items-center gap-2 text-sm text-muted-foreground">
           <ArrowDownUp className="size-4" />
-          <span className="sr-only sm:not-sr-only">Sort</span>
+          <span className="sr-only sm:not-sr-only">{t("Sort")}</span>
           <select value={sort} onChange={(e) => setSort(e.target.value as SortKey)}
-            className={`${selectClass} w-auto text-foreground`} aria-label="Sort employees">
-            {Object.entries(SORTS).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+            className={`${selectClass} w-auto text-foreground`} aria-label={t("Sort employees")}>
+            {Object.entries(SORTS).map(([key, label]) => <option key={key} value={key}>{t(label)}</option>)}
           </select>
         </label>
         {query && (
           <>
             <span className="text-sm text-muted-foreground">
-              {shown.length} of {employees.length} employees
+              {t("{a} of {b} employees", { a: shown.length, b: employees.length })}
             </span>
-            <Button size="sm" variant="ghost" onClick={() => setQuery("")}><X /> Clear</Button>
+            <Button size="sm" variant="ghost" onClick={() => setQuery("")}><X /> {t("Clear")}</Button>
           </>
         )}
       </div>
@@ -112,13 +114,13 @@ export function EmployeeTable({ employees, locationPath, loginName, options }: {
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>Name</TableHead>
-            <TableHead>Job title</TableHead>
-            <TableHead>Department</TableHead>
-            <TableHead>Location</TableHead>
-            <TableHead>Login</TableHead>
-            <TableHead>Status</TableHead>
-            <TableHead className="text-right">Actions</TableHead>
+            <TableHead>{t("Name")}</TableHead>
+            <TableHead>{t("Job title")}</TableHead>
+            <TableHead>{t("Department")}</TableHead>
+            <TableHead>{t("Location")}</TableHead>
+            <TableHead>{t("Login")}</TableHead>
+            <TableHead>{t("Status")}</TableHead>
+            <TableHead className="text-right">{t("Actions")}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -133,12 +135,12 @@ export function EmployeeTable({ employees, locationPath, loginName, options }: {
               <TableCell className="max-w-48 truncate">{locationPath[e.location_id ?? ""] ?? "—"}</TableCell>
               <TableCell className="max-w-48 truncate text-sm">{e.user_id ? loginName[e.user_id] : "—"}</TableCell>
               <TableCell>
-                <Badge variant={e.is_active ? "secondary" : "outline"}>{e.is_active ? "Active" : "Inactive"}</Badge>
+                <Badge variant={e.is_active ? "secondary" : "outline"}>{t(e.is_active ? "Active" : "Inactive")}</Badge>
               </TableCell>
               <TableCell>
                 <div className="flex items-start justify-end gap-2">
                   <EmployeeDialog employee={e} {...options} />
-                  <DeleteButton action={deleteEmployee.bind(null, e.id)} confirmMessage={`Delete ${e.full_name}?`} />
+                  <DeleteButton action={deleteEmployee.bind(null, e.id)} confirmMessage={t("Delete {name}?", { name: e.full_name })} />
                 </div>
               </TableCell>
             </TableRow>
@@ -146,7 +148,7 @@ export function EmployeeTable({ employees, locationPath, loginName, options }: {
           {shown.length === 0 && (
             <TableRow>
               <TableCell colSpan={7} className="py-8 text-center text-muted-foreground">
-                No employee matches &quot;{query}&quot;.
+                {t('No employee matches "{q}".', { q: query })}
               </TableCell>
             </TableRow>
           )}

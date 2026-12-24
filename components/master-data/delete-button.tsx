@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { Trash2 } from "lucide-react";
+import { useT } from "@/components/i18n/language-provider";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -17,8 +18,14 @@ type Props = {
   iconOnly?: boolean;
 };
 
-/** Small "Delete" button: asks for confirmation, runs the action, shows any error. */
-export function DeleteButton({ action, confirmMessage, label = "Delete", className, iconOnly }: Props) {
+/**
+ * Small "Delete" button: asks for confirmation, runs the action, shows any error.
+ * label, confirmMessage and the error are English keys, translated here (lib/i18n);
+ * a confirmMessage with a name in it should already be translated by the caller.
+ */
+export function DeleteButton({ action, confirmMessage, label: labelKey = "Delete", className, iconOnly }: Props) {
+  const t = useT();
+  const label = t(labelKey);
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string>();
 
@@ -32,7 +39,7 @@ export function DeleteButton({ action, confirmMessage, label = "Delete", classNa
         title={iconOnly ? label : undefined}
         disabled={pending}
         onClick={() => {
-          if (!confirm(confirmMessage)) return;
+          if (!confirm(t(confirmMessage))) return;
           setError(undefined);
           startTransition(async () => {
             const result = await action();
@@ -42,7 +49,7 @@ export function DeleteButton({ action, confirmMessage, label = "Delete", classNa
       >
         <Trash2 /> {!iconOnly && label}
       </Button>
-      {error && <span className="max-w-56 text-right text-xs whitespace-normal text-destructive">{error}</span>}
+      {error && <span className="max-w-56 text-right text-xs whitespace-normal text-destructive">{t(error)}</span>}
     </span>
   );
 }

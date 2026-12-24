@@ -7,6 +7,7 @@ import { SubmitButton } from "@/components/forms/submit-button";
 import { AssetPicker } from "@/components/assets/asset-picker";
 import { HolderSelect, holderValue } from "@/components/assets/holder-select";
 import { SelectField, TextField } from "@/components/master-data/fields";
+import { useT } from "@/components/i18n/language-provider";
 import { Label } from "@/components/ui/label";
 import type { PickerAsset } from "@/lib/asset-picker";
 
@@ -33,6 +34,7 @@ type Props = {
  * "Nobody (return to store)" gives the asset back.
  */
 export function RelocateForm({ assets, employees, departments, locations, defaultAssetId }: Props) {
+  const t = useT();
   const [state, formAction] = useActionState(relocateAsset, undefined);
   const [assetId, setAssetId] = useState(defaultAssetId ?? "");
   const asset = assets.find((a) => a.id === assetId);
@@ -44,11 +46,11 @@ export function RelocateForm({ assets, employees, departments, locations, defaul
       <FormMessage state={state} />
 
       <div className="grid gap-2">
-        <Label htmlFor="f-assetId">Asset</Label>
+        <Label htmlFor="f-assetId">{t("Asset")}</Label>
         {/* Category first, then type to search (components/assets/asset-picker.tsx). */}
         <AssetPicker key={state?.values?.assetId ?? assetId} assets={assets} required
           defaultValue={state?.values?.assetId ?? assetId} onChange={setAssetId} />
-        {asset && <p className="text-sm text-muted-foreground">Currently: {asset.current}</p>}
+        {asset && <p className="text-sm text-muted-foreground">{t("Currently: {where}", { where: asset.current })}</p>}
         <FieldError state={state} name="assetId" />
       </div>
 

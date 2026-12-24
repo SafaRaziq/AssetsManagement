@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { Plus, X } from "lucide-react";
 import { MorphLoader } from "@/components/app/morph-loader";
+import { useT } from "@/components/i18n/language-provider";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
@@ -17,12 +18,13 @@ import { Input } from "@/components/ui/input";
  * Enter is caught so it doesn't submit the asset form.
  */
 export function QuickAdd({ label, placeholder, onAdd }: {
-  /** e.g. "model" → "+ New model" */
-  label: string;
+  /** "brand" or "model" → "+ New brand" / "+ New model" */
+  label: "brand" | "model";
   placeholder: string;
   /** Saves the name; returns an error message, or nothing when it worked. */
   onAdd: (name: string) => Promise<string | undefined>;
 }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [error, setError] = useState<string>();
@@ -41,7 +43,7 @@ export function QuickAdd({ label, placeholder, onAdd }: {
     return (
       <button type="button" onClick={() => setOpen(true)}
         className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline">
-        <Plus className="size-3" /> New {label}
+        <Plus className="size-3" /> {t(label === "brand" ? "New brand" : "New model")}
       </button>
     );
   }
@@ -57,19 +59,19 @@ export function QuickAdd({ label, placeholder, onAdd }: {
             if (e.key === "Enter") { e.preventDefault(); add(); }   // don't submit the asset form
             if (e.key === "Escape") { e.preventDefault(); setOpen(false); }
           }}
-          placeholder={placeholder}
-          aria-label={`New ${label} name`}
+          placeholder={t(placeholder)}
+          aria-label={t(label === "brand" ? "New brand name" : "New model name")}
           className="h-8"
           maxLength={100}
         />
         <Button type="button" size="sm" onClick={add} disabled={pending}>
-          {pending ? <MorphLoader size="sm" tone="current" /> : <Plus />} Add
+          {pending ? <MorphLoader size="sm" tone="current" /> : <Plus />} {t("Add")}
         </Button>
-        <Button type="button" size="sm" variant="ghost" onClick={() => setOpen(false)} aria-label="Cancel">
+        <Button type="button" size="sm" variant="ghost" onClick={() => setOpen(false)} aria-label={t("Cancel")}>
           <X />
         </Button>
       </div>
-      {error && <p className="text-xs text-destructive">{error}</p>}
+      {error && <p className="text-xs text-destructive">{t(error)}</p>}
     </div>
   );
 }

@@ -56,7 +56,7 @@ export function DashboardFilters({ values, years, monthCounts, today, categories
   return (
     <div className="grid gap-3">
       {/* Asset items: one pill per section of the Asset menu. */}
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Section">
+      <div className="flex flex-wrap gap-2" role="group" aria-label={t("Section")}>
         <button type="button" className={pill(!values.section)} onClick={() => change({ section: "" })}>{t("All assets")}</button>
         {SECTIONS.map((s) => (
           <button key={s.value} type="button" className={pill(values.section === s.value)}

@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import { Ban, Check, X } from "lucide-react";
 import { cancelDisposal, completeDisposal, reviewDisposal } from "@/app/(app)/disposals/actions";
 import { FormMessage } from "@/components/forms/form-message";
+import { useT } from "@/components/i18n/language-provider";
 import { MoneyField } from "@/components/forms/money-field";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { TextAreaField, TextField } from "@/components/master-data/fields";
@@ -16,6 +17,7 @@ import { todayIso } from "@/lib/maintenance";
 
 /** Step 2: Administrator approves or rejects. Two submit buttons, one form. */
 export function ReviewForm({ requestId }: { requestId: string }) {
+  const t = useT();
   const [state, formAction] = useActionState(reviewDisposal, undefined);
   return (
     <form action={formAction} className="grid gap-4">
@@ -25,8 +27,8 @@ export function ReviewForm({ requestId }: { requestId: string }) {
         placeholder="e.g. Approved, sell to the highest staff offer. / Rejected: still useful as a spare." />
       <div className="flex flex-wrap gap-2">
         {/* The button that was clicked sends decision=approve or decision=reject. */}
-        <SubmitButton name="decision" value="approve" pendingText="Saving…"><Check /> Approve</SubmitButton>
-        <SubmitButton name="decision" value="reject" variant="outline" pendingText="Saving…"><X /> Reject</SubmitButton>
+        <SubmitButton name="decision" value="approve" pendingText="Saving…"><Check /> {t("Approve")}</SubmitButton>
+        <SubmitButton name="decision" value="reject" variant="outline" pendingText="Saving…"><X /> {t("Reject")}</SubmitButton>
       </div>
     </form>
   );
@@ -34,6 +36,7 @@ export function ReviewForm({ requestId }: { requestId: string }) {
 
 /** Step 3: the asset has really gone. */
 export function CompleteForm({ requestId, currency, sold }: { requestId: string; currency: string; sold: boolean }) {
+  const t = useT();
   const [state, formAction] = useActionState(completeDisposal, undefined);
   const today = todayIso();
   return (
@@ -46,8 +49,7 @@ export function CompleteForm({ requestId, currency, sold }: { requestId: string;
       <TextAreaField name="notes" label="Details (optional)" state={state} defaultValue="" maxLength={1000}
         className="sm:col-span-2" placeholder="Buyer or receiver, receipt / certificate number…" />
       <p className="text-xs text-muted-foreground sm:col-span-2">
-        The asset becomes <strong>Disposed</strong>. If someone still holds it, the return is recorded in its
-        history, and open maintenance jobs are cancelled. This cannot be undone.
+        {t("The asset becomes Disposed. If someone still holds it, the return is recorded in its history, and open maintenance jobs are cancelled. This cannot be undone.")}
       </p>
       <SubmitButton className="w-fit" pendingText="Saving…">Mark as disposed</SubmitButton>
     </form>
@@ -56,13 +58,14 @@ export function CompleteForm({ requestId, currency, sold }: { requestId: string;
 
 /** Cancel a pending or approved request (requester or Administrator). Asks first. */
 export function CancelForm({ requestId }: { requestId: string }) {
+  const t = useT();
   const [state, formAction] = useActionState(cancelDisposal, undefined);
   return (
     <form action={formAction} className="grid gap-2"
-      onSubmit={(e) => { if (!window.confirm("Cancel this disposal request?")) e.preventDefault(); }}>
+      onSubmit={(e) => { if (!window.confirm(t("Cancel this disposal request?"))) e.preventDefault(); }}>
       <FormMessage state={state} />
       <input type="hidden" name="requestId" value={requestId} />
-      <SubmitButton variant="outline" className="w-fit" pendingText="Cancelling…"><Ban /> Cancel request</SubmitButton>
+      <SubmitButton variant="outline" className="w-fit" pendingText="Cancelling…"><Ban /> {t("Cancel request")}</SubmitButton>
     </form>
   );
 }

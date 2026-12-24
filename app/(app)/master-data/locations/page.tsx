@@ -8,10 +8,12 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { buildLocationTree } from "@/lib/locations";
 import { activeLabel, requireMasterDataAccess } from "@/lib/master-data";
 import { createClient } from "@/lib/supabase/server";
+import { getT } from "@/lib/i18n/server";
 
 export const metadata = { title: "Locations" };
 
 export default async function LocationsPage() {
+  const t = await getT(); // English / Malay (lib/i18n)
   const { organization } = await requireMasterDataAccess();
   const supabase = await createClient();
   const { data } = await supabase
@@ -26,8 +28,8 @@ export default async function LocationsPage() {
     <div className="grid max-w-5xl gap-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold">Locations</h1>
-          <p className="text-muted-foreground">Where assets are kept: Building → Floor → Room.</p>
+          <h1 className="text-2xl font-semibold">{t("Locations")}</h1>
+          <p className="text-muted-foreground">{t("Where assets are kept: Building → Floor → Room.")}</p>
         </div>
         <LocationDialog all={tree} />
       </div>
@@ -38,10 +40,10 @@ export default async function LocationsPage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Location</TableHead>
-                  <TableHead>Address</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead>{t("Location")}</TableHead>
+                  <TableHead>{t("Address")}</TableHead>
+                  <TableHead>{t("Status")}</TableHead>
+                  <TableHead className="text-right">{t("Actions")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -61,14 +63,14 @@ export default async function LocationsPage() {
                       {l.address ?? "—"}
                     </TableCell>
                     <TableCell>
-                      <Badge variant={l.is_active ? "secondary" : "outline"}>{activeLabel(l.is_active)}</Badge>
+                      <Badge variant={l.is_active ? "secondary" : "outline"}>{t(activeLabel(l.is_active))}</Badge>
                     </TableCell>
                     <TableCell>
                       <div className="flex items-start justify-end gap-2">
                         <LocationDialog all={tree} defaultParentId={l.id} triggerLabel="Add inside" />
                         <LocationDialog all={tree} location={l} />
                         <DeleteButton action={deleteLocation.bind(null, l.id)}
-                          confirmMessage={`Delete the location "${l.path}"?`} />
+                          confirmMessage={t('Delete the location "{name}"?', { name: l.path })} />
                       </div>
                     </TableCell>
                   </TableRow>
@@ -77,7 +79,7 @@ export default async function LocationsPage() {
             </Table>
           ) : (
             <p className="py-8 text-center text-muted-foreground">
-              No locations yet. Start with a building or site, then add floors and rooms inside it.
+              {t("No locations yet. Start with a building or site, then add floors and rooms inside it.")}
             </p>
           )}
         </CardContent>

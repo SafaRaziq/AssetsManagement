@@ -4,6 +4,7 @@ import { Pencil, Plus } from "lucide-react";
 import { saveCategory } from "@/app/(app)/master-data/actions";
 import { FormDialog } from "@/components/master-data/form-dialog";
 import { CheckboxField, SelectField, TextAreaField, TextField } from "@/components/master-data/fields";
+import { useT } from "@/components/i18n/language-provider";
 import { Button } from "@/components/ui/button";
 import { SECTIONS, type AssetSection } from "@/lib/assets";
 
@@ -28,16 +29,17 @@ export function CategoryDialog({ category, defaultSection, small }: {
   defaultSection?: AssetSection;
   small?: boolean;
 }) {
+  const t = useT();
   const editing = Boolean(category);
 
   return (
     <FormDialog
       title={editing ? "Edit category" : "Add category"}
       trigger={editing
-        ? <Button size="sm" variant="outline"><Pencil /> Edit</Button>
+        ? <Button size="sm" variant="outline"><Pencil /> {t("Edit")}</Button>
         : small
-          ? <Button size="sm" variant="ghost"><Plus /> Add</Button>
-          : <Button><Plus /> Add category</Button>}
+          ? <Button size="sm" variant="ghost"><Plus /> {t("Add")}</Button>
+          : <Button><Plus /> {t("Add category")}</Button>}
       action={saveCategory}
       submitLabel={editing ? "Save changes" : "Add category"}
     >
@@ -47,7 +49,7 @@ export function CategoryDialog({ category, defaultSection, small }: {
           <TextField name="name" label="Name" state={state} required defaultValue={category?.name}
             placeholder="e.g. Laptop, Vehicle, Furniture" />
           <SelectField name="section" label="Asset group" state={state} defaultValue={category?.section ?? defaultSection ?? "it"}
-            options={SECTIONS.map((s) => ({ value: s.value, label: s.label }))}
+            options={SECTIONS.map((s) => ({ value: s.value, label: s.label /* translated by SelectField */ }))}
             hint="The menu list this category's assets appear in." />
           <div className="grid gap-4 sm:grid-cols-2">
             <TextField name="code" label="Code (optional)" state={state} defaultValue={category?.code ?? ""}

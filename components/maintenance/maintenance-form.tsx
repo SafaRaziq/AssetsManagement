@@ -87,13 +87,13 @@ export function MaintenanceForm({ assets, fixedAsset, record, currency, back, de
           content: <div className="grid items-start gap-4 sm:grid-cols-2">
           {fixedAsset ? (
             <div className="grid gap-2 sm:col-span-2">
-              <Label>Asset</Label>
+              <Label>{t("Asset")}</Label>
               <p className="text-sm">{fixedAsset.label}</p>
               <input type="hidden" name="assetId" value={fixedAsset.value} />
             </div>
           ) : (
             <div className="grid gap-2 sm:col-span-2">
-              <Label htmlFor="f-assetId">Asset</Label>
+              <Label htmlFor="f-assetId">{t("Asset")}</Label>
               {/* Category first, then type to search (components/assets/asset-picker.tsx).
                   key: after an error the picker starts again with the asset that was sent. */}
               <AssetPicker key={v("assetId", "")} assets={assets} required defaultValue={v("assetId", "")} />
@@ -102,18 +102,18 @@ export function MaintenanceForm({ assets, fixedAsset, record, currency, back, de
           )}
 
           <div className="grid gap-2">
-            <Label htmlFor="f-type">Type</Label>
+            <Label htmlFor="f-type">{t("Type")}</Label>
             <select key={`type-${type}`} id="f-type" name="type" defaultValue={type} className={selectClass}
               onChange={(e) => setType(e.target.value as MaintenanceType)}>
-              {MAINTENANCE_TYPES.map((t) => <option key={t} value={t}>{MAINTENANCE_TYPE_LABELS[t]}</option>)}
+              {MAINTENANCE_TYPES.map((mt) => <option key={mt} value={mt}>{t(MAINTENANCE_TYPE_LABELS[mt])}</option>)}
             </select>
             <FieldError state={state} name="type" />
           </div>
           <div className="grid gap-2">
-            <Label htmlFor="f-status">Status</Label>
+            <Label htmlFor="f-status">{t("Status")}</Label>
             <select key={`status-${status}`} id="f-status" name="status" defaultValue={status} className={selectClass}
               onChange={(e) => setStatus(e.target.value as MaintenanceStatus)}>
-              {MAINTENANCE_STATUSES.map((s) => <option key={s} value={s}>{MAINTENANCE_STATUS_LABELS[s]}</option>)}
+              {MAINTENANCE_STATUSES.map((s) => <option key={s} value={s}>{t(MAINTENANCE_STATUS_LABELS[s])}</option>)}
             </select>
             <FieldError state={state} name="status" />
           </div>
@@ -134,7 +134,7 @@ export function MaintenanceForm({ assets, fixedAsset, record, currency, back, de
             defaultValue={record?.cost} />
           <TextAreaField name="description" label="Details (optional)" state={state} className="sm:col-span-2"
             defaultValue={record?.description ?? ""} maxLength={2000}
-            placeholder="What was wrong, what was replaced, warranty claim number…" />
+            placeholder={t("What was wrong, what was replaced, warranty claim number…")} />
           </div>,
         },
         {

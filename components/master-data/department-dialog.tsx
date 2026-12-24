@@ -4,6 +4,7 @@ import { Pencil, Plus } from "lucide-react";
 import { saveDepartment } from "@/app/(app)/master-data/actions";
 import { FormDialog } from "@/components/master-data/form-dialog";
 import { CheckboxField, SelectField, TextField } from "@/components/master-data/fields";
+import { useT } from "@/components/i18n/language-provider";
 import { Button } from "@/components/ui/button";
 
 type Department = { id: string; name: string; code: string | null; head_user_id: string | null; is_active: boolean };
@@ -11,14 +12,15 @@ type Member = { userId: string; name: string };
 
 /** "Add department" button (no `department`) or "Edit" button (with `department`). */
 export function DepartmentDialog({ department, members }: { department?: Department; members: Member[] }) {
+  const t = useT();
   const editing = Boolean(department);
 
   return (
     <FormDialog
       title={editing ? "Edit department" : "Add department"}
       trigger={editing
-        ? <Button size="sm" variant="outline"><Pencil /> Edit</Button>
-        : <Button><Plus /> Add department</Button>}
+        ? <Button size="sm" variant="outline"><Pencil /> {t("Edit")}</Button>
+        : <Button><Plus /> {t("Add department")}</Button>}
       action={saveDepartment}
       submitLabel={editing ? "Save changes" : "Add department"}
     >

@@ -39,7 +39,8 @@ export function TextField({
   return (
     <div className={cn("grid gap-2", className)}>
       <FieldLabel htmlFor={`f-${name}`} text={label} required={Boolean(props.required)} />
-      <Input id={`f-${name}`} name={name} defaultValue={state?.values?.[name] ?? defaultValue} {...props} />
+      <Input id={`f-${name}`} name={name} defaultValue={state?.values?.[name] ?? defaultValue} {...props}
+        placeholder={props.placeholder ? t(props.placeholder) : undefined} />
       {hint && <p className="text-xs text-muted-foreground">{t(hint)}</p>}
       <FieldError state={state} name={name} />
     </div>
@@ -59,6 +60,7 @@ export function TextAreaField({
         defaultValue={state?.values?.[name] ?? defaultValue}
         className="min-h-20 rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs dark:bg-input/30"
         {...props}
+        placeholder={props.placeholder ? t(props.placeholder) : undefined}
       />
       {hint && <p className="text-xs text-muted-foreground">{t(hint)}</p>}
       <FieldError state={state} name={name} />

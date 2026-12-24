@@ -3,6 +3,7 @@ import { MaintenanceForm } from "@/components/maintenance/maintenance-form";
 import { requireAssetManager } from "@/lib/asset-pages";
 import { fetchPickerAssets, pickerLabel } from "@/lib/asset-picker";
 import { createClient } from "@/lib/supabase/server";
+import { getT } from "@/lib/i18n/server";
 
 export const metadata = { title: "New maintenance record" };
 
@@ -13,6 +14,7 @@ export const metadata = { title: "New maintenance record" };
  *   ?back=list        return to the Maintenance page after saving
  */
 export default async function NewMaintenancePage({ searchParams }: PageProps<"/maintenance/new">) {
+  const t = await getT(); // English / Malay (lib/i18n)
   const { organization } = await requireAssetManager();
   const params = await searchParams;
   const back = params.back === "list" ? "list" : undefined;
@@ -27,8 +29,8 @@ export default async function NewMaintenancePage({ searchParams }: PageProps<"/m
     <div className="grid max-w-3xl gap-6">
       <BackLink href={fixedAsset && !back ? `/assets/${fixedAsset.value}` : "/maintenance"}>{fixedAsset && !back ? "Back to asset" : "Maintenance"}</BackLink>
       <div>
-        <h1 className="text-2xl font-semibold">New maintenance record</h1>
-        <p className="text-muted-foreground">Record a repair or plan a service. You can update it later as the work goes on.</p>
+        <h1 className="text-2xl font-semibold">{t("New maintenance record")}</h1>
+        <p className="text-muted-foreground">{t("Record a repair or plan a service. You can update it later as the work goes on.")}</p>
       </div>
       <MaintenanceForm
         assets={assets}

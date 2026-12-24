@@ -8,6 +8,7 @@ import { SubmitButton } from "@/components/forms/submit-button";
 import { TextAreaField, TextField, selectClass } from "@/components/master-data/fields";
 import { Label } from "@/components/ui/label";
 import { ROLES, ROLE_LABELS } from "@/lib/permissions";
+import { useT } from "@/components/i18n/language-provider";
 
 /**
  * The "Send message" form (inside a pop-up on /notifications, Administrators only).
@@ -15,6 +16,7 @@ import { ROLES, ROLE_LABELS } from "@/lib/permissions";
  * or one person. The message arrives in their notifications (the bell).
  */
 export function SendMessageForm({ members }: { members: { userId: string; name: string; roleLabel: string }[] }) {
+  const t = useT();
   const [state, action] = useActionState(sendMessage, undefined);
   const to = state?.values?.to ?? "all";
 
@@ -24,11 +26,11 @@ export function SendMessageForm({ members }: { members: { userId: string; name: 
     <form action={action} className="grid gap-4">
       <FormMessage state={state} />
       <div className="grid gap-2">
-        <Label htmlFor="f-to">To</Label>
+        <Label htmlFor="f-to">{t("To")}</Label>
         <select key={to} id="f-to" name="to" defaultValue={to} className={selectClass}>
           <option value="all">Everyone</option>
           <optgroup label="Everyone with the role">
-            {ROLES.map((r) => <option key={r} value={`role:${r}`}>{ROLE_LABELS[r]}</option>)}
+            {ROLES.map((r) => <option key={r} value={`role:${r}`}>{t(ROLE_LABELS[r])}</option>)}
           </optgroup>
           <optgroup label="One person">
             {members.map((m) => <option key={m.userId} value={`user:${m.userId}`}>{m.name} ({m.roleLabel})</option>)}
@@ -39,9 +41,9 @@ export function SendMessageForm({ members }: { members: { userId: string; name: 
       <TextField name="title" label="Subject" state={state} required maxLength={120}
         placeholder="e.g. Laptop audit on Friday" />
       <TextAreaField name="body" label="Message" state={state} required maxLength={2000} rows={5}
-        placeholder="Write your message…" />
+        placeholder={t("Write your message…")} />
       <div>
-        <SubmitButton pendingText="Sending…"><Send /> Send message</SubmitButton>
+        <SubmitButton pendingText="Sending…"><Send /> {t("Send message")}</SubmitButton>
       </div>
     </form>
   );

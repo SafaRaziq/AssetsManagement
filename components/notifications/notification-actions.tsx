@@ -6,9 +6,11 @@ import {
   archiveNotification, deleteArchived, deleteNotification, markAllRead,
 } from "@/app/(app)/notifications/actions";
 import { Button } from "@/components/ui/button";
+import { useT } from "@/components/i18n/language-provider";
 
 /** Archive (or restore) and Delete buttons of ONE notification on /notifications. */
 export function NotificationActions({ id, archived }: { id: string; archived: boolean }) {
+  const t = useT();
   const [pending, startTransition] = useTransition();
 
   return (
@@ -23,7 +25,7 @@ export function NotificationActions({ id, archived }: { id: string; archived: bo
       </Button>
       <Button
         variant="ghost" size="icon" className="size-8 text-destructive hover:text-destructive" disabled={pending}
-        title="Delete" aria-label="Delete"
+        title={t("Delete")} aria-label={t("Delete")}
         onClick={() => {
           if (confirm("Delete this notification? This cannot be undone.")) startTransition(() => deleteNotification(id));
         }}
@@ -36,13 +38,13 @@ export function NotificationActions({ id, archived }: { id: string; archived: bo
 
 /** Buttons at the top of the list: "Mark all as read" (inbox) or "Empty archive" (archived). */
 export function NotificationBulkAction({ view }: { view: "inbox" | "archived" }) {
+  const t = useT();
   const [pending, startTransition] = useTransition();
 
   if (view === "inbox") {
     return (
       <Button variant="outline" size="sm" disabled={pending} onClick={() => startTransition(() => markAllRead())}>
-        <CheckCheck /> Mark all as read
-      </Button>
+        <CheckCheck /> {t("Mark all as read")}</Button>
     );
   }
   return (

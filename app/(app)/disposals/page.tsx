@@ -13,6 +13,7 @@ import { requireOrg } from "@/lib/org";
 import { can } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
+import { getT } from "@/lib/i18n/server";
 
 export const metadata = { title: "Disposals" };
 
@@ -30,10 +31,11 @@ const TABS: { value: string; label: string; statuses: DisposalStatus[] | null }[
  * Managers, Management (viewer) and Auditors see this page; Staff get 404.
  */
 export default async function DisposalsPage({ searchParams }: PageProps<"/disposals">) {
+  const t = await getT(); // English / Malay (lib/i18n)
   const { organization, role } = await requireOrg();
   if (!can(role, "viewAllAssets")) notFound();
   const wanted = (await searchParams).show;
-  const show = TABS.find((t) => t.value === wanted) ?? TABS[0];
+  const show = TABS.find((tab) => tab.value === wanted) ?? TABS[0];
   const year = todayIso().slice(0, 4);
 
   const supabase = await createClient();
@@ -54,13 +56,13 @@ export default async function DisposalsPage({ searchParams }: PageProps<"/dispos
     <div className="grid max-w-6xl gap-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold">Disposals</h1>
+          <h1 className="text-2xl font-semibold">{t("Disposals")}</h1>
           <p className="text-muted-foreground">
-            Assets leaving the company: requested, approved by an Administrator, then marked as disposed.
+            {t("Assets leaving the company: requested, approved by an Administrator, then marked as disposed.")}
           </p>
         </div>
         {can(role, "manageAssets") && (
-          <Button asChild><Link href="/disposals/new"><Plus /> Request disposal</Link></Button>
+          <Button asChild><Link href="/disposals/new"><Plus /> {t("Request disposal")}</Link></Button>
         )}
       </div>
 
@@ -69,37 +71,37 @@ export default async function DisposalsPage({ searchParams }: PageProps<"/dispos
           note="An Administrator must approve or reject" />
         <StatTile label="Approved" value={String(all.filter((r) => r.status === "approved").length)}
           note="To be sold, donated, recycled…" />
-        <StatTile label={`Disposed in ${year}`} value={String(disposedThisYear.length)} note="Assets that left the company" />
-        <StatTile label={`Received in ${year}`} value={money(received)} note="Money from sold assets" />
+        <StatTile label={t("Disposed in {year}", { year })} value={String(disposedThisYear.length)} note="Assets that left the company" />
+        <StatTile label={t("Received in {year}", { year })} value={money(received)} note="Money from sold assets" />
       </div>
 
       <Card>
         <CardHeader className="gap-3">
           {/* Tabs are plain links: the choice is kept in the URL. */}
           <div className="flex flex-wrap items-center gap-2">
-            {TABS.map((t) => (
-              <Link key={t.value} href={`/disposals?show=${t.value}`}
+            {TABS.map((tab) => (
+              <Link key={tab.value} href={`/disposals?show=${tab.value}`}
                 className={cn("rounded-md px-3 py-1.5 text-sm",
-                  show.value === t.value ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted")}>
-                {t.label}
+                  show.value === tab.value ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted")}>
+                {t(tab.label)}
               </Link>
             ))}
           </div>
-          <CardDescription>Click a request to see its details and what happens next.</CardDescription>
+          <CardDescription>{t("Click a request to see its details and what happens next.")}</CardDescription>
         </CardHeader>
         <CardContent>
           {rows.length === 0 ? (
-            <p className="py-6 text-center text-sm text-muted-foreground">No disposal requests here.</p>
+            <p className="py-6 text-center text-sm text-muted-foreground">{t("No disposal requests here.")}</p>
           ) : (
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Requested</TableHead>
-                  <TableHead>Asset</TableHead>
-                  <TableHead>Method</TableHead>
-                  <TableHead className="hidden lg:table-cell">Reason</TableHead>
-                  <TableHead className="text-right">Value</TableHead>
-                  <TableHead>Status</TableHead>
+                  <TableHead>{t("Requested")}</TableHead>
+                  <TableHead>{t("Asset")}</TableHead>
+                  <TableHead>{t("Method")}</TableHead>
+                  <TableHead className="hidden lg:table-cell">{t("Reason")}</TableHead>
+                  <TableHead className="text-right">{t("Value")}</TableHead>
+                  <TableHead>{t("Status")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -116,7 +118,7 @@ export default async function DisposalsPage({ searchParams }: PageProps<"/dispos
                       <span className="font-mono text-xs text-muted-foreground">{r.asset?.asset_tag}</span>{" "}
                       <span className="font-medium">{r.asset?.name}</span>
                     </TableCell>
-                    <TableCell>{DISPOSAL_METHOD_LABELS[r.method]}</TableCell>
+                    <TableCell>{t(DISPOSAL_METHOD_LABELS[r.method])}</TableCell>
                     <TableCell className="hidden max-w-xs truncate text-muted-foreground lg:table-cell">{r.reason}</TableCell>
                     <TableCell className="text-right whitespace-nowrap">
                       {/* Disposed: the amount received; before that: the estimate. */}

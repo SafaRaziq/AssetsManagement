@@ -191,6 +191,7 @@ export function StatusDoughnut({ slices }: { slices: StatusSlice[] }) {
 // 2. Column chart: assets per department (one colour per department)
 // ---------------------------------------------------------------------------
 export function DepartmentColumns({ labels, values }: { labels: string[]; values: number[] }) {
+  const t = useT();
   // Writes each column's number just above the column.
   const valueOnTop = (m: Mode): Plugin<"bar"> => ({
     id: "valueOnTop",
@@ -241,7 +242,7 @@ export function DepartmentColumns({ labels, values }: { labels: string[]; values
   return (
     <div>
       <div className="h-[260px]">
-        <canvas ref={canvasRef} role="img" aria-label="Column chart: number of assets per department" />
+        <canvas ref={canvasRef} role="img" aria-label={t("Column chart: number of assets per department")} />
       </div>
       <TableView rows={labels.map((l, i) => [l, String(values[i])])} />
     </div>

@@ -9,6 +9,7 @@ import {
 } from "@/lib/labels";
 import { createClient } from "@/lib/supabase/server";
 import { isUuid } from "@/lib/utils";
+import { getT } from "@/lib/i18n/server";
 
 export const metadata = { title: "Print labels" };
 
@@ -25,6 +26,7 @@ const MAX_LABELS = 300;
  * label per page for a label printer. Everything marked print:hidden is left out.
  */
 export default async function PrintLabelsPage({ searchParams }: PageProps<"/print/labels">) {
+  const t = await getT(); // English / Malay (lib/i18n)
   const { organization } = await requireAssetManager();
   const params = await searchParams;
 
@@ -65,7 +67,7 @@ export default async function PrintLabelsPage({ searchParams }: PageProps<"/prin
         ids={ids}
         count={assets.length}
         backHref={back.href}
-        backLabel={back.label}
+        backLabel={t(back.label)}
         choices={[
           { name: "type", label: "Sticker", value: type, options: LABEL_TYPES },
           { name: "size", label: "Size", value: sizeKey, options: Object.fromEntries(Object.entries(LABEL_SIZES).map(([k, v]) => [k, v.label])) },
@@ -76,8 +78,8 @@ export default async function PrintLabelsPage({ searchParams }: PageProps<"/prin
 
       {assets.length === 0 ? (
         <div className="m-auto grid gap-3 p-6 text-center">
-          <p className="text-muted-foreground">No assets chosen. Tick assets in the list first, or open an asset and press Print label.</p>
-          <Button asChild variant="outline" className="mx-auto"><Link href="/assets">Go to All assets</Link></Button>
+          <p className="text-muted-foreground">{t("No assets chosen. Tick assets in the list first, or open an asset and press Print label.")}</p>
+          <Button asChild variant="outline" className="mx-auto"><Link href="/assets">{t("Go to All assets")}</Link></Button>
         </div>
       ) : (
         // On screen: shown 1.5 × bigger so small text is easy to check, with a dashed outline

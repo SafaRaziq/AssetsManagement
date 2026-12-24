@@ -13,6 +13,7 @@ import { can } from "@/lib/permissions";
 import { buildReport, loadFilterOptions } from "@/lib/report-data";
 import { filtersToQuery, parseFilters, reportBySlug, thisYear } from "@/lib/reports";
 import { createClient } from "@/lib/supabase/server";
+import { getT } from "@/lib/i18n/server";
 
 export const metadata = { title: "Report" };
 
@@ -24,6 +25,7 @@ export const metadata = { title: "Report" };
  * The Export buttons call /reports/<slug>/export with the same filters.
  */
 export default async function ReportPage({ params, searchParams }: PageProps<"/reports/[slug]">) {
+  const t = await getT(); // English / Malay (lib/i18n)
   const { organization, role } = await requireOrg();
   const report = reportBySlug((await params).slug);
   if (!report || !can(role, "viewAllAssets")) notFound();
@@ -46,10 +48,10 @@ export default async function ReportPage({ params, searchParams }: PageProps<"/r
       <BackLink href="/reports">Reports</BackLink>
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold">{report.title}</h1>
-          <p className="text-muted-foreground">{report.description}</p>
+          <h1 className="text-2xl font-semibold">{t(report.title)}</h1>
+          <p className="text-muted-foreground">{t(report.description)}</p>
           {/* Only on paper: which company and when it was printed. */}
-          <p className="hidden text-sm print:block">{organization.name} · printed {formatDateTime(new Date().toISOString())}</p>
+          <p className="hidden text-sm print:block">{organization.name} · {t("printed {date}", { date: formatDateTime(new Date().toISOString()) })}</p>
         </div>
         <div className="flex flex-wrap gap-2 print:hidden">
           {/* Plain links: the browser downloads the file. */}
@@ -62,19 +64,18 @@ export default async function ReportPage({ params, searchParams }: PageProps<"/r
       <ReportFilterBar names={report.filters} values={filters} years={years} {...options} />
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {table.summary.map((s) => <StatTile key={s.label} label={s.label} value={s.value} />)}
+        {table.summary.map((s) => <StatTile key={s.label} label={s.label /* translated by StatTile */} value={s.value} />)}
       </div>
 
       <Card className="min-w-0 print:border-0 print:p-0 print:shadow-none">
         <CardHeader>
-          <CardTitle>{table.rows.length} {table.rows.length === 1 ? "row" : "rows"}</CardTitle>
+          <CardTitle>{t(table.rows.length === 1 ? "{n} row" : "{n} rows", { n: table.rows.length })}</CardTitle>
           {table.rows.length > SCREEN_ROWS && (
-            <CardDescription>Showing the first {SCREEN_ROWS}. The Excel and CSV files have all of them.</CardDescription>
+            <CardDescription>{t("Showing the first {n}. The Excel and CSV files have all of them.", { n: SCREEN_ROWS })}</CardDescription>
           )}
           {report.slug === "register" && (
             <CardDescription>
-              Book value = purchase cost minus straight-line depreciation over the category&apos;s useful life
-              (set under Master data → Categories). No useful life = no depreciation.
+              {t("Book value = purchase cost minus straight-line depreciation over the category's useful life (set under Master data → Categories). No useful life = no depreciation.")}
             </CardDescription>
           )}
         </CardHeader>

@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useT } from "@/components/i18n/language-provider";
 
 type Props = {
   memberId: string;
@@ -22,16 +23,17 @@ type Props = {
 
 /** "Edit" button + pop-up form to change a member's name, job title or password. */
 export function EditMemberDialog({ memberId, fullName, email, jobTitle }: Props) {
+  const t = useT();
   const [open, setOpen] = useState(false);
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button size="sm" variant="outline"><Pencil /> Edit</Button>
+        <Button size="sm" variant="outline"><Pencil /> {t("Edit")}</Button>
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Edit user</DialogTitle>
+          <DialogTitle>{t("Edit user")}</DialogTitle>
           <DialogDescription>{email}</DialogDescription>
         </DialogHeader>
         {/* Rendered only while open, so every opening starts with a fresh form. */}
@@ -42,6 +44,7 @@ export function EditMemberDialog({ memberId, fullName, email, jobTitle }: Props)
 }
 
 function EditMemberForm({ memberId, fullName, jobTitle }: Omit<Props, "email">) {
+  const t = useT();
   const [state, formAction] = useActionState(editMember, undefined);
 
   return (
@@ -49,12 +52,12 @@ function EditMemberForm({ memberId, fullName, jobTitle }: Omit<Props, "email">) 
       <FormMessage state={state} />
       <input type="hidden" name="memberId" value={memberId} />
       <div className="grid gap-2">
-        <Label htmlFor="edit-fullName">Full name</Label>
+        <Label htmlFor="edit-fullName">{t("Full name")}</Label>
         <Input id="edit-fullName" name="fullName" required defaultValue={state?.values?.fullName ?? fullName} />
         <FieldError state={state} name="fullName" />
       </div>
       <div className="grid gap-2">
-        <Label htmlFor="edit-jobTitle">Job title</Label>
+        <Label htmlFor="edit-jobTitle">{t("Job title")}</Label>
         <Input id="edit-jobTitle" name="jobTitle" defaultValue={state?.values?.jobTitle ?? jobTitle} />
         <FieldError state={state} name="jobTitle" />
       </div>

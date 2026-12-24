@@ -3,6 +3,7 @@
 import { useRef } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { selectClass } from "@/components/master-data/fields";
+import { useT } from "@/components/i18n/language-provider";
 import { Label } from "@/components/ui/label";
 import { STATUS_LABELS, ASSET_STATUSES, SECTIONS } from "@/lib/assets";
 import { EXPIRY_WINDOWS, type FilterName, type ReportFilters } from "@/lib/reports";
@@ -28,6 +29,7 @@ type Props = {
  */
 export function ReportFilterBar({ names, values, categories, departments, locations, years, purchaseYears }: Props) {
   const form = useRef<HTMLFormElement>(null);
+  const t = useT();
   const router = useRouter();
   const pathname = usePathname();
 
@@ -46,12 +48,12 @@ export function ReportFilterBar({ names, values, categories, departments, locati
 
   const field = (name: FilterName, label: string, options: { value: string; label: string }[], all?: string) => (
     <div className="grid gap-1.5" key={name}>
-      <Label htmlFor={`r-${name}`} className="text-xs text-muted-foreground">{label}</Label>
+      <Label htmlFor={`r-${name}`} className="text-xs text-muted-foreground">{t(label)}</Label>
       {/* key: see components/master-data/fields.tsx (selects keep their value after navigation) */}
       <select key={values[name]} id={`r-${name}`} name={name} defaultValue={values[name]} onChange={() => submit(name)}
         className={`${selectClass} min-w-40`}>
-        {all && <option value="">{all}</option>}
-        {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+        {all && <option value="">{t(all)}</option>}
+        {options.map((o) => <option key={o.value} value={o.value}>{t(o.label)}</option>)}
       </select>
     </div>
   );
@@ -68,9 +70,9 @@ export function ReportFilterBar({ names, values, categories, departments, locati
         purchaseYears.map((y) => ({ value: y, label: y })), "All years")}
       {names.includes("year") && field("year", "Year", years.map((y) => ({ value: y, label: y })))}
       {names.includes("days") && field("days", "Look ahead",
-        EXPIRY_WINDOWS.map((d) => ({ value: d, label: `Expired + next ${d} days` })))}
+        EXPIRY_WINDOWS.map((d) => ({ value: d, label: t("Expired + next {n} days", { n: d }) })))}
       {/* Works without JavaScript too. */}
-      <noscript><button type="submit" className="h-9 rounded-md border px-3 text-sm">Apply</button></noscript>
+      <noscript><button type="submit" className="h-9 rounded-md border px-3 text-sm">{t("Apply")}</button></noscript>
     </form>
   );
 }

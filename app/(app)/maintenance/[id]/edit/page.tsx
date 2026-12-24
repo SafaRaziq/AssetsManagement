@@ -3,6 +3,7 @@ import { BackLink } from "@/components/app/back-link";
 import { MaintenanceForm } from "@/components/maintenance/maintenance-form";
 import { requireAssetManager } from "@/lib/asset-pages";
 import { createClient } from "@/lib/supabase/server";
+import { getT } from "@/lib/i18n/server";
 
 export const metadata = { title: "Edit maintenance record" };
 
@@ -12,6 +13,7 @@ export const metadata = { title: "Edit maintenance record" };
  * (?back=list returns to the Maintenance page instead of the asset page).
  */
 export default async function EditMaintenancePage({ params, searchParams }: PageProps<"/maintenance/[id]/edit">) {
+  const t = await getT(); // English / Malay (lib/i18n)
   const { id } = await params;
   const back = (await searchParams).back === "list" ? "list" : undefined;
   const { organization } = await requireAssetManager();
@@ -31,7 +33,7 @@ export default async function EditMaintenancePage({ params, searchParams }: Page
     <div className="grid max-w-3xl gap-6">
       <BackLink href={`/maintenance/${record.id}${back ? "?back=list" : ""}`}>Back to job</BackLink>
       <div>
-        <h1 className="text-2xl font-semibold">Edit maintenance record</h1>
+        <h1 className="text-2xl font-semibold">{t("Edit maintenance record")}</h1>
         <p className="text-muted-foreground">{record.title}</p>
       </div>
       <MaintenanceForm

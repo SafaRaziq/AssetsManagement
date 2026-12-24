@@ -9,6 +9,7 @@ import { SECTIONS, SECTION_LABELS } from "@/lib/assets";
 import { BRAND_LOGOS_BUCKET } from "@/lib/brands";
 import { activeLabel, requireMasterDataAccess } from "@/lib/master-data";
 import { createClient } from "@/lib/supabase/server";
+import { getT } from "@/lib/i18n/server";
 
 export const metadata = { title: "Brands & models" };
 
@@ -19,6 +20,7 @@ export const metadata = { title: "Brands & models" };
  * appears in both groups; it is still ONE brand in the database.
  */
 export default async function BrandsPage() {
+  const t = await getT(); // English / Malay (lib/i18n)
   const { organization } = await requireMasterDataAccess();
   const supabase = await createClient();
   // "models(...)" loads each brand's models in the same request (a join).
@@ -60,19 +62,19 @@ export default async function BrandsPage() {
       <div key={b.id} className="animate-fade-up" style={{ "--i": Math.min(index, 8) } as React.CSSProperties}>
         <FlipCard
           className="h-72"
-          frontLabel={`${models.length} model${models.length === 1 ? "" : "s"}`}
-          backLabel="Back"
+          frontLabel={t(models.length === 1 ? "{n} model" : "{n} models", { n: models.length })}
+          backLabel={t("Back")}
           front={
             <>
               {/* The picture: always white (logos are made for a white background), also in dark mode. */}
               <div className="flex flex-1 items-center justify-center bg-linear-to-b from-white via-white to-slate-100 px-10 pt-8 pb-24">
                 {logo ? (
                   // eslint-disable-next-line @next/next/no-img-element -- signed Storage URL, not a static image
-                  <img src={logo} alt={`${b.name} logo`}
+                  <img src={logo} alt={t("{name} logo", { name: b.name })}
                     className="max-h-28 max-w-[80%] object-contain transition-transform duration-500 ease-out group-hover/flip:scale-110" />
                 ) : (
                   // No logo yet: the first letter in the section colour (add a logo with Edit).
-                  <span title="No logo yet: add one with Edit"
+                  <span title={t("No logo yet: add one with Edit")}
                     className={`flex size-24 items-center justify-center rounded-3xl text-5xl font-bold shadow-lg transition-transform duration-500 group-hover/flip:scale-110 ${tile}`}>
                     {b.name.charAt(0).toUpperCase()}
                   </span>
@@ -86,7 +88,7 @@ export default async function BrandsPage() {
                 <div className="flex flex-wrap gap-1">
                   {b.sections.map((sec) => (
                     <span key={sec} className="rounded-full bg-white/20 px-2 py-0.5 text-[11px] font-medium backdrop-blur-sm">
-                      {SECTION_LABELS[sec]}
+                      {t(SECTION_LABELS[sec])}
                     </span>
                   ))}
                 </div>
@@ -94,12 +96,12 @@ export default async function BrandsPage() {
 
               {/* Top corners: "Inactive" on the left, Edit / Delete on the right. */}
               {!b.is_active && (
-                <Badge variant="outline" className="absolute top-3 left-3 border-slate-300 bg-white text-slate-600">{activeLabel(false)}</Badge>
+                <Badge variant="outline" className="absolute top-3 left-3 border-slate-300 bg-white text-slate-600">{t(activeLabel(false))}</Badge>
               )}
               <div className="absolute top-3 right-3 flex gap-1.5">
                 <BrandDialog brand={{ ...b, logoUrl: logo }} triggerClassName={roundButton} />
                 <DeleteButton action={deleteBrand.bind(null, b.id)} iconOnly className={roundButton + " text-destructive hover:text-destructive"}
-                  confirmMessage={`Delete the brand "${b.name}" and its ${models.length} model(s)?`} />
+                  confirmMessage={t('Delete the brand "{name}" and its {n} model(s)?', { name: b.name, n: models.length })} />
               </div>
             </>
           }
@@ -112,7 +114,7 @@ export default async function BrandsPage() {
                     <img src={logo} alt="" className="size-full object-contain p-0.5" />
                   </span>
                 )}
-                <span className="truncate">{b.name} models</span>
+                <span className="truncate">{t("{name} models", { name: b.name })}</span>
                 <Badge variant="secondary" className="ml-auto">{models.length}</Badge>
               </h3>
               {/* The list fills the card and scrolls when it is long. */}
@@ -121,15 +123,15 @@ export default async function BrandsPage() {
                   <div key={m.id} className="flex items-start justify-between gap-2 border-b py-1 last:border-0">
                     <span className="pt-1.5 text-sm">
                       {m.name}
-                      {!m.is_active && <Badge variant="outline" className="ml-2">{activeLabel(false)}</Badge>}
+                      {!m.is_active && <Badge variant="outline" className="ml-2">{t(activeLabel(false))}</Badge>}
                     </span>
                     <div className="flex items-start">
                       <ModelDialog brand={b} model={m} />
-                      <DeleteButton action={deleteModel.bind(null, m.id)} confirmMessage={`Delete the model "${m.name}"?`} />
+                      <DeleteButton action={deleteModel.bind(null, m.id)} confirmMessage={t('Delete the model "{name}"?', { name: m.name })} />
                     </div>
                   </div>
                 ))}
-                {models.length === 0 && <p className="text-sm text-muted-foreground">No models yet.</p>}
+                {models.length === 0 && <p className="text-sm text-muted-foreground">{t("No models yet.")}</p>}
               </div>
               <div className="pt-2"><ModelDialog brand={b} /></div>
             </>
@@ -143,10 +145,9 @@ export default async function BrandsPage() {
     <div className="grid max-w-6xl gap-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold">Brands &amp; models</h1>
+          <h1 className="text-2xl font-semibold">{t("Brands & models")}</h1>
           <p className="text-muted-foreground">
-            Manufacturers grouped by asset section. Press the models button to turn a card over and edit its models.
-            A brand is only offered in the sections ticked for it (e.g. Toyota only for Company vehicles).
+            {t("Manufacturers grouped by asset section. Press the models button to turn a card over and edit its models. A brand is only offered in the sections ticked for it (e.g. Toyota only for Company vehicles).")}
           </p>
         </div>
         <BrandDialog />
@@ -160,8 +161,8 @@ export default async function BrandsPage() {
               <span className={`flex size-9 items-center justify-center rounded-lg ${g.tile}`}>
                 <Icon className="size-5" />
               </span>
-              {g.label}
-              <Badge variant="secondary">{g.brands.length} brand{g.brands.length === 1 ? "" : "s"}</Badge>
+              {t(g.label)}
+              <Badge variant="secondary">{t(g.brands.length === 1 ? "{n} brand" : "{n} brands", { n: g.brands.length })}</Badge>
             </h2>
             <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{g.brands.map((b, i) => brandCard(b, g.tile, i))}</div>
           </section>
@@ -174,15 +175,15 @@ export default async function BrandsPage() {
             <span className="flex size-9 items-center justify-center rounded-lg bg-muted text-muted-foreground">
               <Tags className="size-5" />
             </span>
-            No section
-            <span className="text-sm font-normal text-muted-foreground">Edit these and tick a section, or they never show in the asset form.</span>
+            {t("No section")}
+            <span className="text-sm font-normal text-muted-foreground">{t("Edit these and tick a section, or they never show in the asset form.")}</span>
           </h2>
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{noSection.map((b, i) => brandCard(b, "bg-muted text-muted-foreground", i))}</div>
         </section>
       )}
 
       {!brands?.length && (
-        <Card><CardContent><p className="py-8 text-center text-muted-foreground">No brands yet. Add your first one.</p></CardContent></Card>
+        <Card><CardContent><p className="py-8 text-center text-muted-foreground">{t("No brands yet. Add your first one.")}</p></CardContent></Card>
       )}
     </div>
   );

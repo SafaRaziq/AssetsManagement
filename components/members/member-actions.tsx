@@ -7,6 +7,7 @@ import { EditMemberDialog } from "@/components/members/edit-member-dialog";
 import { Button } from "@/components/ui/button";
 import { ROLE_LABELS } from "@/lib/permissions";
 import type { OrgRole } from "@/lib/types";
+import { useT } from "@/components/i18n/language-provider";
 
 type Props = {
   memberId: string;
@@ -25,6 +26,7 @@ type Props = {
 export function MemberActions({
   memberId, role, status, isSelf, canManage, roleOptions, fullName, email, jobTitle,
 }: Props) {
+  const t = useT();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string>();
 
@@ -41,7 +43,7 @@ export function MemberActions({
       <div className="flex flex-wrap items-center justify-end gap-2">
         {canManage ? (
           <select
-            aria-label="Role"
+            aria-label={t("Role")}
             value={role}
             disabled={pending}
             onChange={(e) => run(() => updateMember({ memberId, role: e.target.value }))}
@@ -49,11 +51,11 @@ export function MemberActions({
           >
             {/* Always show the current role, even if you can't assign it */}
             {[...new Set([role, ...roleOptions])].map((r) => (
-              <option key={r} value={r} disabled={!roleOptions.includes(r)}>{ROLE_LABELS[r]}</option>
+              <option key={r} value={r} disabled={!roleOptions.includes(r)}>{t(ROLE_LABELS[r])}</option>
             ))}
           </select>
         ) : (
-          <span className="text-sm">{ROLE_LABELS[role]}</span>
+          <span className="text-sm">{t(ROLE_LABELS[role])}</span>
         )}
         {canManage && (
           <EditMemberDialog memberId={memberId} fullName={fullName} email={email} jobTitle={jobTitle} />

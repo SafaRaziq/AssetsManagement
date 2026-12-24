@@ -18,10 +18,12 @@ import { requireOrg } from "@/lib/org";
 import { assignableRoles, can, ROLE_LABELS } from "@/lib/permissions";
 import { siteUrl } from "@/lib/site";
 import { createClient } from "@/lib/supabase/server";
+import { getT } from "@/lib/i18n/server";
 
 export const metadata = { title: "Users & members" };
 
 export default async function MembersPage() {
+  const t = await getT(); // English / Malay (lib/i18n)
   const user = await requireUser();
   const { organization, role } = await requireOrg();
   if (!can(role, "manageMembers")) notFound();
@@ -62,7 +64,7 @@ export default async function MembersPage() {
       .order("created_at"),
   ]);
   // Names of the people asking: taken from the member list above.
-  const memberName = new Map((members ?? []).map((m) => [m.user_id, m.profile?.full_name || m.profile?.email || "Unknown"]));
+  const memberName = new Map((members ?? []).map((m) => [m.user_id, m.profile?.full_name || m.profile?.email || t("Unknown")]));
 
   const roleOptions = assignableRoles(role);
   const now = new Date();
@@ -71,21 +73,20 @@ export default async function MembersPage() {
     <div className="grid max-w-5xl gap-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold">Users & members</h1>
-          <p className="text-muted-foreground">Only administrators can give people access to the system.</p>
+          <h1 className="text-2xl font-semibold">{t("Users & members")}</h1>
+          <p className="text-muted-foreground">{t("Only administrators can give people access to the system.")}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           {/* The two ways to bring someone in, each in a pop-up (keeps this page short). */}
           <ButtonDialog
-            trigger={<Button><UserPlus /> Add user</Button>}
+            trigger={<Button><UserPlus /> {t("Add user")}</Button>}
             title="Add a user"
-            description={<>Create a login account for a colleague right now and give them a first password.
-              They can change it later in &quot;My profile&quot;.</>}
+            description={t('Create a login account for a colleague right now and give them a first password. They can change it later in "My profile".')}
           >
             <AddUserForm roles={roleOptions} />
           </ButtonDialog>
           <ButtonDialog
-            trigger={<Button variant="outline"><Send /> Invite by link</Button>}
+            trigger={<Button variant="outline"><Send /> {t("Invite by link")}</Button>}
             title="Invite by link"
             description="They create their own password with this exact e-mail address by opening the link. Links expire after 7 days."
           >
@@ -99,20 +100,19 @@ export default async function MembersPage() {
         <Card className="border-primary/40">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              Password reset requests <Badge>{resets.length}</Badge>
+              {t("Password reset requests")} <Badge>{resets.length}</Badge>
             </CardTitle>
             <CardDescription>
-              These people pressed &quot;Forgot password?&quot; on the log-in page. Make sure it is really them
-              (ask in person or call them), set a new password and tell them.
+              {t('These people pressed "Forgot password?" on the log-in page. Make sure it is really them (ask in person or call them), set a new password and tell them.')}
             </CardDescription>
           </CardHeader>
           <CardContent>
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Name</TableHead>
-                  <TableHead>Asked</TableHead>
-                  <TableHead className="text-right">Action</TableHead>
+                  <TableHead>{t("Name")}</TableHead>
+                  <TableHead>{t("Asked")}</TableHead>
+                  <TableHead className="text-right">{t("Action")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -139,19 +139,19 @@ export default async function MembersPage() {
         <Card className="border-primary/40">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              Waiting for approval <Badge>{requests.length}</Badge>
+              {t("Waiting for approval")} <Badge>{requests.length}</Badge>
             </CardTitle>
             <CardDescription>
-              These people signed up by themselves. They see nothing until you approve them and choose a role.
+              {t("These people signed up by themselves. They see nothing until you approve them and choose a role.")}
             </CardDescription>
           </CardHeader>
           <CardContent>
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Name</TableHead>
-                  <TableHead>Signed up</TableHead>
-                  <TableHead className="text-right">Role & decision</TableHead>
+                  <TableHead>{t("Name")}</TableHead>
+                  <TableHead>{t("Signed up")}</TableHead>
+                  <TableHead className="text-right">{t("Role & decision")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -177,35 +177,35 @@ export default async function MembersPage() {
         <Card className="border-primary/40">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              Role change requests <Badge>{roleRequests.length}</Badge>
+              {t("Role change requests")} <Badge>{roleRequests.length}</Badge>
             </CardTitle>
-            <CardDescription>Members asking for a different role. Approving changes their role straight away.</CardDescription>
+            <CardDescription>{t("Members asking for a different role. Approving changes their role straight away.")}</CardDescription>
           </CardHeader>
           <CardContent>
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Name</TableHead>
-                  <TableHead>Now</TableHead>
-                  <TableHead>Asks for</TableHead>
-                  <TableHead>Reason</TableHead>
-                  <TableHead className="text-right">Decision</TableHead>
+                  <TableHead>{t("Name")}</TableHead>
+                  <TableHead>{t("Now")}</TableHead>
+                  <TableHead>{t("Asks for")}</TableHead>
+                  <TableHead>{t("Reason")}</TableHead>
+                  <TableHead className="text-right">{t("Decision")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {roleRequests.map((r) => {
-                  const name = memberName.get(r.user_id) ?? "Unknown";
+                  const name = memberName.get(r.user_id) ?? t("Unknown");
                   return (
                     <TableRow key={r.id}>
                       <TableCell>
                         <div className="font-medium">{name}</div>
                         <div className="text-xs text-muted-foreground">{formatDate(r.created_at)}</div>
                       </TableCell>
-                      <TableCell>{ROLE_LABELS[r.role_before]}</TableCell>
-                      <TableCell className="font-medium">{ROLE_LABELS[r.requested_role]}</TableCell>
+                      <TableCell>{t(ROLE_LABELS[r.role_before])}</TableCell>
+                      <TableCell className="font-medium">{t(ROLE_LABELS[r.requested_role])}</TableCell>
                       <TableCell className="max-w-64 text-sm whitespace-normal">{r.reason || "—"}</TableCell>
                       <TableCell className="text-right">
-                        <RoleRequestActions requestId={r.id} name={name} roleLabel={ROLE_LABELS[r.requested_role]} />
+                        <RoleRequestActions requestId={r.id} name={name} roleLabel={t(ROLE_LABELS[r.requested_role])} />
                       </TableCell>
                     </TableRow>
                   );
@@ -218,15 +218,15 @@ export default async function MembersPage() {
 
       {invitations && invitations.length > 0 && (
         <Card>
-          <CardHeader><CardTitle>Pending invitations</CardTitle></CardHeader>
+          <CardHeader><CardTitle>{t("Pending invitations")}</CardTitle></CardHeader>
           <CardContent>
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>E-mail</TableHead>
-                  <TableHead>Role</TableHead>
-                  <TableHead>Expires</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead>{t("E-mail")}</TableHead>
+                  <TableHead>{t("Role")}</TableHead>
+                  <TableHead>{t("Expires")}</TableHead>
+                  <TableHead className="text-right">{t("Actions")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -235,10 +235,10 @@ export default async function MembersPage() {
                   return (
                     <TableRow key={inv.id}>
                       <TableCell>{inv.email}</TableCell>
-                      <TableCell>{ROLE_LABELS[inv.role]}</TableCell>
+                      <TableCell>{t(ROLE_LABELS[inv.role])}</TableCell>
                       <TableCell>
                         {expired
-                          ? <Badge variant="destructive">Expired</Badge>
+                          ? <Badge variant="destructive">{t("Expired")}</Badge>
                           : formatDate(inv.expires_at)}
                       </TableCell>
                       <TableCell className="text-right">
@@ -255,16 +255,16 @@ export default async function MembersPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Members ({members?.length ?? 0})</CardTitle>
+          <CardTitle>{t("Members ({n})", { n: members?.length ?? 0 })}</CardTitle>
         </CardHeader>
         <CardContent>
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Name</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Joined</TableHead>
-                <TableHead className="text-right">Role & actions</TableHead>
+                <TableHead>{t("Name")}</TableHead>
+                <TableHead>{t("Status")}</TableHead>
+                <TableHead>{t("Joined")}</TableHead>
+                <TableHead className="text-right">{t("Role & actions")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -276,7 +276,7 @@ export default async function MembersPage() {
                   <TableRow key={m.id}>
                     <TableCell>
                       <div className="font-medium">
-                        {m.profile?.full_name || "—"} {isSelf && <span className="text-muted-foreground">(you)</span>}
+                        {m.profile?.full_name || "—"} {isSelf && <span className="text-muted-foreground">{t("(you)")}</span>}
                       </div>
                       <div className="text-sm text-muted-foreground">
                         {m.profile?.email}{m.job_title && ` · ${m.job_title}`}
@@ -284,7 +284,7 @@ export default async function MembersPage() {
                     </TableCell>
                     <TableCell>
                       <Badge variant={m.status === "active" ? "secondary" : "destructive"}>
-                        {m.status === "active" ? "Active" : "Suspended"}
+                        {t(m.status === "active" ? "Active" : "Suspended")}
                       </Badge>
                     </TableCell>
                     <TableCell>{formatDate(m.created_at)}</TableCell>

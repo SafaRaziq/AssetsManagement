@@ -4,6 +4,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { buildLocationTree } from "@/lib/locations";
 import { requireMasterDataAccess } from "@/lib/master-data";
 import { createClient } from "@/lib/supabase/server";
+import { getT } from "@/lib/i18n/server";
 
 export const metadata = { title: "Employees" };
 
@@ -14,6 +15,7 @@ export const metadata = { title: "Employees" };
  * The list has a search box (components/master-data/employee-table.tsx).
  */
 export default async function EmployeesPage() {
+  const t = await getT(); // English / Malay (lib/i18n)
   const { organization } = await requireMasterDataAccess();
   const supabase = await createClient();
 
@@ -36,7 +38,7 @@ export default async function EmployeesPage() {
     locations: tree.filter((l) => l.is_active).map((l) => ({ value: l.id, label: l.path })),
     logins: (members ?? []).map((m) => ({
       value: m.user_id,
-      label: m.profile?.full_name ? `${m.profile.full_name} (${m.profile.email})` : (m.profile?.email ?? "Unknown"),
+      label: m.profile?.full_name ? `${m.profile.full_name} (${m.profile.email})` : (m.profile?.email ?? t("Unknown")),
     })),
     // Every staff number in use, for the searchable list in the Add / Edit form.
     usedStaffNos: (employees ?? [])
@@ -49,8 +51,8 @@ export default async function EmployeesPage() {
     <div className="grid max-w-6xl gap-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold">Employees</h1>
-          <p className="text-muted-foreground">People who can hold assets. They don&apos;t need a login.</p>
+          <h1 className="text-2xl font-semibold">{t("Employees")}</h1>
+          <p className="text-muted-foreground">{t("People who can hold assets. They don't need a login.")}</p>
         </div>
         <EmployeeDialog {...options} />
       </div>
@@ -66,7 +68,7 @@ export default async function EmployeesPage() {
               options={options}
             />
           ) : (
-            <p className="py-8 text-center text-muted-foreground">No employees yet. Add the people who hold assets.</p>
+            <p className="py-8 text-center text-muted-foreground">{t("No employees yet. Add the people who hold assets.")}</p>
           )}
         </CardContent>
       </Card>

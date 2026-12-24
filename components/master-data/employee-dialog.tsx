@@ -5,6 +5,7 @@ import { saveEmployee } from "@/app/(app)/master-data/actions";
 import { FormDialog } from "@/components/master-data/form-dialog";
 import { CheckboxField, SelectField, TextField } from "@/components/master-data/fields";
 import { StaffNoField, type UsedStaffNo } from "@/components/master-data/staff-no-field";
+import { useT } from "@/components/i18n/language-provider";
 import { Button } from "@/components/ui/button";
 
 type Option = { value: string; label: string };
@@ -33,6 +34,7 @@ type Props = {
 
 /** "Add employee" (no `employee`) or "Edit" (with `employee`). */
 export function EmployeeDialog({ employee, departments, locations, logins, usedStaffNos }: Props) {
+  const t = useT();
   // When editing, the person's own number is not "taken".
   const used = usedStaffNos.filter((u) => u.staffNo !== employee?.staff_no);
   return (
@@ -40,8 +42,8 @@ export function EmployeeDialog({ employee, departments, locations, logins, usedS
       title={employee ? "Edit employee" : "Add employee"}
       description="People who can hold assets. They don't need a login."
       trigger={employee
-        ? <Button size="sm" variant="outline"><Pencil /> Edit</Button>
-        : <Button><Plus /> Add employee</Button>}
+        ? <Button size="sm" variant="outline"><Pencil /> {t("Edit")}</Button>
+        : <Button><Plus /> {t("Add employee")}</Button>}
       action={saveEmployee}
       submitLabel={employee ? "Save changes" : "Add employee"}
     >

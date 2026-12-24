@@ -6,6 +6,7 @@ import { SubmitButton } from "@/components/forms/submit-button";
 import {
   Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger,
 } from "@/components/ui/dialog";
+import { useT } from "@/components/i18n/language-provider";
 import type { FormState } from "@/lib/form";
 
 type Props = {
@@ -24,8 +25,10 @@ type Props = {
  * Reusable "pop-up form": a button opens a dialog with a form; on success the
  * dialog closes and the page (refreshed by revalidatePath) shows the change.
  * Used for adding and editing departments, locations, categories and fields.
+ * Title, description and button text are English keys, translated here (lib/i18n).
  */
 export function FormDialog({ title, description, trigger, action, submitLabel, children }: Props) {
+  const t = useT();
   const [open, setOpen] = useState(false);
 
   return (
@@ -33,8 +36,8 @@ export function FormDialog({ title, description, trigger, action, submitLabel, c
       <DialogTrigger asChild>{trigger}</DialogTrigger>
       <DialogContent className="max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
-          {description && <DialogDescription>{description}</DialogDescription>}
+          <DialogTitle>{t(title)}</DialogTitle>
+          {description && <DialogDescription>{t(description)}</DialogDescription>}
         </DialogHeader>
         {/* Only rendered while open, so each opening starts with a fresh form. */}
         {open && (
@@ -60,7 +63,7 @@ function DialogForm({
     <form action={formAction} className="grid gap-4">
       <FormMessage state={state} />
       {children(state)}
-      <SubmitButton className="w-fit" pendingText="Saving…">{submitLabel}</SubmitButton>
+      <SubmitButton className="w-fit" pendingText="Saving…">{submitLabel /* translated by SubmitButton */}</SubmitButton>
     </form>
   );
 }

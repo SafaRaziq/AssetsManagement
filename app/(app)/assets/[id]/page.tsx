@@ -20,11 +20,13 @@ import { whyNotRequestable } from "@/lib/asset-requests";
 import { SECTIONS } from "@/lib/assets";
 import { DISPOSAL_METHOD_LABELS, DISPOSAL_STATUS_LABELS, OPEN_DISPOSAL_STATUSES } from "@/lib/disposal";
 import { requireUser } from "@/lib/auth";
+import { getT } from "@/lib/i18n/server";
 import { formatDate, formatDateTime, formatMoney, isExpired } from "@/lib/format";
 import { buildLocationTree } from "@/lib/locations";
 import { requireOrg } from "@/lib/org";
 import { can } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
+import type { TFunction } from "@/lib/i18n";
 import type { Json } from "@/lib/types";
 
 export const metadata = { title: "Asset" };
@@ -41,6 +43,7 @@ export default async function AssetDetailPage({ params, searchParams }: PageProp
   const user = await requireUser();
   const { organization, role } = await requireOrg();
   const supabase = await createClient();
+  const t = await getT(); // English / Malay (lib/i18n)
 
   const { data: asset } = await supabase
     .from("assets")
@@ -101,26 +104,26 @@ export default async function AssetDetailPage({ params, searchParams }: PageProp
   const known = new Set((definitions ?? []).map((d) => d.field_key));
   const customRows = [
     ...(definitions ?? []).filter((d) => d.field_key in values).map((d) => ({
-      label: d.label,
-      value: showValue(values[d.field_key], d.field_type),
+      label: t(d.label),
+      value: showValue(values[d.field_key], d.field_type, t),
     })),
     // Values whose field definition was deleted: still shown, with the raw key.
-    ...Object.keys(values).filter((k) => !known.has(k)).map((k) => ({ label: k, value: showValue(values[k]) })),
+    ...Object.keys(values).filter((k) => !known.has(k)).map((k) => ({ label: k, value: showValue(values[k], undefined, t) })),
   ];
 
   return (
     <div className="grid max-w-5xl gap-6">
-      <BackLink href={seesAll && section ? `/assets/section/${section.slug}` : "/assets"}>{seesAll && section ? section.label : seesAll ? "All assets" : "My assets"}</BackLink>
+      <BackLink href={seesAll && section ? `/assets/section/${section.slug}` : "/assets"}>{t(seesAll && section ? section.label : seesAll ? "All assets" : "My assets")}</BackLink>
 
       {notice === "created" && isManager && (
         <Alert>
           <CircleCheck />
           <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
-            <span>Asset saved as <b className="font-mono">{asset.asset_tag}</b>. Stick a label on it now?</span>
+            <span>{t("Asset saved as")} <b className="font-mono">{asset.asset_tag}</b>. {t("Stick a label on it now?")}</span>
             <span className="flex gap-2">
-              <Button size="sm" asChild><Link href={labelHref("qr")}><QrCode /> Print QR label</Link></Button>
+              <Button size="sm" asChild><Link href={labelHref("qr")}><QrCode /> {t("Print QR label")}</Link></Button>
               <Button size="sm" variant="outline" asChild>
-                <Link href={labelHref("serial")}><ScanBarcode /> Print serial sticker</Link>
+                <Link href={labelHref("serial")}><ScanBarcode /> {t("Print serial sticker")}</Link>
               </Button>
             </span>
           </AlertDescription>
@@ -129,13 +132,13 @@ export default async function AssetDetailPage({ params, searchParams }: PageProp
       {notice === "assign-failed" && (
         <Alert variant="destructive">
           <AlertCircle />
-          <AlertDescription>The asset was saved, but it could not be assigned. Use Relocate to try again.</AlertDescription>
+          <AlertDescription>{t("The asset was saved, but it could not be assigned. Use Relocate to try again.")}</AlertDescription>
         </Alert>
       )}
       {notice === "photo-failed" && (
         <Alert variant="destructive">
           <AlertCircle />
-          <AlertDescription>The asset was saved, but the photo could not be uploaded. Try again with Edit.</AlertDescription>
+          <AlertDescription>{t("The asset was saved, but the photo could not be uploaded. Try again with Edit.")}</AlertDescription>
         </Alert>
       )}
 
@@ -148,19 +151,19 @@ export default async function AssetDetailPage({ params, searchParams }: PageProp
             {asset.name} <StatusBadge status={asset.status} />
             {asset.requestable && asset.status !== "disposed" && (
               <span className="inline-flex items-center gap-1 rounded-md bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
-                <HandHelping className="size-3.5" /> Open for requests
+                <HandHelping className="size-3.5" /> {t("Open for requests")}
               </span>
             )}
           </h1>
           <p className="text-muted-foreground">
-            {[section?.label, asset.category?.name, [asset.brand?.name, asset.model?.name].filter(Boolean).join(" ")]
+            {[section && t(section.label), asset.category?.name, [asset.brand?.name, asset.model?.name].filter(Boolean).join(" ")]
               .filter(Boolean).join(" · ")}
           </p>
         </div>
         <div className="flex flex-wrap items-start gap-2">
           {/* Managers only see it on assets that are open for requests (they hand out the others directly). */}
           {!heldByMe && asset.status !== "disposed" && (!isManager || asset.requestable) && (
-            <RequestAssetButton asset={asset} blockedReason={requestBlocked} size="default" label="Request this asset"
+            <RequestAssetButton asset={asset} blockedReason={requestBlocked} size="default" label={t("Request this asset")}
               className={requestBlocked ? "text-muted-foreground" : undefined} />
           )}
           {/* The holder can send it back to HQ (needs repair, upgrade, no longer needed...). */}
@@ -171,34 +174,34 @@ export default async function AssetDetailPage({ params, searchParams }: PageProp
           {asset.holder && asset.status !== "disposed" && (heldByMe || can(role, "reviewAssetRequests")) && (
             <>
               <Button variant="outline" asChild>
-                <Link href={`/item-requests/new?kind=replacement&asset=${asset.id}`}><Wrench /> Replacement item</Link>
+                <Link href={`/item-requests/new?kind=replacement&asset=${asset.id}`}><Wrench /> {t("Replacement item")}</Link>
               </Button>
               {section?.value === "it" && (
                 <Button variant="outline" asChild>
-                  <Link href={`/item-requests/new?kind=upgrade&asset=${asset.id}`}><ArrowUpCircle /> Upgrade</Link>
+                  <Link href={`/item-requests/new?kind=upgrade&asset=${asset.id}`}><ArrowUpCircle /> {t("Upgrade")}</Link>
                 </Button>
               )}
             </>
           )}
           {isManager && section && asset.status !== "disposed" && (
             <Button variant="outline" asChild>
-              <Link href={`/assets/section/${section.slug}/relocate?asset=${asset.id}`}><MapPinned /> Relocate</Link>
+              <Link href={`/assets/section/${section.slug}/relocate?asset=${asset.id}`}><MapPinned /> {t("Relocate")}</Link>
             </Button>
           )}
           {isManager && (
-            <Button variant="outline" asChild><Link href={labelHref("qr")}><Printer /> Print label</Link></Button>
+            <Button variant="outline" asChild><Link href={labelHref("qr")}><Printer /> {t("Print label")}</Link></Button>
           )}
           {isManager && (
-            <Button asChild><Link href={`/assets/${asset.id}/edit`}><Pencil /> Edit</Link></Button>
+            <Button asChild><Link href={`/assets/${asset.id}/edit`}><Pencil /> {t("Edit")}</Link></Button>
           )}
           {isManager && asset.status !== "disposed" && !openDisposal && (
             <Button variant="outline" asChild>
-              <Link href={`/disposals/new?asset=${asset.id}`}><Recycle /> Request disposal</Link>
+              <Link href={`/disposals/new?asset=${asset.id}`}><Recycle /> {t("Request disposal")}</Link>
             </Button>
           )}
           {can(role, "deleteAssets") && (
             <DeleteButton action={deleteAsset.bind(null, asset.id)}
-              confirmMessage={`Delete ${asset.asset_tag} "${asset.name}"? Only do this for records created by mistake.`} />
+              confirmMessage={t('Delete {tag} "{name}"? Only do this for records created by mistake.', { tag: asset.asset_tag, name: asset.name })} />
           )}
         </div>
       </div>
@@ -208,9 +211,9 @@ export default async function AssetDetailPage({ params, searchParams }: PageProp
           <Recycle />
           <AlertDescription>
             <span>
-              A disposal request for this asset is <b>{DISPOSAL_STATUS_LABELS[openDisposal.status].toLowerCase()}</b>{" "}
-              ({DISPOSAL_METHOD_LABELS[openDisposal.method].toLowerCase()}, asked by {openDisposal.requester?.full_name ?? "—"}).{" "}
-              <Link href={`/disposals/${openDisposal.id}`} className="font-medium underline">Open the request</Link>
+              {t("A disposal request for this asset is")} <b>{t(DISPOSAL_STATUS_LABELS[openDisposal.status]).toLowerCase()}</b>{" "}
+              ({t(DISPOSAL_METHOD_LABELS[openDisposal.method]).toLowerCase()}, {t("asked by {name}", { name: openDisposal.requester?.full_name ?? "—" })}).{" "}
+              <Link href={`/disposals/${openDisposal.id}`} className="font-medium underline">{t("Open the request")}</Link>
             </span>
           </AlertDescription>
         </Alert>
@@ -228,7 +231,7 @@ export default async function AssetDetailPage({ params, searchParams }: PageProp
                 className="aspect-square rounded-none p-4" iconClassName="size-20" />
               {photo && (
                 <span className="absolute bottom-2 left-2 rounded-md bg-background/85 px-2 py-0.5 text-xs text-muted-foreground">
-                  Photo of the same model
+                  {t("Photo of the same model")}
                 </span>
               )}
             </div>
@@ -237,32 +240,32 @@ export default async function AssetDetailPage({ params, searchParams }: PageProp
 
         <div className="grid gap-6">
           <Card>
-            <CardHeader><CardTitle>Details</CardTitle></CardHeader>
+            <CardHeader><CardTitle>{t("Details")}</CardTitle></CardHeader>
             <CardContent>
               <Facts rows={[
                 // Held by a person, a whole department (shared asset), or nobody (a spare).
-                ["Held by", asset.holder
+                [t("Held by"), asset.holder
                   ? [asset.holder.full_name, asset.holder.job_title].filter(Boolean).join(" — ")
-                  : asset.held_department ? `${asset.held_department.name} (shared)` : "Nobody (in store)"],
-                ["Location", locationPath],
-                ["Department", asset.department?.name],
-                ["Brand / model", [asset.brand?.name, asset.model?.name].filter(Boolean).join(" ")],
-                ["Serial number", asset.serial_number],
-                ["Old / company tag", asset.old_tag],
-                ["Notes", asset.notes],
+                  : asset.held_department ? t("{name} (shared)", { name: asset.held_department.name }) : t("Nobody (in store)")],
+                [t("Location"), locationPath],
+                [t("Department"), asset.department?.name],
+                [t("Brand / model"), [asset.brand?.name, asset.model?.name].filter(Boolean).join(" ")],
+                [t("Serial number"), asset.serial_number],
+                [t("Old / company tag"), asset.old_tag],
+                [t("Notes"), asset.notes],
               ]} />
             </CardContent>
           </Card>
 
           <Card>
-            <CardHeader><CardTitle>Purchase &amp; warranty</CardTitle></CardHeader>
+            <CardHeader><CardTitle>{t("Purchase & warranty")}</CardTitle></CardHeader>
             <CardContent>
               <Facts rows={[
-                ["Purchase date", formatDate(asset.purchase_date)],
-                ["Purchase cost", money(asset.purchase_cost)],
-                ["Supplier", asset.supplier],
-                ["Warranty expiry", asset.warranty_expiry
-                  ? `${formatDate(asset.warranty_expiry)}${isExpired(asset.warranty_expiry) ? " (expired)" : ""}`
+                [t("Purchase date"), formatDate(asset.purchase_date)],
+                [t("Purchase cost"), money(asset.purchase_cost)],
+                [t("Supplier"), asset.supplier],
+                [t("Warranty expiry"), asset.warranty_expiry
+                  ? `${formatDate(asset.warranty_expiry)}${isExpired(asset.warranty_expiry) ? ` (${t("expired")})` : ""}`
                   : null],
               ]} />
             </CardContent>
@@ -270,7 +273,7 @@ export default async function AssetDetailPage({ params, searchParams }: PageProp
 
           {customRows.length > 0 && (
             <Card>
-              <CardHeader><CardTitle>Details for {asset.category?.name}</CardTitle></CardHeader>
+              <CardHeader><CardTitle>{t("Details for {name}", { name: asset.category?.name ?? "" })}</CardTitle></CardHeader>
               <CardContent><Facts rows={customRows.map((r) => [r.label, r.value])} /></CardContent>
             </Card>
           )}
@@ -281,10 +284,10 @@ export default async function AssetDetailPage({ params, searchParams }: PageProp
           columns were squeezed and the text overlapped). */}
       <Card>
         <CardHeader className="flex flex-row items-center justify-between gap-2">
-          <CardTitle>Maintenance</CardTitle>
+          <CardTitle>{t("Maintenance")}</CardTitle>
           {isManager && asset.status !== "disposed" && (
             <Button size="sm" variant="outline" asChild>
-              <Link href={`/maintenance/new?asset=${asset.id}`}><Wrench /> Add maintenance</Link>
+              <Link href={`/maintenance/new?asset=${asset.id}`}><Wrench /> {t("Add maintenance")}</Link>
             </Button>
           )}
         </CardHeader>
@@ -296,7 +299,7 @@ export default async function AssetDetailPage({ params, searchParams }: PageProp
 
       {can(role, "viewAssetHistory") && (
         <Card>
-          <CardHeader><CardTitle>Relocation history</CardTitle></CardHeader>
+          <CardHeader><CardTitle>{t("Relocation history")}</CardTitle></CardHeader>
           <CardContent>
             <MovementHistory movements={movements ?? []} locationPath={pathOf} />
           </CardContent>
@@ -305,16 +308,16 @@ export default async function AssetDetailPage({ params, searchParams }: PageProp
 
       {(disposals?.length ?? 0) > 0 && (
         <Card>
-          <CardHeader><CardTitle>Disposal</CardTitle></CardHeader>
+          <CardHeader><CardTitle>{t("Disposal")}</CardTitle></CardHeader>
           <CardContent>
             <ul className="grid gap-2 text-sm">
               {disposals!.map((d) => (
                 <li key={d.id} className="flex flex-wrap items-center gap-x-3 gap-y-1">
                   <Link href={`/disposals/${d.id}`} className="hover:underline">
-                    {formatDate(d.created_at)} · {DISPOSAL_METHOD_LABELS[d.method]}
+                    {formatDate(d.created_at)} · {t(DISPOSAL_METHOD_LABELS[d.method])}
                   </Link>
                   <DisposalStatusBadge status={d.status} />
-                  {d.disposed_on && <span className="text-muted-foreground">disposed on {formatDate(d.disposed_on)}</span>}
+                  {d.disposed_on && <span className="text-muted-foreground">{t("disposed on {date}", { date: formatDate(d.disposed_on) })}</span>}
                 </li>
               ))}
             </ul>
@@ -326,10 +329,9 @@ export default async function AssetDetailPage({ params, searchParams }: PageProp
       {can(role, "viewAuditLog") && <AssetChangeHistory assetId={asset.id} />}
 
       <p className="text-xs text-muted-foreground">
-        Created {formatDateTime(asset.created_at)}
-        {asset.creator?.full_name && ` by ${asset.creator.full_name}`} · Last changed{" "}
-        {formatDateTime(asset.updated_at)}
-        {asset.editor?.full_name && ` by ${asset.editor.full_name}`}
+        {t("Created {date}", { date: formatDateTime(asset.created_at) })}
+        {asset.creator?.full_name && ` ${t("by {name}", { name: asset.creator.full_name })}`} · {t("Last changed {date}", { date: formatDateTime(asset.updated_at) })}
+        {asset.editor?.full_name && ` ${t("by {name}", { name: asset.editor.full_name })}`}
       </p>
     </div>
   );
@@ -350,9 +352,9 @@ function Facts({ rows }: { rows: [string, string | null | undefined][] }) {
 }
 
 /** Turn a stored custom field value into text. */
-function showValue(value: Json | undefined, type?: string): string {
+function showValue(value: Json | undefined, type: string | undefined, t: TFunction): string {
   if (value === null || value === undefined) return "";
-  if (typeof value === "boolean") return value ? "Yes" : "No";
+  if (typeof value === "boolean") return value ? t("Yes") : t("No");
   if (type === "date" && typeof value === "string") return formatDate(value);
   return String(value);
 }

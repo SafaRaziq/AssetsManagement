@@ -27,7 +27,7 @@ export function NotificationBell({ latest, unread }: { latest: NotificationItem[
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" className="relative" aria-label={`Notifications (${unread} unread)`} title={t("Notifications")}>
+        <Button variant="ghost" size="icon" className="relative" aria-label={t("Notifications ({n} unread)", { n: unread })} title={t("Notifications")}>
           <Bell className="size-5" />
           {unread > 0 && (
             <span className="absolute top-1 right-1 flex min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[10px] leading-4 font-semibold text-white">
@@ -67,7 +67,7 @@ export function NotificationBell({ latest, unread }: { latest: NotificationItem[
               >
                 <NotificationIcon kind={n.kind} />
                 <div className="min-w-0 flex-1">
-                  <p className={cn("text-sm", n.unread ? "font-semibold" : "text-muted-foreground")}>{n.title}</p>
+                  <p className={cn("text-sm", n.unread ? "font-semibold" : "text-muted-foreground")}>{t(n.title)}</p>
                   <p className="line-clamp-2 text-xs text-muted-foreground">{n.body}</p>
                   <p className="mt-0.5 text-[11px] text-muted-foreground/80">{n.when}</p>
                 </div>

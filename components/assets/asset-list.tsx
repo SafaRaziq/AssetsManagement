@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { displayPhotoUrls } from "@/lib/asset-pages";
 import { ASSET_STATUSES, PAGE_SIZE, SECTIONS, STATUS_LABELS, type AssetStatus } from "@/lib/assets";
+import { getT } from "@/lib/i18n/server";
 import { buildLocationTree } from "@/lib/locations";
 import { requireOrg } from "@/lib/org";
 import { can } from "@/lib/permissions";
@@ -41,6 +42,7 @@ const LABEL_FORM = "print-labels";
 
 export async function AssetList({ params, section }: Props) {
   const { organization, role } = await requireOrg();
+  const t = await getT(); // English / Malay (lib/i18n)
   const one = (key: string) => (typeof params[key] === "string" ? (params[key] as string) : "");
 
   const q = one("q").trim();
@@ -116,33 +118,33 @@ export async function AssetList({ params, section }: Props) {
     <div className="grid gap-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold">{section ? section.label : seesAll ? "All assets" : "My assets"}</h1>
+          <h1 className="text-2xl font-semibold">{t(section ? section.label : seesAll ? "All assets" : "My assets")}</h1>
           <p className="text-muted-foreground">
-            {!seesAll ? "Assets currently assigned to you."
-              : section ? `Every asset in the ${section.label} section.` : "Everything the company owns."}
+            {!seesAll ? t("Assets currently assigned to you.")
+              : section ? t("Every asset in the {section} section.", { section: t(section.label) }) : t("Everything the company owns.")}
           </p>
         </div>
         {(isManager || section) && (
           <div className="flex flex-wrap gap-2">
             {section && (
               <Button variant="outline" asChild>
-                <Link href={`/assets/section/${section.slug}`}><Folder /> Folder view</Link>
+                <Link href={`/assets/section/${section.slug}`}><Folder /> {t("Folder view")}</Link>
               </Button>
             )}
             {isManager && section && (
               <Button variant="outline" asChild>
-                <Link href={`/assets/section/${section.slug}/relocate`}><MapPinned /> Relocate</Link>
+                <Link href={`/assets/section/${section.slug}/relocate`}><MapPinned /> {t("Relocate")}</Link>
               </Button>
             )}
             {/* Bulk import (many assets from Excel / CSV): only on the full list, not in the sidebar. */}
             {isManager && !section && (
               <Button variant="outline" asChild>
-                <Link href="/assets/import"><FileUp /> Import</Link>
+                <Link href="/assets/import"><FileUp /> {t("Import")}</Link>
               </Button>
             )}
             {isManager && (
               <Button asChild>
-                <Link href={section ? `/assets/new?section=${section.slug}` : "/assets/new"}><Plus /> New asset</Link>
+                <Link href={section ? `/assets/new?section=${section.slug}` : "/assets/new"}><Plus /> {t("New asset")}</Link>
               </Button>
             )}
           </div>
@@ -153,32 +155,32 @@ export async function AssetList({ params, section }: Props) {
       <form className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_repeat(4,minmax(0,170px))_auto]" role="search">
         <div className="relative">
           <Search className="absolute top-2.5 left-2.5 size-4 text-muted-foreground" />
-          <Input name="q" defaultValue={q} placeholder="Search name, tag, old tag or serial" className="pl-8"
-            aria-label="Search" />
+          <Input name="q" defaultValue={q} placeholder={t("Search name, tag, old tag or serial")} className="pl-8"
+            aria-label={t("Search")} />
         </div>
-        <select name="status" defaultValue={status} className={selectClass} aria-label="Status">
-          <option value="">All statuses</option>
-          {ASSET_STATUSES.map((s) => <option key={s} value={s}>{STATUS_LABELS[s]}</option>)}
+        <select name="status" defaultValue={status} className={selectClass} aria-label={t("Status")}>
+          <option value="">{t("All statuses")}</option>
+          {ASSET_STATUSES.map((s) => <option key={s} value={s}>{t(STATUS_LABELS[s])}</option>)}
         </select>
         {seesAll && (
           <>
-            <select name="category" defaultValue={category} className={selectClass} aria-label="Category">
-              <option value="">All categories</option>
+            <select name="category" defaultValue={category} className={selectClass} aria-label={t("Category")}>
+              <option value="">{t("All categories")}</option>
               {categories?.data?.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select>
-            <select name="department" defaultValue={department} className={selectClass} aria-label="Department">
-              <option value="">All departments</option>
+            <select name="department" defaultValue={department} className={selectClass} aria-label={t("Department")}>
+              <option value="">{t("All departments")}</option>
               {departments?.data?.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
             </select>
-            <select name="location" defaultValue={location} className={selectClass} aria-label="Location">
-              <option value="">All locations</option>
+            <select name="location" defaultValue={location} className={selectClass} aria-label={t("Location")}>
+              <option value="">{t("All locations")}</option>
               {locationTree.map((l) => <option key={l.id} value={l.id}>{l.path}</option>)}
             </select>
           </>
         )}
         <div className="flex gap-2">
-          <Button type="submit" variant="secondary">Filter</Button>
-          {filtered && <Button variant="ghost" asChild><Link href={basePath}>Clear</Link></Button>}
+          <Button type="submit" variant="secondary">{t("Filter")}</Button>
+          {filtered && <Button variant="ghost" asChild><Link href={basePath}>{t("Clear")}</Link></Button>}
         </div>
       </form>
 
@@ -187,9 +189,9 @@ export async function AssetList({ params, section }: Props) {
           opens /print/labels?ids=...&ids=... */}
       {isManager && assets && assets.length > 0 && (
         <form id={LABEL_FORM} action="/print/labels" className="-mb-3 flex flex-wrap items-center justify-end gap-2">
-          <span className="text-sm text-muted-foreground">Tick assets, then</span>
-          <Button type="submit" size="sm" variant="outline" name="type" value="qr"><Printer /> Print QR labels</Button>
-          <Button type="submit" size="sm" variant="outline" name="type" value="serial"><Printer /> Print serial stickers</Button>
+          <span className="text-sm text-muted-foreground">{t("Tick assets, then")}</span>
+          <Button type="submit" size="sm" variant="outline" name="type" value="qr"><Printer /> {t("Print QR labels")}</Button>
+          <Button type="submit" size="sm" variant="outline" name="type" value="serial"><Printer /> {t("Print serial stickers")}</Button>
         </form>
       )}
 
@@ -200,13 +202,13 @@ export async function AssetList({ params, section }: Props) {
               <TableHeader>
                 <TableRow>
                   {isManager && <TableHead className="w-8"><SelectAllCheckbox formId={LABEL_FORM} /></TableHead>}
-                  <TableHead className="w-14"><span className="sr-only">Photo</span></TableHead>
-                  <TableHead>Asset</TableHead>
-                  <TableHead>Category</TableHead>
-                  <TableHead>Brand / model</TableHead>
-                  <TableHead>Assigned to</TableHead>
-                  <TableHead>Location</TableHead>
-                  <TableHead>Status</TableHead>
+                  <TableHead className="w-14"><span className="sr-only">{t("Photo")}</span></TableHead>
+                  <TableHead>{t("Asset")}</TableHead>
+                  <TableHead>{t("Category")}</TableHead>
+                  <TableHead>{t("Brand / model")}</TableHead>
+                  <TableHead>{t("Assigned to")}</TableHead>
+                  <TableHead>{t("Location")}</TableHead>
+                  <TableHead>{t("Status")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -217,7 +219,7 @@ export async function AssetList({ params, section }: Props) {
                       {isManager && (
                         <TableCell>
                           <input type="checkbox" form={LABEL_FORM} name="ids" value={a.id}
-                            aria-label={`Tick ${a.asset_tag}`} className="size-4 accent-primary" />
+                            aria-label={t("Tick {tag}", { tag: a.asset_tag })} className="size-4 accent-primary" />
                         </TableCell>
                       )}
                       <TableCell>
@@ -242,7 +244,7 @@ export async function AssetList({ params, section }: Props) {
                           // A whole department holds it (shared printer, Wi-Fi, TV...).
                           <>
                             <div>{a.held_department.name}</div>
-                            <div className="text-xs text-muted-foreground">Shared</div>
+                            <div className="text-xs text-muted-foreground">{t("Shared")}</div>
                           </>
                         ) : "—"}
                       </TableCell>
@@ -257,7 +259,7 @@ export async function AssetList({ params, section }: Props) {
             </Table>
           ) : (
             <p className="py-8 text-center text-muted-foreground">
-              {filtered ? "No assets match your search." : isManager ? "No assets yet. Add your first one." : seesAll ? "No assets yet." : "No assets are assigned to you."}
+              {t(filtered ? "No assets match your search." : isManager ? "No assets yet. Add your first one." : seesAll ? "No assets yet." : "No assets are assigned to you.")}
             </p>
           )}
         </CardContent>
@@ -267,12 +269,12 @@ export async function AssetList({ params, section }: Props) {
       {total > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground">
           <span>
-            Showing {from + 1}–{Math.min(from + PAGE_SIZE, total)} of {total} asset{total === 1 ? "" : "s"}
+            {t("Showing {a}–{b} of {n} assets", { a: from + 1, b: Math.min(from + PAGE_SIZE, total), n: total })}
           </span>
           <div className="flex items-center gap-2">
-            <PageButton href={page > 1 ? pageHref(page - 1) : null} label="Previous"><ChevronLeft /> Previous</PageButton>
-            <span>Page {Math.min(page, pageCount)} of {pageCount}</span>
-            <PageButton href={page < pageCount ? pageHref(page + 1) : null} label="Next">Next <ChevronRight /></PageButton>
+            <PageButton href={page > 1 ? pageHref(page - 1) : null} label={t("Previous")}><ChevronLeft /> {t("Previous")}</PageButton>
+            <span>{t("Page {a} of {b}", { a: Math.min(page, pageCount), b: pageCount })}</span>
+            <PageButton href={page < pageCount ? pageHref(page + 1) : null} label={t("Next")}>{t("Next")} <ChevronRight /></PageButton>
           </div>
         </div>
       )}

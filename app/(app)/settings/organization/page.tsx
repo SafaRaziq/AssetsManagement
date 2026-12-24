@@ -5,10 +5,12 @@ import { OrganizationForm } from "@/components/organization/organization-form";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireOrg } from "@/lib/org";
 import { can } from "@/lib/permissions";
+import { getT } from "@/lib/i18n/server";
 
 export const metadata = { title: "Company settings" };
 
 export default async function OrganizationSettingsPage() {
+  const t = await getT(); // English / Malay (lib/i18n)
   const { organization, role } = await requireOrg();
   // Only Administrators (can edit) and ICT Officers (read-only) may open this page.
   if (!can(role, "viewCompanySettings")) notFound();
@@ -16,12 +18,12 @@ export default async function OrganizationSettingsPage() {
 
   return (
     <div className="grid max-w-3xl gap-6">
-      <h1 className="text-2xl font-semibold">Company settings</h1>
+      <h1 className="text-2xl font-semibold">{t("Company settings")}</h1>
       <Card>
         <CardHeader>
-          <CardTitle>General</CardTitle>
+          <CardTitle>{t("General")}</CardTitle>
           <CardDescription>
-            {editable ? "Administrators can change these settings." : "Only Administrators can change these settings."}
+            {t(editable ? "Administrators can change these settings." : "Only Administrators can change these settings.")}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -41,9 +43,9 @@ export default async function OrganizationSettingsPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Login &amp; landing page colour</CardTitle>
+          <CardTitle>{t("Login & landing page colour")}</CardTitle>
           <CardDescription>
-            The colour of the fractal glass design that everyone sees before logging in.
+            {t("The colour of the fractal glass design that everyone sees before logging in.")}
           </CardDescription>
         </CardHeader>
         <CardContent>

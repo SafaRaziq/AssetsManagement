@@ -11,10 +11,12 @@ import { SECTIONS } from "@/lib/assets";
 import { activeLabel, requireMasterDataAccess } from "@/lib/master-data";
 import { createClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
+import { getT } from "@/lib/i18n/server";
 
 export const metadata = { title: "Asset categories" };
 
 export default async function CategoriesPage() {
+  const t = await getT(); // English / Malay (lib/i18n)
   const { organization } = await requireMasterDataAccess();
   const supabase = await createClient();
   // "custom_field_definitions(count)" asks Supabase to count each category's fields.
@@ -37,21 +39,21 @@ export default async function CategoriesPage() {
     <div className="grid max-w-5xl gap-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold">Asset categories</h1>
+          <h1 className="text-2xl font-semibold">{t("Asset categories")}</h1>
           <p className="text-muted-foreground">
-            Kinds of assets, e.g. Laptop or Vehicle, grouped by asset group. Open a category to define its extra fields.
+            {t("Kinds of assets, e.g. Laptop or Vehicle, grouped by asset group. Open a category to define its extra fields.")}
           </p>
         </div>
         <CategoryDialog />
       </div>
 
       {/* Quick jump links to each group. */}
-      <nav aria-label="Asset groups" className="flex flex-wrap gap-2">
+      <nav aria-label={t("Asset groups")} className="flex flex-wrap gap-2">
         {groups.map(({ section, categories }) => (
           <a key={section.value} href={`#group-${section.slug}`}
             className="inline-flex items-center gap-2 rounded-full border bg-card px-3 py-1 text-sm hover:bg-muted">
             <section.icon className="size-4" />
-            {section.label}
+            {t(section.label)}
             <span className="text-muted-foreground tabular-nums">{categories.length}</span>
           </a>
         ))}
@@ -65,9 +67,9 @@ export default async function CategoriesPage() {
                 <section.icon className="size-5" />
               </span>
               <span>
-                {section.label}
+                {t(section.label)}
                 <span className="block text-sm font-normal text-muted-foreground">
-                  {categories.length} {categories.length === 1 ? "category" : "categories"} · {section.description}
+                  {t(categories.length === 1 ? "{n} category" : "{n} categories", { n: categories.length })} · {t(section.description)}
                 </span>
               </span>
             </CardTitle>
@@ -79,13 +81,13 @@ export default async function CategoriesPage() {
               <Table className="min-w-[860px] table-fixed">
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Name</TableHead>
-                    <TableHead className="w-20">Code</TableHead>
-                    <TableHead className="w-28">Useful life</TableHead>
-                    <TableHead className="w-28">Custom fields</TableHead>
-                    <TableHead className="w-28" title="Low stock alert on the dashboard">Min. available</TableHead>
-                    <TableHead className="w-24">Status</TableHead>
-                    <TableHead className="w-72 text-right">Actions</TableHead>
+                    <TableHead>{t("Name")}</TableHead>
+                    <TableHead className="w-20">{t("Code")}</TableHead>
+                    <TableHead className="w-28">{t("Useful life")}</TableHead>
+                    <TableHead className="w-28">{t("Custom fields")}</TableHead>
+                    <TableHead className="w-28" title={t("Low stock alert on the dashboard")}>{t("Min. available")}</TableHead>
+                    <TableHead className="w-24">{t("Status")}</TableHead>
+                    <TableHead className="w-72 text-right">{t("Actions")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -102,20 +104,20 @@ export default async function CategoriesPage() {
                           )}
                         </TableCell>
                         <TableCell className="font-mono text-xs">{c.code ?? "—"}</TableCell>
-                        <TableCell>{c.useful_life_months ? `${c.useful_life_months} months` : "—"}</TableCell>
+                        <TableCell>{c.useful_life_months ? t("{n} months", { n: c.useful_life_months }) : "—"}</TableCell>
                         <TableCell>{fieldCount}</TableCell>
                         <TableCell>{c.min_available ?? "—"}</TableCell>
                         <TableCell>
-                          <Badge variant={c.is_active ? "secondary" : "outline"}>{activeLabel(c.is_active)}</Badge>
+                          <Badge variant={c.is_active ? "secondary" : "outline"}>{t(activeLabel(c.is_active))}</Badge>
                         </TableCell>
                         <TableCell>
                           <div className="flex items-start justify-end gap-2">
                             <Button size="sm" variant="ghost" asChild>
-                              <Link href={`/master-data/categories/${c.id}`}>Fields <ChevronRight /></Link>
+                              <Link href={`/master-data/categories/${c.id}`}>{t("Fields")} <ChevronRight /></Link>
                             </Button>
                             <CategoryDialog category={c} />
                             <DeleteButton action={deleteCategory.bind(null, c.id)}
-                              confirmMessage={`Delete the category "${c.name}" and its ${fieldCount} custom field(s)?`} />
+                              confirmMessage={t('Delete the category "{name}" and its {n} custom field(s)?', { name: c.name, n: fieldCount })} />
                           </div>
                         </TableCell>
                       </TableRow>
@@ -124,7 +126,7 @@ export default async function CategoriesPage() {
                 </TableBody>
               </Table>
             ) : (
-              <p className="py-4 text-center text-sm text-muted-foreground">No categories in this group yet.</p>
+              <p className="py-4 text-center text-sm text-muted-foreground">{t("No categories in this group yet.")}</p>
             )}
           </CardContent>
         </Card>

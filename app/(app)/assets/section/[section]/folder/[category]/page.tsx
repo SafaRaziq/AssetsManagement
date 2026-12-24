@@ -3,6 +3,7 @@ import { z } from "zod";
 import { FolderGrid, FolderWithMenu } from "@/components/assets/folder-menu";
 import { FolderCard, SectionHeader, folderDetail } from "@/components/assets/section-folders";
 import { sectionBySlug } from "@/lib/assets";
+import { getT } from "@/lib/i18n/server";
 import { requireOrg } from "@/lib/org";
 import { can } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
@@ -30,6 +31,7 @@ export default async function CategoryFolderPage({ params }: PageProps<"/assets/
   const { data: category } = await supabase.from("asset_categories").select("id, name")
     .eq("organization_id", organization.id).eq("id", categoryId).eq("section", section.value).maybeSingle();
   if (!category) notFound();
+  const t = await getT(); // English / Malay (lib/i18n)
 
   const canEdit = can(role, "manageMasterData");
   const [{ data }, { data: sectionBrands }, { data: usedBrands }] = await Promise.all([
@@ -54,7 +56,7 @@ export default async function CategoryFolderPage({ params }: PageProps<"/assets/
   const byBrand = new Map<string, { name: string; rows: typeof assets }>();
   for (const a of assets) {
     const key = a.brand_id ?? "none";
-    const entry = byBrand.get(key) ?? { name: a.brand?.name ?? "No brand", rows: [] };
+    const entry = byBrand.get(key) ?? { name: a.brand?.name ?? t("No brand"), rows: [] };
     entry.rows.push(a);
     byBrand.set(key, entry);
   }
@@ -67,7 +69,7 @@ export default async function CategoryFolderPage({ params }: PageProps<"/assets/
     <div className="grid max-w-6xl gap-6">
       <SectionHeader section={section} title={category.name} crumbs={[{ label: category.name }]}
         isManager={can(role, "manageAssets")}
-        description={`${assets.length} assets from ${folders.length} ${folders.length === 1 ? "brand" : "brands"}. Open a brand to see its models.`} />
+        description={t(folders.length === 1 ? "{n} assets from {b} brand. Open a brand to see its models." : "{n} assets from {b} brands. Open a brand to see its models.", { n: assets.length, b: folders.length })} />
 
       {canEdit ? (
         <FolderGrid kind="brand" section={section.value}>
@@ -77,14 +79,14 @@ export default async function CategoryFolderPage({ params }: PageProps<"/assets/
               <FolderWithMenu key={key} brandNames={(sectionBrands ?? []).map((b) => b.name)}
                 folder={{ kind: "brand", brandId: key === "none" ? null : key, categoryId: category.id, name: f.name, count: f.rows.length }}>
                 <FolderCard href={`${base}/${key}`} name={f.name} count={f.rows.length} muted={key === "none"} menuSpace
-                  detail={folderDetail([[models.size, "model", "models"],
-                    [f.rows.filter((a) => a.status === "in_use").length, "in use", "in use"]])} />
+                  detail={folderDetail([[models.size, "{n} model", "{n} models"],
+                    [f.rows.filter((a) => a.status === "in_use").length, "{n} in use", "{n} in use"]], t)} />
               </FolderWithMenu>
             );
           })}
           {emptyBrands.map((b) => (
             <FolderWithMenu key={b.id} folder={{ kind: "brand", brandId: b.id, categoryId: category.id, name: b.name, count: 0 }}>
-              <FolderCard href={`${base}/${b.id}`} name={b.name} count={0} muted menuSpace detail="Empty · new brand" />
+              <FolderCard href={`${base}/${b.id}`} name={b.name} count={0} muted menuSpace detail={t("Empty · new brand")} />
             </FolderWithMenu>
           ))}
         </FolderGrid>
@@ -94,13 +96,13 @@ export default async function CategoryFolderPage({ params }: PageProps<"/assets/
             const models = new Set(f.rows.map((a) => a.model_id ?? "none"));
             return (
               <FolderCard key={key} href={`${base}/${key}`} name={f.name} count={f.rows.length} muted={key === "none"}
-                detail={folderDetail([[models.size, "model", "models"],
-                  [f.rows.filter((a) => a.status === "in_use").length, "in use", "in use"]])} />
+                detail={folderDetail([[models.size, "{n} model", "{n} models"],
+                  [f.rows.filter((a) => a.status === "in_use").length, "{n} in use", "{n} in use"]], t)} />
             );
           })}
         </div>
       ) : (
-        <p className="rounded-lg border p-8 text-center text-muted-foreground">No assets in {category.name} yet.</p>
+        <p className="rounded-lg border p-8 text-center text-muted-foreground">{t("No assets in {name} yet.", { name: category.name })}</p>
       )}
     </div>
   );

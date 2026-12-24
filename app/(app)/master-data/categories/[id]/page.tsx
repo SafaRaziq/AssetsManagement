@@ -10,11 +10,13 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { activeLabel, requireMasterDataAccess } from "@/lib/master-data";
 import { createClient } from "@/lib/supabase/server";
 import { FIELD_TYPE_LABELS } from "@/lib/validations/master-data";
+import { getT } from "@/lib/i18n/server";
 
 export const metadata = { title: "Category fields" };
 
 /** One category and its custom fields. URL: /master-data/categories/<category id> */
 export default async function CategoryDetailPage({ params }: PageProps<"/master-data/categories/[id]">) {
+  const t = await getT(); // English / Malay (lib/i18n)
   const { id } = await params;
   const { organization } = await requireMasterDataAccess();
   const supabase = await createClient();
@@ -39,17 +41,17 @@ export default async function CategoryDetailPage({ params }: PageProps<"/master-
 
   return (
     <div className="grid max-w-5xl gap-6">
-      <BackLink href="/master-data/categories">All categories</BackLink>
+      <BackLink href="/master-data/categories">{t("All categories")}</BackLink>
 
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="flex items-center gap-3 text-2xl font-semibold">
             {category.name}
-            <Badge variant={category.is_active ? "secondary" : "outline"}>{activeLabel(category.is_active)}</Badge>
+            <Badge variant={category.is_active ? "secondary" : "outline"}>{t(activeLabel(category.is_active))}</Badge>
           </h1>
           <p className="text-muted-foreground">
-            {[category.code, category.useful_life_months && `${category.useful_life_months} months useful life`, category.description]
-              .filter(Boolean).join(" · ") || "No details yet."}
+            {[category.code, category.useful_life_months && t("{n} months useful life", { n: category.useful_life_months }), category.description]
+              .filter(Boolean).join(" · ") || t("No details yet.")}
           </p>
         </div>
         <CategoryDialog category={category} />
@@ -58,9 +60,9 @@ export default async function CategoryDetailPage({ params }: PageProps<"/master-
       <Card>
         <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-4">
           <div className="grid gap-1.5">
-            <CardTitle>Custom fields</CardTitle>
+            <CardTitle>{t("Custom fields")}</CardTitle>
             <CardDescription>
-              Extra information for every {category.name.toLowerCase()} asset, e.g. a plate number for vehicles.
+              {t("Extra information for every {name} asset, e.g. a plate number for vehicles.", { name: category.name.toLowerCase() })}
             </CardDescription>
           </div>
           <CustomFieldDialog categoryId={category.id} nextSortOrder={nextSortOrder} />
@@ -70,12 +72,12 @@ export default async function CategoryDetailPage({ params }: PageProps<"/master-
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="w-12">Order</TableHead>
-                  <TableHead>Label</TableHead>
-                  <TableHead>Type</TableHead>
-                  <TableHead>Required</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead className="w-12">{t("Order")}</TableHead>
+                  <TableHead>{t("Label")}</TableHead>
+                  <TableHead>{t("Type")}</TableHead>
+                  <TableHead>{t("Required")}</TableHead>
+                  <TableHead>{t("Status")}</TableHead>
+                  <TableHead className="text-right">{t("Actions")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -87,22 +89,22 @@ export default async function CategoryDetailPage({ params }: PageProps<"/master-
                       <div className="font-mono text-xs text-muted-foreground">{f.field_key}</div>
                     </TableCell>
                     <TableCell>
-                      {FIELD_TYPE_LABELS[f.field_type]}
+                      {t(FIELD_TYPE_LABELS[f.field_type])}
                       {Array.isArray(f.options) && (
                         <div className="max-w-56 truncate text-xs text-muted-foreground" title={f.options.join(", ")}>
                           {f.options.join(", ")}
                         </div>
                       )}
                     </TableCell>
-                    <TableCell>{f.is_required ? "Yes" : "No"}</TableCell>
+                    <TableCell>{t(f.is_required ? "Yes" : "No")}</TableCell>
                     <TableCell>
-                      <Badge variant={f.is_active ? "secondary" : "outline"}>{activeLabel(f.is_active)}</Badge>
+                      <Badge variant={f.is_active ? "secondary" : "outline"}>{t(activeLabel(f.is_active))}</Badge>
                     </TableCell>
                     <TableCell>
                       <div className="flex items-start justify-end gap-2">
                         <CustomFieldDialog categoryId={category.id} field={f} />
                         <DeleteButton action={deleteCustomField.bind(null, f.id)}
-                          confirmMessage={`Delete the field "${f.label}"? Values already saved on assets will no longer be shown.`} />
+                          confirmMessage={t('Delete the field "{name}"? Values already saved on assets will no longer be shown.', { name: f.label })} />
                       </div>
                     </TableCell>
                   </TableRow>
@@ -111,7 +113,7 @@ export default async function CategoryDetailPage({ params }: PageProps<"/master-
             </Table>
           ) : (
             <p className="py-8 text-center text-muted-foreground">
-              No custom fields yet. Assets of this category will only have the standard fields.
+              {t("No custom fields yet. Assets of this category will only have the standard fields.")}
             </p>
           )}
         </CardContent>

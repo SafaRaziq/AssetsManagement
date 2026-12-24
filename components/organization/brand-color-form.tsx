@@ -8,6 +8,7 @@ import { FieldError, FormMessage } from "@/components/forms/form-message";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useT } from "@/components/i18n/language-provider";
 import { Label } from "@/components/ui/label";
 import { BRAND_PRESETS, brandStyle, normalizeBrandColor } from "@/lib/brand-color";
 import { cn } from "@/lib/utils";
@@ -18,6 +19,7 @@ import { cn } from "@/lib/utils";
  * The colour lives in React state while you try colours; "Save" stores it.
  */
 export function BrandColorForm({ defaultColor, readOnly }: { defaultColor: string; readOnly?: boolean }) {
+  const t = useT();
   const [state, formAction] = useActionState(updateBrandColor, undefined);
   const [color, setColor] = useState(normalizeBrandColor(defaultColor));
   // What is typed in the hex box (may be half-typed, e.g. "#25").
@@ -35,7 +37,7 @@ export function BrandColorForm({ defaultColor, readOnly }: { defaultColor: strin
         <input type="hidden" name="brandColor" value={color} />
         <fieldset disabled={readOnly} className="grid gap-4">
           <div className="grid gap-2">
-            <Label>Quick picks</Label>
+            <Label>{t("Quick picks")}</Label>
             <div className="flex flex-wrap gap-2">
               {BRAND_PRESETS.map((p) => (
                 <button key={p.value} type="button" title={p.name} aria-label={p.name} onClick={() => choose(p.value)}
@@ -47,10 +49,10 @@ export function BrandColorForm({ defaultColor, readOnly }: { defaultColor: strin
             </div>
           </div>
           <div className="grid gap-2">
-            <Label htmlFor="brand-color-hex">Or any colour</Label>
+            <Label htmlFor="brand-color-hex">{t("Or any colour")}</Label>
             <div className="flex gap-2">
               {/* The browser's own colour picker. */}
-              <input type="color" aria-label="Colour picker" value={color} onChange={(e) => choose(e.target.value)}
+              <input type="color" aria-label={t("Colour picker")} value={color} onChange={(e) => choose(e.target.value)}
                 className="h-9 w-12 cursor-pointer rounded-md border border-input bg-transparent p-1" />
               <Input id="brand-color-hex" value={typed} maxLength={7} className="font-mono uppercase"
                 onChange={(e) => {
@@ -65,7 +67,7 @@ export function BrandColorForm({ defaultColor, readOnly }: { defaultColor: strin
         {!readOnly && (
           <div className="flex gap-2">
             <SubmitButton pendingText="Saving…">Save colour</SubmitButton>
-            <Button type="button" variant="ghost" onClick={() => choose(BRAND_PRESETS[0].value)}>Reset</Button>
+            <Button type="button" variant="ghost" onClick={() => choose(BRAND_PRESETS[0].value)}>{t("Reset")}</Button>
           </div>
         )}
       </div>
@@ -75,11 +77,11 @@ export function BrandColorForm({ defaultColor, readOnly }: { defaultColor: strin
         className="brand-scope relative isolate flex min-h-56 items-center justify-center overflow-hidden rounded-xl border p-6">
         <FractalGlass />
         <div className="glass-panel grid w-full max-w-56 gap-2 rounded-xl p-4">
-          <p className="text-sm font-semibold">Log in</p>
+          <p className="text-sm font-semibold">{t("Log in")}</p>
           <div className="h-7 rounded-md border bg-background/60" />
           <div className="h-7 rounded-md border bg-background/60" />
           <div className={cn("flex h-7 items-center justify-center rounded-md bg-primary text-xs font-medium text-primary-foreground")}>
-            Log in
+            {t("Log in")}
           </div>
         </div>
       </div>

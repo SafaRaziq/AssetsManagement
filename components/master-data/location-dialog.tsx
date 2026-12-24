@@ -4,6 +4,7 @@ import { Pencil, Plus } from "lucide-react";
 import { saveLocation } from "@/app/(app)/master-data/actions";
 import { FormDialog } from "@/components/master-data/form-dialog";
 import { CheckboxField, SelectField, TextAreaField, TextField } from "@/components/master-data/fields";
+import { useT } from "@/components/i18n/language-provider";
 import { Button } from "@/components/ui/button";
 import { selfAndDescendantIds, type LocationNode } from "@/lib/locations";
 
@@ -18,6 +19,7 @@ type Props = {
 };
 
 export function LocationDialog({ location, all, defaultParentId, triggerLabel }: Props) {
+  const t = useT();
   const editing = Boolean(location);
   // A location can't be put inside itself or inside one of its own children.
   const blocked = location ? selfAndDescendantIds(all, location.id) : new Set<string>();
@@ -30,10 +32,10 @@ export function LocationDialog({ location, all, defaultParentId, triggerLabel }:
       title={editing ? "Edit location" : "Add location"}
       description="Locations can be nested, e.g. Building → Floor → Room."
       trigger={editing
-        ? <Button size="sm" variant="outline"><Pencil /> Edit</Button>
+        ? <Button size="sm" variant="outline"><Pencil /> {t("Edit")}</Button>
         : triggerLabel
-          ? <Button size="sm" variant="ghost"><Plus /> {triggerLabel}</Button>
-          : <Button><Plus /> Add location</Button>}
+          ? <Button size="sm" variant="ghost"><Plus /> {t(triggerLabel)}</Button>
+          : <Button><Plus /> {t("Add location")}</Button>}
       action={saveLocation}
       submitLabel={editing ? "Save changes" : "Add location"}
     >

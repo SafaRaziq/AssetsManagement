@@ -5,6 +5,7 @@ import { Pencil, Plus } from "lucide-react";
 import { saveCustomField } from "@/app/(app)/master-data/actions";
 import { FormDialog } from "@/components/master-data/form-dialog";
 import { CheckboxField, SelectField, TextAreaField, TextField } from "@/components/master-data/fields";
+import { useT } from "@/components/i18n/language-provider";
 import { Button } from "@/components/ui/button";
 import type { FormState } from "@/lib/form";
 import { FIELD_TYPE_LABELS, FIELD_TYPES, toFieldKey } from "@/lib/validations/master-data";
@@ -26,6 +27,7 @@ export function CustomFieldDialog({ categoryId, field, nextSortOrder = 0 }: {
   field?: Field;
   nextSortOrder?: number;
 }) {
+  const t = useT();
   const editing = Boolean(field);
 
   return (
@@ -35,8 +37,8 @@ export function CustomFieldDialog({ categoryId, field, nextSortOrder = 0 }: {
         ? "The type and key can't be changed, because assets may already store values under this key."
         : "Extra information every asset of this category can have."}
       trigger={editing
-        ? <Button size="sm" variant="outline"><Pencil /> Edit</Button>
-        : <Button><Plus /> Add field</Button>}
+        ? <Button size="sm" variant="outline"><Pencil /> {t("Edit")}</Button>
+        : <Button><Plus /> {t("Add field")}</Button>}
       action={saveCustomField}
       submitLabel={editing ? "Save changes" : "Add field"}
     >
@@ -54,6 +56,7 @@ function FieldInputs({ state, categoryId, field, nextSortOrder }: {
   // refills it from defaultValue, which already holds what the user sent.
   const [label, setLabel] = useState(state?.values?.label ?? field?.label ?? "");
   const [type, setType] = useState(state?.values?.fieldType ?? field?.field_type ?? "text");
+  const t = useT();
   const currentOptions = Array.isArray(field?.options) ? (field.options as string[]).join("\n") : "";
 
   return (
@@ -62,19 +65,19 @@ function FieldInputs({ state, categoryId, field, nextSortOrder }: {
       <input type="hidden" name="categoryId" value={categoryId} />
       <TextField name="label" label="Label" state={state} required defaultValue={field?.label ?? ""}
         onChange={(e) => setLabel(e.target.value)} placeholder="e.g. Plate number"
-        hint={`Stored as: ${field?.field_key ?? (toFieldKey(label) || "…")}`} />
+        hint={t("Stored as: {key}", { key: field?.field_key ?? (toFieldKey(label) || "…") })} />
       {field ? (
         <>
           {/* Disabled inputs are not sent; the type is only shown here. */}
           <input type="hidden" name="fieldType" value={field.field_type} />
           <SelectField name="fieldTypeDisplay" label="Type" state={undefined} disabled
             defaultValue={field.field_type}
-            options={FIELD_TYPES.map((t) => ({ value: t, label: FIELD_TYPE_LABELS[t] }))} />
+            options={FIELD_TYPES.map((ft) => ({ value: ft, label: FIELD_TYPE_LABELS[ft] }))} />
         </>
       ) : (
         <SelectField name="fieldType" label="Type" state={state} defaultValue="text"
           onChange={(e) => setType(e.target.value as Field["field_type"])}
-          options={FIELD_TYPES.map((t) => ({ value: t, label: FIELD_TYPE_LABELS[t] }))} />
+          options={FIELD_TYPES.map((ft) => ({ value: ft, label: FIELD_TYPE_LABELS[ft] }))} />
       )}
       {type === "select" && (
         <TextAreaField name="options" label="Choices (one per line)" state={state} rows={4}

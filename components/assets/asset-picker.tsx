@@ -2,6 +2,7 @@
 
 import { useId, useMemo, useState } from "react";
 import { Search, X } from "lucide-react";
+import { useT } from "@/components/i18n/language-provider";
 import { selectClass } from "@/components/master-data/fields";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -43,6 +44,7 @@ export function AssetPicker({ assets, name = "assetId", inputId = "f-assetId", d
   const listId = useId();
   const [selectedId, setSelectedId] = useState(defaultValue);
   const [categoryId, setCategoryId] = useState("");
+  const t = useT();
   const [text, setText] = useState("");
   const [open, setOpen] = useState(false);
   // Which suggestion the arrow keys point at.
@@ -103,17 +105,17 @@ export function AssetPicker({ assets, name = "assetId", inputId = "f-assetId", d
         // Step 3 done: show the chosen asset.
         <div className="flex items-start justify-between gap-3 rounded-md border bg-muted/40 px-3 py-2">
           <AssetLine asset={selected} />
-          <Button type="button" variant="ghost" size="icon" className="size-7 shrink-0" aria-label="Choose another asset"
-            title="Choose another asset" onClick={() => choose("")}>
+          <Button type="button" variant="ghost" size="icon" className="size-7 shrink-0" aria-label={t("Choose another asset")}
+            title={t("Choose another asset")} onClick={() => choose("")}>
             <X />
           </Button>
         </div>
       ) : (
         <div className="grid gap-2 sm:grid-cols-[minmax(0,14rem)_1fr]">
           {/* Step 1: category (optional). */}
-          <select aria-label="Category" value={categoryId} className={selectClass}
+          <select aria-label={t("Category")} value={categoryId} className={selectClass}
             onChange={(e) => { setCategoryId(e.target.value); setActive(0); }}>
-            <option value="">All categories ({assets.length})</option>
+            <option value="">{t("All categories")} ({assets.length})</option>
             {categories.map((c) => <option key={c.id} value={c.id}>{c.name} ({c.count})</option>)}
           </select>
 
@@ -123,7 +125,7 @@ export function AssetPicker({ assets, name = "assetId", inputId = "f-assetId", d
             <Input
               id={inputId}
               value={text}
-              placeholder="Type tag, name, serial no. or holder…"
+              placeholder={t("Type tag, name, serial no. or holder…")}
               autoComplete="off"
               required={required}
               className="pl-8"
@@ -151,10 +153,10 @@ export function AssetPicker({ assets, name = "assetId", inputId = "f-assetId", d
                     <AssetLine asset={a} />
                   </li>
                 ))}
-                {matches.length === 0 && <li className="px-2 py-1.5 text-sm text-muted-foreground">No asset matches.</li>}
+                {matches.length === 0 && <li className="px-2 py-1.5 text-sm text-muted-foreground">{t("No asset matches.")}</li>}
                 {matches.length > MAX_SUGGESTIONS && (
                   <li className="px-2 py-1.5 text-xs text-muted-foreground">
-                    {matches.length - MAX_SUGGESTIONS} more — type more or choose a category to narrow the list.
+                    {t("{n} more — type more or choose a category to narrow the list.", { n: matches.length - MAX_SUGGESTIONS })}
                   </li>
                 )}
               </ul>
@@ -168,11 +170,12 @@ export function AssetPicker({ assets, name = "assetId", inputId = "f-assetId", d
 
 /** Two lines: "AST-00012 Generator Denyo 25 kVA" and "Generator · S/N … · Held by …". */
 function AssetLine({ asset }: { asset: PickerAsset }) {
+  const t = useT();
   const details = [
     asset.categoryName,
     asset.oldTag,
     asset.serial && `S/N ${asset.serial}`,
-    asset.holder ? `Held by ${asset.holder}` : "In store / not held",
+    asset.holder ? t("Held by {name}", { name: asset.holder }) : t("In store / not held"),
   ].filter(Boolean).join(" · ");
   return (
     <div className="min-w-0 text-sm">
@@ -180,7 +183,7 @@ function AssetLine({ asset }: { asset: PickerAsset }) {
         <span className="font-mono text-xs">{asset.tag}</span>
         <span className="font-medium">{asset.name}</span>
         {asset.status !== "available" && asset.status !== "in_use" && (
-          <Badge variant="outline" className="text-[10px]">{STATUS_LABELS[asset.status]}</Badge>
+          <Badge variant="outline" className="text-[10px]">{t(STATUS_LABELS[asset.status])}</Badge>
         )}
       </div>
       <div className="truncate text-xs text-muted-foreground">{details}</div>

@@ -9,9 +9,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ROLE_LABELS } from "@/lib/permissions";
 import type { OrgRole } from "@/lib/types";
+import { useT } from "@/components/i18n/language-provider";
 
 /** Administrator form: create a colleague's login account directly, with a first password. */
 export function AddUserForm({ roles }: { roles: OrgRole[] }) {
+  const t = useT();
   const [state, formAction] = useActionState(addUser, undefined);
 
   return (
@@ -20,26 +22,26 @@ export function AddUserForm({ roles }: { roles: OrgRole[] }) {
       <FormMessage state={state} />
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="grid gap-2">
-          <Label htmlFor="add-fullName">Full name</Label>
+          <Label htmlFor="add-fullName">{t("Full name")}</Label>
           <Input id="add-fullName" name="fullName" required defaultValue={state?.values?.fullName} />
           <FieldError state={state} name="fullName" />
         </div>
         <div className="grid gap-2">
-          <Label htmlFor="add-email">E-mail (used to log in)</Label>
+          <Label htmlFor="add-email">{t("E-mail (used to log in)")}</Label>
           <Input id="add-email" name="email" type="email" required placeholder="colleague@company.com"
             defaultValue={state?.values?.email} />
           <FieldError state={state} name="email" />
         </div>
         <div className="grid gap-2">
-          <Label htmlFor="add-role">Role</Label>
+          <Label htmlFor="add-role">{t("Role")}</Label>
           {/* key: see components/master-data/fields.tsx (keeps the chosen option after an error) */}
           <select key={state?.values?.role ?? "staff"} id="add-role" name="role" defaultValue={state?.values?.role ?? "staff"}
             className="h-9 rounded-md border border-input bg-transparent px-3 text-sm shadow-xs dark:bg-input/30">
-            {roles.map((r) => <option key={r} value={r}>{ROLE_LABELS[r]}</option>)}
+            {roles.map((r) => <option key={r} value={r}>{t(ROLE_LABELS[r])}</option>)}
           </select>
         </div>
         <div className="grid gap-2">
-          <Label htmlFor="add-jobTitle">Job title (optional)</Label>
+          <Label htmlFor="add-jobTitle">{t("Job title (optional)")}</Label>
           <Input id="add-jobTitle" name="jobTitle" defaultValue={state?.values?.jobTitle} />
           <FieldError state={state} name="jobTitle" />
         </div>

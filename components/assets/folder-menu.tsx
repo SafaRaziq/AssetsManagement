@@ -3,6 +3,8 @@
 import { useState, useTransition } from "react";
 import { ContextMenu } from "radix-ui";
 import { FolderPlus, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
+import { useT } from "@/components/i18n/language-provider";
+import type { TFunction } from "@/lib/i18n";
 import {
   deleteCategoryFolder, deleteEmptyBrandFolder, moveBrandFolder, newBrandFolder, newCategoryFolder,
   renameBrandFolder, renameCategoryFolder,
@@ -36,10 +38,10 @@ export type FolderRef =
 type Dialogs = "rename" | "delete" | "move" | null;
 
 /** Shared menu items (the right-click menu and the "⋯" menu show the same ones). */
-function itemsFor(folder: FolderRef) {
+function itemsFor(folder: FolderRef, t: TFunction) {
   const noBrand = folder.kind === "brand" && folder.brandId === null;
   return {
-    rename: noBrand ? "Give these assets a brand…" : "Rename…",
+    rename: t(noBrand ? "Give these assets a brand…" : "Rename…"),
     renameDialog: (noBrand ? "move" : "rename") as Dialogs,
     // A brand folder with assets: delete = move them first. Empty folders are really deleted.
     deleteDialog: (folder.kind === "brand" && folder.count > 0 ? "move" : "delete") as Dialogs,
@@ -53,8 +55,9 @@ export function FolderWithMenu({ folder, brandNames, children }: {
   brandNames?: string[];
   children: React.ReactNode;
 }) {
+  const t = useT();
   const [dialog, setDialog] = useState<Dialogs>(null);
-  const items = itemsFor(folder);
+  const items = itemsFor(folder, t);
 
   return (
     <>
@@ -65,14 +68,14 @@ export function FolderWithMenu({ folder, brandNames, children }: {
             {/* The "⋯" button: the same menu for touch screens (no right-click there). */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <button type="button" aria-label={`Folder options for ${folder.name}`}
+                <button type="button" aria-label={t("Folder options for {name}", { name: folder.name })}
                   className="absolute top-1/2 right-2 -translate-y-1/2 rounded-md p-1 text-muted-foreground opacity-60 hover:bg-accent hover:opacity-100 focus-visible:opacity-100">
                   <MoreHorizontal className="size-4" />
                 </button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
                 <DropdownMenuItem onSelect={() => setDialog(items.renameDialog)}><Pencil /> {items.rename}</DropdownMenuItem>
-                <DropdownMenuItem variant="destructive" onSelect={() => setDialog(items.deleteDialog)}><Trash2 /> Delete…</DropdownMenuItem>
+                <DropdownMenuItem variant="destructive" onSelect={() => setDialog(items.deleteDialog)}><Trash2 /> {t("Delete…")}</DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
@@ -83,7 +86,7 @@ export function FolderWithMenu({ folder, brandNames, children }: {
               <Pencil className="size-4" /> {items.rename}
             </ContextMenu.Item>
             <ContextMenu.Item className={`${itemClass} text-destructive`} onSelect={() => setDialog(items.deleteDialog)}>
-              <Trash2 className="size-4" /> Delete…
+              <Trash2 className="size-4" /> {t("Delete…")}
             </ContextMenu.Item>
           </ContextMenu.Content>
         </ContextMenu.Portal>
@@ -108,12 +111,13 @@ export function FolderGrid({ kind, section, children }: {
   section: string;
   children: React.ReactNode;
 }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   return (
     <div className="grid gap-3">
       <div className="flex items-center justify-between gap-3">
-        <p className="text-xs text-muted-foreground">Tip: right-click a folder to rename or delete it, or the empty space for a new folder.</p>
-        <Button variant="outline" size="sm" onClick={() => setOpen(true)}><FolderPlus /> New folder</Button>
+        <p className="text-xs text-muted-foreground">{t("Tip: right-click a folder to rename or delete it, or the empty space for a new folder.")}</p>
+        <Button variant="outline" size="sm" onClick={() => setOpen(true)}><FolderPlus /> {t("New folder")}</Button>
       </div>
       <ContextMenu.Root>
         <ContextMenu.Trigger asChild>
@@ -122,7 +126,7 @@ export function FolderGrid({ kind, section, children }: {
         <ContextMenu.Portal>
           <ContextMenu.Content className={menuClass}>
             <ContextMenu.Item className={itemClass} onSelect={() => setOpen(true)}>
-              <FolderPlus className="size-4" /> New folder…
+              <FolderPlus className="size-4" /> {t("New folder…")}
             </ContextMenu.Item>
           </ContextMenu.Content>
         </ContextMenu.Portal>
@@ -154,6 +158,7 @@ function NameDialog({ title, description, label, initial, submitText, list, onSu
   list?: string[];
   onSubmit: (name: string) => void; onClose: () => void; pending: boolean; error: string | null;
 }) {
+  const t = useT();
   const [name, setName] = useState(initial);
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
@@ -168,10 +173,10 @@ function NameDialog({ title, description, label, initial, submitText, list, onSu
             <Input id="folder-name" value={name} onChange={(e) => setName(e.target.value)} autoFocus maxLength={100}
               list={list?.length ? "folder-names" : undefined} onFocus={(e) => e.target.select()} />
             {list?.length ? <datalist id="folder-names">{list.map((n) => <option key={n} value={n} />)}</datalist> : null}
-            {error && <p className="text-sm text-destructive">{error}</p>}
+            {error && <p className="text-sm text-destructive">{t(error)}</p>}
           </div>
           <DialogFooter>
-            <Button type="button" variant="ghost" onClick={onClose}>Cancel</Button>
+            <Button type="button" variant="ghost" onClick={onClose}>{t("Cancel")}</Button>
             <Button type="submit" disabled={pending || !name.trim()}>
               {pending && <MorphLoader size="sm" tone="current" />} {submitText}
             </Button>
@@ -183,24 +188,26 @@ function NameDialog({ title, description, label, initial, submitText, list, onSu
 }
 
 function NewFolderDialog({ kind, section, onClose }: { kind: "category" | "brand"; section: string; onClose: () => void }) {
+  const t = useT();
   const { pending, error, run } = useRun(onClose);
   return (
-    <NameDialog title="New folder" label={kind === "category" ? "Category name" : "Brand name"} initial=""
-      description={kind === "category"
+    <NameDialog title={t("New folder")} label={t(kind === "category" ? "Category name" : "Brand name")} initial=""
+      description={t(kind === "category"
         ? "A new category in this group, e.g. Tablet. It also appears in Master data → Categories."
-        : "A new brand for this group, e.g. Acer. It shows as an empty folder until an asset uses it."}
-      submitText="Create" pending={pending} error={error} onClose={onClose}
+        : "A new brand for this group, e.g. Acer. It shows as an empty folder until an asset uses it.")}
+      submitText={t("Create")} pending={pending} error={error} onClose={onClose}
       onSubmit={(name) => run(() => (kind === "category" ? newCategoryFolder(section, name) : newBrandFolder(section, name)))} />
   );
 }
 
 function RenameDialog({ folder, onClose }: { folder: FolderRef; onClose: () => void }) {
+  const t = useT();
   const { pending, error, run } = useRun(onClose);
   return (
-    <NameDialog title={`Rename "${folder.name}"`} label="New name" initial={folder.name} submitText="Rename"
-      description={folder.kind === "category"
+    <NameDialog title={t('Rename "{name}"', { name: folder.name })} label={t("New name")} initial={folder.name} submitText={t("Rename")}
+      description={t(folder.kind === "category"
         ? "Renames the category everywhere (asset pages, reports, Master data)."
-        : "Renames the brand everywhere it is used, also in other categories."}
+        : "Renames the brand everywhere it is used, also in other categories.")}
       pending={pending} error={error} onClose={onClose}
       onSubmit={(name) => run(() => (folder.kind === "category"
         ? renameCategoryFolder(folder.id, name)
@@ -212,16 +219,17 @@ function RenameDialog({ folder, onClose }: { folder: FolderRef; onClose: () => v
 function MoveDialog({ folder, brandNames, onClose }: {
   folder: Extract<FolderRef, { kind: "brand" }>; brandNames: string[]; onClose: () => void;
 }) {
+  const t = useT();
   const { pending, error, run } = useRun(onClose);
   const noBrand = folder.brandId === null;
-  const n = `${folder.count} ${folder.count === 1 ? "asset" : "assets"}`;
+  const n = t(folder.count === 1 ? "{n} asset" : "{n} assets", { n: folder.count });
   return (
     <NameDialog
-      title={noBrand ? "Give these assets a brand" : `Delete folder "${folder.name}"`}
+      title={noBrand ? t("Give these assets a brand") : t('Delete folder "{name}"', { name: folder.name })}
       description={noBrand
-        ? `The ${n} without a brand move into this brand (a new brand is made if it does not exist yet). The "No brand" folder then disappears.`
-        : `This folder still has ${n}. Choose the brand they move to (type a new one or pick one); their models move with them. "${folder.name}" stays in Master data.`}
-      label="Brand" initial="" submitText={noBrand ? "Move assets" : "Move and delete folder"}
+        ? t('The {n} without a brand move into this brand (a new brand is made if it does not exist yet). The "No brand" folder then disappears.', { n })
+        : t('This folder still has {n}. Choose the brand they move to (type a new one or pick one); their models move with them. "{name}" stays in Master data.', { n, name: folder.name })}
+      label={t("Brand")} initial="" submitText={t(noBrand ? "Move assets" : "Move and delete folder")}
       list={brandNames.filter((b) => b !== folder.name)}
       pending={pending} error={error} onClose={onClose}
       onSubmit={(name) => run(() => moveBrandFolder(folder.categoryId, folder.brandId, name))} />
@@ -230,29 +238,30 @@ function MoveDialog({ folder, brandNames, onClose }: {
 
 /** Delete an empty folder (a category, or a brand that no asset uses). */
 function DeleteDialog({ folder, onClose }: { folder: FolderRef; onClose: () => void }) {
+  const t = useT();
   const { pending, error, run } = useRun(onClose);
   const blocked = folder.kind === "category" && folder.count > 0;
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Delete folder &quot;{folder.name}&quot;?</DialogTitle>
+          <DialogTitle>{t('Delete folder "{name}"?', { name: folder.name })}</DialogTitle>
           <DialogDescription>
             {blocked
-              ? `This category still has ${folder.count} assets. Move them to another category first (Edit the assets), or switch the category off in Master data → Categories.`
-              : folder.kind === "category"
+              ? t("This category still has {n} assets. Move them to another category first (Edit the assets), or switch the category off in Master data → Categories.", { n: folder.count })
+              : t(folder.kind === "category"
                 ? "The category is deleted. This cannot be undone."
-                : "The brand is deleted from Master data. This cannot be undone."}
+                : "The brand is deleted from Master data. This cannot be undone.")}
           </DialogDescription>
         </DialogHeader>
-        {error && <p className="text-sm text-destructive">{error}</p>}
+        {error && <p className="text-sm text-destructive">{t(error)}</p>}
         <DialogFooter>
-          <Button variant="ghost" onClick={onClose}>{blocked ? "OK" : "Cancel"}</Button>
+          <Button variant="ghost" onClick={onClose}>{t(blocked ? "OK" : "Cancel")}</Button>
           {!blocked && (
             <Button variant="destructive" disabled={pending} onClick={() => run(() => (folder.kind === "category"
               ? deleteCategoryFolder(folder.id)
               : deleteEmptyBrandFolder(folder.brandId!)))}>
-              {pending && <MorphLoader size="sm" tone="current" />} Delete
+              {pending && <MorphLoader size="sm" tone="current" />} {t("Delete")}
             </Button>
           )}
         </DialogFooter>

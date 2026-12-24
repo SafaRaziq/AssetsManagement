@@ -7,6 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { requireAssetManager } from "@/lib/asset-pages";
 import { fetchPickerAssets } from "@/lib/asset-picker";
 import { sectionBySlug } from "@/lib/assets";
+import { getT } from "@/lib/i18n/server";
 import { buildLocationTree } from "@/lib/locations";
 import { createClient } from "@/lib/supabase/server";
 
@@ -22,6 +23,7 @@ export default async function RelocatePage({ params, searchParams }: PageProps<"
   const section = sectionBySlug((await params).section);
   if (!section) notFound();
   const wanted = (await searchParams).asset;
+  const t = await getT(); // English / Malay (lib/i18n)
 
   const supabase = await createClient();
   const [assets, { data: employees }, { data: departments }, { data: locations }, { data: movements }] = await Promise.all([
@@ -49,26 +51,26 @@ export default async function RelocatePage({ params, searchParams }: PageProps<"
   // Where each asset is now: "Aiman at HQ Shah Alam › Open office".
   const assetOptions = assets.map((a) => ({
     ...a,
-    current: `${a.holder ?? "Nobody (in store)"} at ${a.locationId ? pathOf.get(a.locationId) ?? "—" : "no location"}`,
+    current: t("{holder} at {place}", { holder: a.holder ?? t("Nobody (in store)"), place: a.locationId ? pathOf.get(a.locationId) ?? "—" : t("no location") }),
   }));
 
   return (
     <div className="grid max-w-6xl gap-6">
-      <BackLink href={`/assets/section/${section.slug}`}>{section.label}</BackLink>
+      <BackLink href={`/assets/section/${section.slug}`}>{t(section.label)}</BackLink>
       <div>
-        <h1 className="text-2xl font-semibold">Relocate · {section.label}</h1>
+        <h1 className="text-2xl font-semibold">{t("Relocate")} · {t(section.label)}</h1>
         <p className="text-muted-foreground">
-          Give an asset to a person or a department (shared), move it to another holder or place, or return it to the store.
-          Every move is kept in the asset&apos;s history.
+          {t("Give an asset to a person or a department (shared), move it to another holder or place, or return it to the store. Every move is kept in the asset's history.")}
         </p>
       </div>
 
       <Card>
         <CardHeader>
-          <CardTitle>New relocation</CardTitle>
+          <CardTitle>{t("New relocation")}</CardTitle>
           {employees?.length === 0 && (
             <CardDescription>
-              Tip: add the people who hold assets on the <Link href="/master-data/employees" className="underline">Employees</Link> page (Master data menu).
+              {t("Tip: add the people who hold assets on the Employees page (Master data menu).")}{" "}
+              <Link href="/master-data/employees" className="underline">{t("Employees")}</Link>
             </CardDescription>
           )}
         </CardHeader>
@@ -84,15 +86,15 @@ export default async function RelocatePage({ params, searchParams }: PageProps<"
               defaultAssetId={typeof wanted === "string" && assetOptions.some((a) => a.id === wanted) ? wanted : undefined}
             />
           ) : (
-            <p className="text-muted-foreground">There are no assets in {section.label} yet.</p>
+            <p className="text-muted-foreground">{t("There are no assets in {section} yet.", { section: t(section.label) })}</p>
           )}
         </CardContent>
       </Card>
 
       <Card>
         <CardHeader>
-          <CardTitle>Recent relocations</CardTitle>
-          <CardDescription>The latest 10 moves in {section.label}. Open an asset to see all of its history.</CardDescription>
+          <CardTitle>{t("Recent relocations")}</CardTitle>
+          <CardDescription>{t("The latest 10 moves in {section}. Open an asset to see all of its history.", { section: t(section.label) })}</CardDescription>
         </CardHeader>
         <CardContent>
           <MovementHistory movements={movements ?? []} locationPath={pathOf} showAsset />

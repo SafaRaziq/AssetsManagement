@@ -98,7 +98,7 @@ export function MoneyField({ name, label, currency, state, defaultValue, hint, p
           autoComplete="off"
           required={required}
           defaultValue={startText}
-          placeholder={placeholder ?? "0.00"}
+          placeholder={t(placeholder ?? "0.00")}
           onChange={handleChange}
           onBlur={(e) => { e.target.value = addCents(formatMoneyInput(e.target.value)); }}
           style={{ paddingLeft: `${symbol.length * 0.6 + 2.25}rem` }}

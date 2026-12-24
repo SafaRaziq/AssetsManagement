@@ -9,6 +9,7 @@ import { buildLocationTree } from "@/lib/locations";
 import { requireOrg } from "@/lib/org";
 import { ROLES, ROLE_DESCRIPTIONS, ROLE_LABELS, can } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
+import { getT } from "@/lib/i18n/server";
 
 export const metadata = { title: "My profile" };
 
@@ -18,6 +19,7 @@ export const metadata = { title: "My profile" };
  * there is none, and ask an Administrator for a different role.
  */
 export default async function ProfilePage() {
+  const t = await getT(); // English / Malay (lib/i18n)
   const user = await requireUser();
   const supabase = await createClient();
   const { data: profile } = await supabase
@@ -64,12 +66,12 @@ export default async function ProfilePage() {
 
   return (
     <div className="grid max-w-3xl gap-6">
-      <h1 className="text-2xl font-semibold">My profile</h1>
+      <h1 className="text-2xl font-semibold">{t("My profile")}</h1>
 
       <Card>
         <CardHeader>
-          <CardTitle>Account details</CardTitle>
-          <CardDescription>This name is shown to your colleagues in the system.</CardDescription>
+          <CardTitle>{t("Account details")}</CardTitle>
+          <CardDescription>{t("This name is shown to your colleagues in the system.")}</CardDescription>
         </CardHeader>
         <CardContent>
           <ProfileForm fullName={profile?.full_name ?? ""} email={profile?.email ?? user.email ?? ""} />
@@ -78,9 +80,9 @@ export default async function ProfilePage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>My staff information</CardTitle>
+          <CardTitle>{t("My staff information")}</CardTitle>
           <CardDescription>
-            Your record in {organization.name}. Ask an administrator or ICT Officer if something is wrong.
+            {t("Your record in {company}. Ask an administrator or ICT Officer if something is wrong.", { company: organization.name })}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -96,7 +98,7 @@ export default async function ProfilePage() {
                 ["Phone", employee.phone],
               ] as const).map(([label, value]) => (
                 <div key={label} className="contents">
-                  <dt className="text-sm text-muted-foreground">{label}</dt>
+                  <dt className="text-sm text-muted-foreground">{t(label)}</dt>
                   <dd className="text-sm">{value || "—"}</dd>
                 </div>
               ))}
@@ -105,8 +107,7 @@ export default async function ProfilePage() {
             choices && (
               <div className="grid gap-4">
                 <p className="text-sm text-muted-foreground">
-                  You have no staff record yet. Fill this in once: you then appear in the staff list and assets can
-                  be assigned to you. The ICT Officer adds your staff number.
+                  {t("You have no staff record yet. Fill this in once: you then appear in the staff list and assets can be assigned to you. The ICT Officer adds your staff number.")}
                 </p>
                 <RegisterEmployeeForm fullName={profile?.full_name ?? ""} {...choices} />
               </div>
@@ -117,36 +118,34 @@ export default async function ProfilePage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>My role</CardTitle>
-          <CardDescription>What you can do in the system.</CardDescription>
+          <CardTitle>{t("My role")}</CardTitle>
+          <CardDescription>{t("What you can do in the system.")}</CardDescription>
         </CardHeader>
         <CardContent className="grid gap-4">
           <div>
-            <Badge variant="secondary">{ROLE_LABELS[role]}</Badge>
-            <p className="mt-2 text-sm text-muted-foreground">{ROLE_DESCRIPTIONS[role]}</p>
+            <Badge variant="secondary">{t(ROLE_LABELS[role])}</Badge>
+            <p className="mt-2 text-sm text-muted-foreground">{t(ROLE_DESCRIPTIONS[role])}</p>
           </div>
 
           {/* The last answer to a request (approved / declined), if there was one. */}
           {lastRequest && !waiting && (
             <p className="text-sm text-muted-foreground">
-              Your request for {ROLE_LABELS[lastRequest.requested_role]} was{" "}
-              <span className="font-medium text-foreground">{lastRequest.status === "approved" ? "approved" : "declined"}</span>
-              {lastRequest.decided_at && <> on {formatDate(lastRequest.decided_at)}</>}.
-              {lastRequest.decision_note && <> Note: {lastRequest.decision_note}</>}
+              {t(lastRequest.status === "approved" ? "Your request for {role} was approved" : "Your request for {role} was declined", { role: t(ROLE_LABELS[lastRequest.requested_role]) })}
+              {lastRequest.decided_at && <> {t("on {date}", { date: formatDate(lastRequest.decided_at) })}</>}.
+              {lastRequest.decision_note && <> {t("Note: {note}", { note: lastRequest.decision_note })}</>}
             </p>
           )}
 
           {isAdministrator ? (
-            <p className="text-sm text-muted-foreground">Administrators change roles on Users &amp; members.</p>
+            <p className="text-sm text-muted-foreground">{t("Administrators change roles on Users & members.")}</p>
           ) : waiting ? (
             <p className="flex items-center gap-2 rounded-md bg-amber-500/10 px-3 py-2 text-sm text-amber-800 dark:text-amber-300">
               <Clock className="size-4 shrink-0" />
-              You asked to become {ROLE_LABELS[lastRequest.requested_role]} on {formatDate(lastRequest.created_at)}.
-              Waiting for an Administrator.
+              {t("You asked to become {role} on {date}. Waiting for an Administrator.", { role: t(ROLE_LABELS[lastRequest.requested_role]), date: formatDate(lastRequest.created_at) })}
             </p>
           ) : (
             <div className="grid gap-2 border-t pt-4">
-              <h3 className="text-sm font-medium">Request a different role</h3>
+              <h3 className="text-sm font-medium">{t("Request a different role")}</h3>
               <RoleRequestForm roles={askable} />
             </div>
           )}
@@ -155,8 +154,8 @@ export default async function ProfilePage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Change password</CardTitle>
-          <CardDescription>Minimum 8 characters. You stay logged in after changing it.</CardDescription>
+          <CardTitle>{t("Change password")}</CardTitle>
+          <CardDescription>{t("Minimum 8 characters. You stay logged in after changing it.")}</CardDescription>
         </CardHeader>
         <CardContent>
           <ChangePasswordForm />

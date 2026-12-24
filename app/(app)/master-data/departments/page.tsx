@@ -6,10 +6,12 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { activeLabel, requireMasterDataAccess } from "@/lib/master-data";
 import { createClient } from "@/lib/supabase/server";
+import { getT } from "@/lib/i18n/server";
 
 export const metadata = { title: "Departments" };
 
 export default async function DepartmentsPage() {
+  const t = await getT(); // English / Malay (lib/i18n)
   const { organization } = await requireMasterDataAccess();
   const supabase = await createClient();
 
@@ -29,7 +31,7 @@ export default async function DepartmentsPage() {
   ]);
 
   const members = (memberRows ?? [])
-    .map((m) => ({ userId: m.user_id, name: m.profile?.full_name || m.profile?.email || "Unknown" }))
+    .map((m) => ({ userId: m.user_id, name: m.profile?.full_name || m.profile?.email || t("Unknown") }))
     .sort((a, b) => a.name.localeCompare(b.name));
   const nameOf = new Map(members.map((m) => [m.userId, m.name]));
 
@@ -37,8 +39,8 @@ export default async function DepartmentsPage() {
     <div className="grid max-w-5xl gap-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold">Departments</h1>
-          <p className="text-muted-foreground">Teams that assets can belong to, e.g. Finance or IT.</p>
+          <h1 className="text-2xl font-semibold">{t("Departments")}</h1>
+          <p className="text-muted-foreground">{t("Teams that assets can belong to, e.g. Finance or IT.")}</p>
         </div>
         <DepartmentDialog members={members} />
       </div>
@@ -49,11 +51,11 @@ export default async function DepartmentsPage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Name</TableHead>
-                  <TableHead>Code</TableHead>
-                  <TableHead>Head</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead>{t("Name")}</TableHead>
+                  <TableHead>{t("Code")}</TableHead>
+                  <TableHead>{t("Head")}</TableHead>
+                  <TableHead>{t("Status")}</TableHead>
+                  <TableHead className="text-right">{t("Actions")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -63,13 +65,13 @@ export default async function DepartmentsPage() {
                     <TableCell className="font-mono text-xs">{d.code ?? "—"}</TableCell>
                     <TableCell>{d.head_user_id ? nameOf.get(d.head_user_id) : "—"}</TableCell>
                     <TableCell>
-                      <Badge variant={d.is_active ? "secondary" : "outline"}>{activeLabel(d.is_active)}</Badge>
+                      <Badge variant={d.is_active ? "secondary" : "outline"}>{t(activeLabel(d.is_active))}</Badge>
                     </TableCell>
                     <TableCell>
                       <div className="flex items-start justify-end gap-2">
                         <DepartmentDialog department={d} members={members} />
                         <DeleteButton action={deleteDepartment.bind(null, d.id)}
-                          confirmMessage={`Delete the department "${d.name}"?`} />
+                          confirmMessage={t('Delete the department "{name}"?', { name: d.name })} />
                       </div>
                     </TableCell>
                   </TableRow>
@@ -77,7 +79,7 @@ export default async function DepartmentsPage() {
               </TableBody>
             </Table>
           ) : (
-            <p className="py-8 text-center text-muted-foreground">No departments yet. Add your first one.</p>
+            <p className="py-8 text-center text-muted-foreground">{t("No departments yet. Add your first one.")}</p>
           )}
         </CardContent>
       </Card>

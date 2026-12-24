@@ -256,8 +256,13 @@ Any asset type (IT, vehicles, furniture, office equipment, machinery…).
 - English ⇄ Malay (2026-12-22): BM / EN button (top bar + login pages), cookie `lang`, `html lang`. `t()` from
   `lib/i18n` (server `getT()`, client `useT()`, `<Tr>`), dictionary `lib/i18n/ms.ts` (missing text stays English,
   on purpose). Translated: menu, login/sign-up, dashboard, asset menu, asset requests, maintenance list + job page +
-  photos, status/role labels, shared form fields/messages, undertaking form (prints in the chosen language). Other pages
-  still English. Malay text is longer: check layouts (the form must stay ONE A4 page). pgTAP 425 total; 15 browser checks.
+  photos, status/role labels, shared form fields/messages, undertaking form (prints in the chosen language).
+  2026-12-24: EVERY app page translated (assets, folders, relocate, master data + pop-ups, disposals, reports, settings,
+  notifications incl. the fixed titles from the DB, setup / invite, print labels, server + Zod messages, bulk import).
+  Shared parts translate their own English props: FormDialog, ButtonDialog, DeleteButton, StatTile, BackLink, fields.tsx
+  (also placeholders), SubmitButton. On purpose still English: the paper forms (paper-form.tsx), printed stickers, export
+  files (Excel / CSV column names), data typed by users. Malay text is longer: check layouts (the form must stay ONE A4
+  page). pgTAP 425 total; 15 browser checks + 60 Malay checks (2026-12-24).
 - Demo data part 4 (2026-12-23): `scripts/demo-command-center.mjs`: categories Monitor + "TV & video wall", brands
   Samsung/LG, room "Command Center" (video wall, 75" displays, operator monitors + workstations), TVs in Meeting Room /
   Reception, 4 requestable spare monitors, a 24" monitor per desktop user (AST-00169…195); `fixDemoDetails()` corrected

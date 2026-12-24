@@ -244,8 +244,10 @@ up in `lib/i18n/ms.ts`. A text that is not in the dictionary simply stays Englis
 1. **Use t() in the page**: Server Component `const t = await getT();` (from `lib/i18n/server.ts`),
    Client Component `const t = useT();` (from `components/i18n/language-provider.tsx`), then
    `{t("Save changes")}`. With a number or a name: `t("{n} assets", { n: count })`.
-   Labels and hints of `TextField`, `SelectField`, ... and `FormMessage` texts are translated
-   automatically.
+   Labels, hints and placeholders of `TextField`, `SelectField`, ... and `FormMessage` texts are
+   translated automatically, and so are the English props of `FormDialog` (title, description,
+   submit text), `ButtonDialog`, `DeleteButton` (label, confirm question), `StatTile` and `BackLink`.
+   Messages returned by Server Actions and Zod schemas are English keys too: add them to the dictionary.
 2. **Add one line** to `MS` in `lib/i18n/ms.ts`: `"Save changes": "Simpan perubahan",`. The English
    text must match exactly (capitals, dots, `{placeholders}`).
 
