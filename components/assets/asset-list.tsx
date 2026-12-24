@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, Folder, MapPinned, Plus, Printer, Search } from "lucide-react";
+import { ChevronLeft, ChevronRight, FileUp, Folder, MapPinned, Plus, Printer, Search } from "lucide-react";
 import { AssetPicture } from "@/components/assets/asset-picture";
 import { StatusBadge } from "@/components/assets/status-badge";
 import { SelectAllCheckbox } from "@/components/labels/select-all-checkbox";
@@ -132,6 +132,12 @@ export async function AssetList({ params, section }: Props) {
             {isManager && section && (
               <Button variant="outline" asChild>
                 <Link href={`/assets/section/${section.slug}/relocate`}><MapPinned /> Relocate</Link>
+              </Button>
+            )}
+            {/* Bulk import (many assets from Excel / CSV): only on the full list, not in the sidebar. */}
+            {isManager && !section && (
+              <Button variant="outline" asChild>
+                <Link href="/assets/import"><FileUp /> Import</Link>
               </Button>
             )}
             {isManager && (

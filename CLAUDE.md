@@ -323,7 +323,7 @@ Any asset type (IT, vehicles, furniture, office equipment, machinery…).
   Asset request print (/print/undertaking/[id]) restyled as Asset Request Form IT/ARF/001; the paper forms print in ENGLISH
   like the originals (`components/print/paper-form.tsx`). pgTAP 22_item_requests (28): 506 total. 21 browser checks.
 - Dashboard layout (2026-12-23, after "too crowded" twice): banner = greeting + "Needs attention" drop-down top right (`components/dashboard/attention-menu.tsx`, radix Popover: waiting requests, low stock, expiring soon) + filters + slim strip of 6 numbers (`Stat`). Then CHARTS FIRST in 4 tabs (`chart-tabs.tsx`, only the open tab is drawn): Overview (status, value by asset group, purchases, top categories), Value & age (purchase cost vs book value per group, asset age), Departments & rooms, Warranty & maintenance (warranty doughnut, maintenance cost last 12 months). New chart shapes in charts.tsx: HorizontalBars, SimpleColumns, PairedColumns, LegendDoughnut. Below: Asset groups (hidden by default) + Recent activity, each with Hide / Show (cookie `dashboard_hidden`). 13 browser checks.
-- Phase 9 (bulk import) SKIPPED (student's choice 2026-12-23): future work in the report.
+- Phase 9 (bulk import): skipped 2026-12-23, then BUILT 2026-12-24 at the student's request (see the Bulk import note below).
 - Phase 10 audit log (2026-12-23): done. `audit_log` (23 tables now), written ONLY by trigger `audit_row_change()` on 18 tables
   (not notifications / asset_movements / access_requests / profiles); UPDATE keeps only changed fields (old + new), skips id,
   created/updated_at/_by, invitation token, next_asset_number; actor name + role copied; `asset_id` links maintenance /
@@ -354,3 +354,10 @@ Any asset type (IT, vehicles, furniture, office equipment, machinery…).
   members: card "Password reset requests" (Set new password = `resetForgottenPassword`, admin client; Dismiss) +
   sidebar badge; setting a password in Edit user also closes the request (`close_password_reset`). pgTAP 25 (16): 565 total.
   Browser-tested logged-out side (6 checks); the Administrator side needs an Admin login (there is no demo Admin).
+- Bulk import (2026-12-24): /assets/import, NOT in the sidebar: "Import" button on All assets (Admin + ICT Officer).
+  Template `/assets/import/template?format=xlsx|csv` (Excel has a "Lists" sheet from Master data). `lib/asset-import.ts`:
+  IMPORT_COLUMNS, readImportFile (read-excel-file/node or own CSV parser), loadLookups, checkRows (names must exist in
+  Master data; serial / old tag must be new; holder = staff no. or department -> In use; Available / Damaged / Lost;
+  max 500 rows, 2 MB). Messages are {text, vars} so the page translates them. `actions.ts`: checkImport (saves nothing),
+  runImport (checks again, ONE insert = all or nothing, then relocate_asset per held row, reason "Imported from a file").
+  Test assets AST-00221 / AST-00222 ("UAT import test ...") were left on the cloud: only an Administrator can delete them.
