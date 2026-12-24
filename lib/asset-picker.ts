@@ -1,4 +1,4 @@
-import type { AssetSection, AssetStatus } from "@/lib/assets";
+import { holderLabel, type AssetSection, type AssetStatus } from "@/lib/assets";
 import type { createClient } from "@/lib/supabase/server";
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
@@ -17,13 +17,15 @@ export type PickerAsset = {
   name: string;
   oldTag: string | null;
   serial: string | null;
-  /** Name of the employee who holds it, if any. */
+  /** Who holds it: "Aiman" or "Administration (shared)", null = nobody. */
   holder: string | null;
   categoryId: string;
   categoryName: string;
   status: AssetStatus;
   locationId: string | null;
   employeeId: string | null;
+  /** The department that holds it (shared asset), if any. */
+  departmentId: string | null;
 };
 
 type Options = {
@@ -41,7 +43,7 @@ export async function fetchPickerAssets(
 ): Promise<PickerAsset[]> {
   let query = supabase
     .from("assets")
-    .select("id, asset_tag, old_tag, name, serial_number, status, category_id, location_id, assigned_employee_id, category:asset_categories!inner(name, section), holder:employees(full_name)")
+    .select("id, asset_tag, old_tag, name, serial_number, status, category_id, location_id, assigned_employee_id, assigned_department_id, category:asset_categories!inner(name, section), holder:employees(full_name), held_department:departments!assets_assigned_department_fk(name)")
     .eq("organization_id", organizationId)
     .order("asset_tag");
   if (section) query = query.eq("category.section", section);
@@ -54,12 +56,13 @@ export async function fetchPickerAssets(
     name: a.name,
     oldTag: a.old_tag,
     serial: a.serial_number,
-    holder: a.holder?.full_name ?? null,
+    holder: holderLabel(a.holder, a.held_department),
     categoryId: a.category_id,
     categoryName: a.category.name,
     status: a.status,
     locationId: a.location_id,
     employeeId: a.assigned_employee_id,
+    departmentId: a.assigned_department_id,
   }));
 }
 

@@ -12,6 +12,24 @@ const optionalText = (max: number) =>
 
 const optionalId = z.union([z.literal("").transform(() => null), z.uuid()]).prefault("");
 
+/**
+ * The "Held by" drop-down (components/assets/holder-select.tsx) sends ONE value:
+ *   ""             -> nobody (a spare in the store)
+ *   "emp:<uuid>"   -> a person (employee)
+ *   "dept:<uuid>"  -> a whole department (shared printer, Wi-Fi, TV...)
+ * It becomes { employeeId, departmentId }, at most one of them filled in.
+ */
+const holderField = z
+  .union([
+    z.literal(""),
+    z.string().regex(/^(emp|dept):[0-9a-f-]{36}$/i, "Choose a holder from the list"),
+  ])
+  .prefault("")
+  .transform((v) => ({
+    employeeId: v.startsWith("emp:") ? v.slice(4) : null,
+    departmentId: v.startsWith("dept:") ? v.slice(5) : null,
+  }));
+
 /** "" -> null, "2027-03-01" stays as text (the database column is a DATE). */
 const optionalDate = z
   .union([z.literal("").transform(() => null), z.iso.date("Enter a valid date")])
@@ -31,8 +49,8 @@ export const assetSchema = z
     oldTag: optionalText(100),
     brandId: optionalId,
     modelId: optionalId,
-    // Only on "New asset": hand it to an employee straight away (optional).
-    assignEmployeeId: optionalId,
+    // Only on "New asset": hand it to a person or a department straight away (optional).
+    assignHolder: holderField,
     assignedAt: optionalDate,
     purchaseDate: optionalDate,
     purchaseCost: z
@@ -118,7 +136,7 @@ export function parseCustomFields(definitions: FieldDefinition[], values: Record
 /** Relocate form: who gets the asset and where it goes. "" = nobody / no location. */
 export const relocateSchema = z.object({
   assetId: z.uuid("Choose an asset"),
-  toEmployeeId: optionalId,
+  toHolder: holderField,
   toLocationId: optionalId,
   movedAt: z.iso.date("Enter a valid date"),
   reason: optionalText(500),

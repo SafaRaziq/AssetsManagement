@@ -61,7 +61,7 @@ export async function AssetList({ params, section }: Props) {
     .from("assets")
     // "!inner" = only assets that HAVE a category row matching the filters below,
     // which lets us filter on the category's section.
-    .select("id, asset_tag, old_tag, name, status, photo_path, location_id, category:asset_categories!inner(name, section), brand:brands(name), model:models(name), holder:employees(full_name, job_title)",
+    .select("id, asset_tag, old_tag, name, status, photo_path, location_id, category:asset_categories!inner(name, section), brand:brands(name), model:models(name), holder:employees(full_name, job_title), held_department:departments!assets_assigned_department_fk(name)",
       { count: "exact" })
     .eq("organization_id", organization.id);
   if (section) query = query.eq("category.section", section.value);
@@ -231,6 +231,12 @@ export async function AssetList({ params, section }: Props) {
                           <>
                             <div>{a.holder.full_name}</div>
                             {a.holder.job_title && <div className="text-xs text-muted-foreground">{a.holder.job_title}</div>}
+                          </>
+                        ) : a.held_department ? (
+                          // A whole department holds it (shared printer, Wi-Fi, TV...).
+                          <>
+                            <div>{a.held_department.name}</div>
+                            <div className="text-xs text-muted-foreground">Shared</div>
                           </>
                         ) : "—"}
                       </TableCell>

@@ -1,5 +1,5 @@
 import "server-only";
-import { SECTION_LABELS, STATUS_LABELS, type AssetStatus } from "@/lib/assets";
+import { SECTION_LABELS, STATUS_LABELS, holderLabel, type AssetStatus } from "@/lib/assets";
 import { DISPOSAL_METHOD_LABELS } from "@/lib/disposal";
 import { formatMoney, formatNumber } from "@/lib/format";
 import { buildLocationTree, selfAndDescendantIds } from "@/lib/locations";
@@ -60,7 +60,7 @@ const sum = (values: (number | null)[]) => values.reduce<number>((total, v) => t
 async function loadAssets({ supabase, organizationId }: Context) {
   const [assets, { data: locations }] = await Promise.all([
     fetchAll((from, to) => supabase.from("assets")
-      .select("id, asset_tag, old_tag, name, status, serial_number, purchase_date, purchase_cost, supplier, warranty_expiry, custom_fields, category_id, department_id, location_id, assigned_employee_id, category:asset_categories(name, section, useful_life_months), brand:brands(name), model:models(name), department:departments(name), holder:employees(staff_no, full_name, job_title, department_id, department:departments(name))")
+      .select("id, asset_tag, old_tag, name, status, serial_number, purchase_date, purchase_cost, supplier, warranty_expiry, custom_fields, category_id, department_id, location_id, assigned_employee_id, category:asset_categories(name, section, useful_life_months), brand:brands(name), model:models(name), department:departments!assets_organization_id_department_id_fkey(name), held_department:departments!assets_assigned_department_fk(name), holder:employees(staff_no, full_name, job_title, department_id, department:departments(name))")
       .eq("organization_id", organizationId)
       .order("asset_tag")
       .range(from, to)),
@@ -114,7 +114,7 @@ async function registerReport(filters: ReportFilters, ctx: Context): Promise<Rep
     return [
       a.asset_tag, a.old_tag, a.name, a.category?.section ? SECTION_LABELS[a.category.section] : null, a.category?.name ?? null,
       [a.brand?.name, a.model?.name].filter(Boolean).join(" ") || null, a.serial_number, STATUS_LABELS[a.status],
-      a.holder?.full_name ?? null, a.department?.name ?? null, a.location_id ? pathOf.get(a.location_id) ?? null : null,
+      holderLabel(a.holder, a.held_department), a.department?.name ?? null, a.location_id ? pathOf.get(a.location_id) ?? null : null,
       a.purchase_date, a.purchase_cost, a.status === "disposed" ? 0 : value, a.supplier, a.warranty_expiry,
     ];
   });
@@ -255,7 +255,7 @@ async function expiryReport(filters: ReportFilters, ctx: Context): Promise<Repor
     const left = daysLeft(date);
     return [
       left < 0 ? "Expired" : left <= 30 ? "Within 30 days" : "Coming up", date, left, what,
-      a.asset_tag, a.name, a.category?.name ?? null, a.holder?.full_name ?? null,
+      a.asset_tag, a.name, a.category?.name ?? null, holderLabel(a.holder, a.held_department),
       a.location_id ? pathOf.get(a.location_id) ?? null : null,
     ];
   });

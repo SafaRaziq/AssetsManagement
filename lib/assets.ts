@@ -37,7 +37,7 @@ export const STATUS_LABELS: Record<AssetStatus, string> = {
 export const EDITABLE_STATUSES = ["available", "in_use", "under_maintenance", "damaged", "lost"] as const satisfies AssetStatus[];
 
 /**
- * The statuses the form offers. Someone holds the asset -> it can stay In use or
+ * The statuses the form offers. Someone (a person or a department) holds the asset -> it can stay In use or
  * become Damaged / Lost (the holder is kept). Nobody holds it -> Available instead
  * of In use ("In use" is set by Relocate, when it is given to someone).
  */
@@ -46,6 +46,25 @@ export function statusChoices(hasHolder: boolean): AssetStatus[] {
     ? ["in_use", "under_maintenance", "damaged", "lost"]
     : ["available", "under_maintenance", "damaged", "lost"];
 }
+
+/**
+ * Who holds an asset, as one line of text. The holder is a PERSON
+ * (assets.assigned_employee_id) or a whole DEPARTMENT for shared things like a
+ * printer or a Wi-Fi point (assets.assigned_department_id), never both.
+ *   holderLabel({ full_name: "Aiman" }, null)          -> "Aiman"
+ *   holderLabel(null, { name: "Administration" }, t)   -> "Administration (shared)"
+ *   holderLabel(null, null)                            -> null (nobody: a spare)
+ */
+export function holderLabel(
+  person: { full_name: string } | null | undefined,
+  department: { name: string } | null | undefined,
+  t: (text: string) => string = (text) => text,
+): string | null {
+  if (person) return person.full_name;
+  if (department) return `${department.name} ${t("(shared)")}`;
+  return null;
+}
+
 
 /** Storage bucket for asset photos/documents (private, see the Phase 3 migration). */
 export const ASSET_FILES_BUCKET = "asset-files";

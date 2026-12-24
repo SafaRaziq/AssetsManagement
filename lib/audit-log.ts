@@ -67,7 +67,7 @@ const FIELD_LABELS: Record<string, string> = {
   location_id: "Location", parent_id: "Inside", status: "Status", purchase_date: "Purchase date",
   purchase_cost: "Purchase cost", supplier: "Supplier", warranty_expiry: "Warranty until", serial_number: "Serial number",
   photo_path: "Photo", notes: "Notes", custom_fields: "Extra fields", brand_id: "Brand", model_id: "Model",
-  assigned_employee_id: "Holder", requestable: "Open for asset requests", full_name: "Full name", staff_no: "Staff no.",
+  assigned_employee_id: "Holder", assigned_department_id: "Held by department", requestable: "Open for asset requests", full_name: "Full name", staff_no: "Staff no.",
   email: "E-mail", phone: "Phone", job_title: "Job title", user_id: "User", is_active: "Active", role: "Role",
   asset_id: "Asset", employee_id: "Employee", requested_by: "Requested by", reviewed_by: "Reviewed by",
   reviewed_at: "Reviewed at", review_notes: "Review notes", cancelled_by: "Cancelled by", completed_by: "Completed by",
@@ -93,7 +93,7 @@ export function fieldLabel(key: string) {
 /** Fields that hold the id of another row: shown as that row's name instead of a long code. */
 const ID_FIELDS = new Set([
   "category_id", "department_id", "location_id", "parent_id", "brand_id", "model_id", "assigned_employee_id",
-  "employee_id", "asset_id", "maintenance_id", "user_id", "head_user_id", "requested_by", "reviewed_by",
+  "assigned_department_id", "employee_id", "asset_id", "maintenance_id", "user_id", "head_user_id", "requested_by", "reviewed_by",
   "cancelled_by", "completed_by", "invited_by", "accepted_by", "decided_by",
 ]);
 

@@ -33,7 +33,7 @@ export default async function BrandFolderPage({ params }: PageProps<"/assets/sec
   if (!category || !brand) notFound();
 
   let query = supabase.from("assets")
-    .select("id, asset_tag, old_tag, name, serial_number, status, location_id, model:models(name), holder:employees(full_name, job_title)")
+    .select("id, asset_tag, old_tag, name, serial_number, status, location_id, model:models(name), holder:employees(full_name, job_title), held_department:departments!assets_assigned_department_fk(name)")
     .eq("organization_id", organization.id)
     .eq("category_id", category.id);
   query = noBrand ? query.is("brand_id", null) : query.eq("brand_id", brandId);

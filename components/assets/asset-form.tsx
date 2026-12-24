@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useActionState, useState } from "react";
 import { saveAsset } from "@/app/(app)/assets/actions";
 import { quickAddBrand, quickAddModel } from "@/app/(app)/master-data/actions";
+import { HolderSelect } from "@/components/assets/holder-select";
 import { QuickAdd } from "@/components/assets/quick-add";
 import { FieldError, FormMessage } from "@/components/forms/form-message";
 import { MoneyField } from "@/components/forms/money-field";
@@ -29,7 +30,7 @@ type Props = {
     | "id" | "asset_tag" | "name" | "category_id" | "department_id" | "location_id" | "status" | "serial_number"
     | "old_tag" | "brand_id" | "model_id"
     | "purchase_date" | "purchase_cost" | "supplier" | "warranty_expiry" | "notes" | "custom_fields"
-    | "requestable" | "assigned_employee_id"
+    | "requestable" | "assigned_employee_id" | "assigned_department_id"
   >;
   /** Categories with their section (IT, vehicle, ...). */
   categories: (Option & { section: AssetSection })[];
@@ -88,7 +89,9 @@ export function AssetForm({
   const categoryName = categories.find((c) => c.value === categoryId)?.label;
   // "Disposed" is set by its workflow, not by this form.
   const statusEditable = !asset || (EDITABLE_STATUSES as readonly AssetStatus[]).includes(asset.status);
-  const choices = statusChoices(Boolean(asset?.assigned_employee_id));
+  // Held by a person or a department -> In use / Damaged / Lost; nobody -> Available / ...
+  const hasHolder = Boolean(asset?.assigned_employee_id || asset?.assigned_department_id);
+  const choices = statusChoices(hasHolder);
 
   // Field names per step: after a server error the form opens the step with the problem.
   const customNames = categoryFields.map((f) => `cf_${f.field_key}`);
@@ -193,13 +196,13 @@ export function AssetForm({
         {
           title: "Where & who",
           description: t("Its status, where it is kept and who uses it. All optional except the status."),
-          fields: ["status", "departmentId", "locationId", "assignEmployeeId", "assignedAt", "requestable"],
+          fields: ["status", "departmentId", "locationId", "assignHolder", "assignedAt", "requestable"],
           content: <div className="grid gap-5">
             <div className="grid items-start gap-4 sm:grid-cols-2">
           {statusEditable ? (
             <SelectField name="status" label="Status" state={state} defaultValue={asset?.status ?? "available"}
               options={choices.map((s) => ({ value: s, label: STATUS_LABELS[s] }))}
-              hint={asset?.assigned_employee_id
+              hint={hasHolder
                 ? "Damaged / Lost keep the holder. To take it back, use Relocate."
                 : "“In use” is set by Relocate, “Disposed” by the disposal workflow."} />
           ) : (
@@ -214,13 +217,13 @@ export function AssetForm({
           <SelectField name="locationId" label="Location" state={state} defaultValue={asset?.location_id ?? ""}
             options={[{ value: "", label: "— None —" }, ...locations]} />
             </div>
-            {!asset && employees.length > 0 && (
+            {!asset && (employees.length > 0 || departments.length > 0) && (
               <div className="grid gap-4 rounded-lg border border-dashed p-4 sm:grid-cols-2">
                 <p className="text-sm text-muted-foreground sm:col-span-2">
-                  {t("Hand the asset to an employee straight away (optional). Later moves are done with Relocate.")}
+                  {t("Hand the asset to a person or a whole department (shared, e.g. a printer) straight away (optional). Later moves are done with Relocate.")}
                 </p>
-            <SelectField name="assignEmployeeId" label="Assigned to" state={state} defaultValue=""
-              options={[{ value: "", label: "— Nobody (in store) —" }, ...employees]} />
+            <HolderSelect name="assignHolder" label="Held by" state={state} defaultValue=""
+              departments={departments} employees={employees} nobodyLabel="— Nobody (spare, in store) —" />
             <TextField name="assignedAt" label="Assigned date" type="date" state={state}
               defaultValue={new Date().toISOString().slice(0, 10)} hint="Can be in the past for older hand-outs." />
               </div>

@@ -8,6 +8,7 @@ import { StatusBadge } from "@/components/assets/status-badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireUser } from "@/lib/auth";
+import { holderLabel } from "@/lib/assets";
 import { DISPOSAL_METHOD_LABELS } from "@/lib/disposal";
 import { formatDate, formatDateTime, formatMoney } from "@/lib/format";
 import { requireOrg } from "@/lib/org";
@@ -41,7 +42,7 @@ export default async function DisposalPage({ params, searchParams }: PageProps<"
   const supabase = await createClient();
   const { data: r } = await supabase
     .from("disposal_requests")
-    .select("*, asset:assets(id, asset_tag, old_tag, name, status, purchase_cost, purchase_date, holder:employees(full_name)), requester:profiles!disposal_requests_requested_by_fkey(full_name), reviewer:profiles!disposal_requests_reviewed_by_fkey(full_name), completer:profiles!disposal_requests_completed_by_fkey(full_name), canceller:profiles!disposal_requests_cancelled_by_fkey(full_name)")
+    .select("*, asset:assets(id, asset_tag, old_tag, name, status, purchase_cost, purchase_date, holder:employees(full_name), held_department:departments!assets_assigned_department_fk(name)), requester:profiles!disposal_requests_requested_by_fkey(full_name), reviewer:profiles!disposal_requests_reviewed_by_fkey(full_name), completer:profiles!disposal_requests_completed_by_fkey(full_name), canceller:profiles!disposal_requests_cancelled_by_fkey(full_name)")
     .eq("organization_id", organization.id)
     .eq("id", id)
     .maybeSingle();
@@ -75,7 +76,7 @@ export default async function DisposalPage({ params, searchParams }: PageProps<"
         </h1>
         <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
           Asset now: <StatusBadge status={r.asset.status} />
-          {r.asset.holder && <span>held by {r.asset.holder.full_name}</span>}
+          {holderLabel(r.asset.holder, r.asset.held_department) && <span>held by {holderLabel(r.asset.holder, r.asset.held_department)}</span>}
           {r.asset.purchase_cost !== null && (
             <span>· bought for {money(r.asset.purchase_cost)} on {formatDate(r.asset.purchase_date)}</span>
           )}

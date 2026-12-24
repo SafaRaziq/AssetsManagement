@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { holderLabel } from "@/lib/assets";
 import { formatDate } from "@/lib/format";
 
 /** One row of asset_movements, with names already joined in. */
@@ -11,6 +12,9 @@ export type Movement = {
   to_location_id: string | null;
   from_employee: { full_name: string } | null;
   to_employee: { full_name: string } | null;
+  /** A department held it before / after the move (shared asset). */
+  from_department?: { name: string } | null;
+  to_department?: { name: string } | null;
   mover: { full_name: string } | null;
   asset?: { id: string; asset_tag: string; name: string } | null;
 };
@@ -18,6 +22,7 @@ export type Movement = {
 /**
  * Relocation history as a table: date, (asset), holder (from / to),
  * location (from / to), reason, recorded by. "Store" = nobody held it.
+ * The holder is a person or a department ("Administration (shared)").
  */
 export function MovementHistory({ movements, locationPath, showAsset = false }: {
   movements: Movement[];
@@ -55,7 +60,8 @@ export function MovementHistory({ movements, locationPath, showAsset = false }: 
                 ) : "—"}
               </TableCell>
             )}
-            <TableCell><FromTo from={m.from_employee?.full_name ?? "Store"} to={m.to_employee?.full_name ?? "Store"} /></TableCell>
+            <TableCell><FromTo from={holderLabel(m.from_employee, m.from_department) ?? "Store"}
+              to={holderLabel(m.to_employee, m.to_department) ?? "Store"} /></TableCell>
             <TableCell><FromTo from={place(m.from_location_id)} to={place(m.to_location_id)} /></TableCell>
             <TableCell className="max-w-56 text-sm whitespace-normal">{m.reason ?? "—"}</TableCell>
             <TableCell className="text-sm text-muted-foreground">{m.mover?.full_name ?? "—"}</TableCell>

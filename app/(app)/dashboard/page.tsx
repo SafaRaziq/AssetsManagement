@@ -15,7 +15,7 @@ import { DashboardGroup } from "@/components/dashboard/dashboard-group";
 import { DashboardLink, DashboardNav } from "@/components/dashboard/dashboard-nav";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { displayPhotoUrls } from "@/lib/asset-pages";
-import { ASSET_STATUSES, SECTIONS, STATUS_LABELS, type AssetSection } from "@/lib/assets";
+import { ASSET_STATUSES, SECTIONS, STATUS_LABELS, holderLabel, type AssetSection } from "@/lib/assets";
 import { cookies } from "next/headers";
 import { DASHBOARD_HIDDEN_COOKIE, dashboardHref, hiddenGroupsFrom, type DashboardFilterValues } from "@/lib/dashboard";
 import { formatDate, formatMoney, formatTimeAgo, MONTH_NAMES } from "@/lib/format";
@@ -70,7 +70,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
   // ---- 2. Load the data: all assets (page by page past 1,000 rows), categories, my name.
   const [assets, { data: categoryRows }, { data: profile }] = await Promise.all([
     fetchAll((from, to) => supabase.from("assets")
-      .select("id, asset_tag, name, status, purchase_cost, purchase_date, warranty_expiry, created_at, category_id, category:asset_categories(name, section, useful_life_months), department:departments(name), location:locations(name)")
+      .select("id, asset_tag, name, status, purchase_cost, purchase_date, warranty_expiry, created_at, category_id, assigned_department_id, category:asset_categories(name, section, useful_life_months), department:departments!assets_organization_id_department_id_fkey(name), location:locations(name)")
       .eq("organization_id", organization.id)
       .order("created_at", { ascending: false })
       .range(from, to)),
@@ -108,6 +108,8 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
   const totalValue = active.reduce((sum, a) => sum + Number(a.purchase_cost ?? 0), 0);
   const disposed = shown.length - active.length;
   const inUse = active.filter((a) => a.status === "in_use").length;
+  // Of those, held by a whole department (shared printer, Wi-Fi, TV...) instead of a person.
+  const sharedInUse = active.filter((a) => a.status === "in_use" && a.assigned_department_id).length;
   const available = active.filter((a) => a.status === "available").length;
   const inRepair = active.filter((a) => a.status === "under_maintenance").length;
   const damaged = active.filter((a) => a.status === "damaged").length;
@@ -236,7 +238,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
               .eq("organization_id", organization.id).eq("status", "pending"))
           : Promise.resolve(0),
         supabase.from("asset_movements")
-          .select("id, moved_at, asset:assets(id, asset_tag, name), to_employee:employees!asset_movements_organization_id_to_employee_id_fkey(full_name), to_location:locations!asset_movements_organization_id_to_location_id_fkey(name)")
+          .select("id, moved_at, asset:assets(id, asset_tag, name), to_employee:employees!asset_movements_organization_id_to_employee_id_fkey(full_name), to_department:departments!asset_movements_to_department_fk(name), to_location:locations!asset_movements_organization_id_to_location_id_fkey(name)")
           .eq("organization_id", organization.id)
           .order("moved_at", { ascending: false })
           .order("created_at", { ascending: false })
@@ -459,9 +461,9 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
               <Stat icon={Package} label={t("Registered")} value={<CountUp value={shown.length} />}
                 note={t("{n} disposed", { n: disposed })} />
               <Stat icon={CircleCheck} label={t("Available")} value={<CountUp value={available} />}
-                note={t("{n}% in service", { n: percent(available) })} tone="text-emerald-600 dark:text-emerald-400" />
+                note={t("{n}% spare, ready to hand out", { n: percent(available) })} tone="text-emerald-600 dark:text-emerald-400" />
               <Stat icon={UserCheck} label={t("Assigned")} value={<CountUp value={inUse} />}
-                note={t("{n}% with staff", { n: percent(inUse) })} tone="text-blue-600 dark:text-blue-400" />
+                note={t("{p} with staff · {d} shared", { p: inUse - sharedInUse, d: sharedInUse })} tone="text-blue-600 dark:text-blue-400" />
               <Stat icon={Wrench} label={t("Under maintenance")} value={<CountUp value={inRepair} />}
                 note={t("{n} damaged", { n: damaged })} tone="text-amber-600 dark:text-amber-400" />
               <Stat icon={Archive} label={t("Disposed")} value={<CountUp value={disposed} />} note={t("Kept as history")} />
@@ -692,7 +694,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
                           <span className="truncate text-xs text-muted-foreground">
                             <span className="font-mono">{m.asset?.asset_tag}</span> →{" "}
                             {/* No holder after the move = back in the store / a room. */}
-                            {m.to_employee?.full_name ?? t("No holder")}
+                            {holderLabel(m.to_employee, m.to_department, t) ?? t("No holder")}
                             {m.to_location?.name && ` · ${m.to_location.name}`}
                           </span>
                         </Link>

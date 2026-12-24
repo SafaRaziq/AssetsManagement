@@ -136,7 +136,7 @@ export async function saveAsset(_prev: FormState, formData: FormData): Promise<F
     return {
       error: friendlyDbError(error, {
         foreignKey: "The chosen category, department, location, brand or model doesn't fit (does the model belong to the brand?).",
-        check: "“Available” is only for assets nobody holds, “In use” only for assets someone holds. Use Relocate to change who holds it.",
+        check: "“Available” is only for assets nobody holds, “In use” only for assets a person or a department holds. Use Relocate to change who holds it.",
       }),
       values,
     };
@@ -145,12 +145,14 @@ export async function saveAsset(_prev: FormState, formData: FormData): Promise<F
   const assetId = saved.id;
 
   // --- 5. new asset handed out straight away? Same function as "Relocate",
-  //        so it also appears in the asset's history.
+  //        so it also appears in the asset's history. The holder can be a person or a department.
   let notice = "";
-  if (!d.id && d.assignEmployeeId) {
+  const { employeeId: newPerson, departmentId: newDepartment } = d.assignHolder;
+  if (!d.id && (newPerson || newDepartment)) {
     const { error: moveError } = await supabase.rpc("relocate_asset", {
       p_asset_id: assetId,
-      p_to_employee_id: d.assignEmployeeId,
+      p_to_employee_id: newPerson as string,         // null when a department gets it
+      p_to_department_id: newDepartment ?? undefined, // the whole department (shared asset)
       p_to_location_id: d.locationId as string, // null = no location (generated type is too strict)
       p_moved_at: d.assignedAt ?? undefined,
       p_reason: "Assigned when the asset was registered",
@@ -233,7 +235,8 @@ export async function relocateAsset(_prev: FormState, formData: FormData): Promi
   const { error } = await supabase.rpc("relocate_asset", {
     p_asset_id: d.assetId,
     // null = nobody / no location (the generated types don't know these may be null)
-    p_to_employee_id: d.toEmployeeId as string,
+    p_to_employee_id: d.toHolder.employeeId as string,
+    p_to_department_id: d.toHolder.departmentId ?? undefined, // a department instead of a person
     p_to_location_id: d.toLocationId as string,
     p_moved_at: d.movedAt,
     p_reason: d.reason ?? undefined,

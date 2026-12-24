@@ -5,6 +5,7 @@ import { relocateAsset } from "@/app/(app)/assets/actions";
 import { FieldError, FormMessage } from "@/components/forms/form-message";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { AssetPicker } from "@/components/assets/asset-picker";
+import { HolderSelect, holderValue } from "@/components/assets/holder-select";
 import { SelectField, TextField } from "@/components/master-data/fields";
 import { Label } from "@/components/ui/label";
 import type { PickerAsset } from "@/lib/asset-picker";
@@ -18,6 +19,8 @@ export type RelocatableAsset = PickerAsset & {
 type Props = {
   assets: RelocatableAsset[];
   employees: Option[];
+  /** Departments, for shared assets (printer, Wi-Fi...). */
+  departments: Option[];
   locations: Option[];
   /** Pre-selected asset (from the asset page's "Relocate" button). */
   defaultAssetId?: string;
@@ -26,9 +29,10 @@ type Props = {
 /**
  * Relocate form. Choosing an asset shows where it is now and fills in its
  * current holder and location, so you only change what moves.
+ * The new holder is a person or a whole department (shared asset);
  * "Nobody (return to store)" gives the asset back.
  */
-export function RelocateForm({ assets, employees, locations, defaultAssetId }: Props) {
+export function RelocateForm({ assets, employees, departments, locations, defaultAssetId }: Props) {
   const [state, formAction] = useActionState(relocateAsset, undefined);
   const [assetId, setAssetId] = useState(defaultAssetId ?? "");
   const asset = assets.find((a) => a.id === assetId);
@@ -50,8 +54,9 @@ export function RelocateForm({ assets, employees, locations, defaultAssetId }: P
 
       {/* key = asset: picking another asset refills these with ITS current values. */}
       <div key={assetId} className="grid gap-4 sm:grid-cols-2">
-        <SelectField name="toEmployeeId" label="New holder" state={state} defaultValue={asset?.employeeId ?? ""}
-          options={[{ value: "", label: "— Nobody (return to store) —" }, ...employees]} />
+        <HolderSelect name="toHolder" label="New holder" state={state}
+          defaultValue={holderValue(asset?.employeeId, asset?.departmentId)}
+          departments={departments} employees={employees} nobodyLabel="— Nobody (return to store) —" />
         <SelectField name="toLocationId" label="New location" state={state} defaultValue={asset?.locationId ?? ""}
           options={[{ value: "", label: "— No location —" }, ...locations]} />
         <TextField name="movedAt" label="Date of the move" type="date" state={state} defaultValue={today} max={today} required />

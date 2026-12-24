@@ -117,6 +117,8 @@ export type FolderAsset = {
   location_id: string | null;
   model: { name: string } | null;
   holder: { full_name: string; job_title: string | null } | null;
+  /** A whole department holds it (shared asset). */
+  held_department: { name: string } | null;
 };
 
 /** The assets of one brand folder, grouped by model: one card with a table per model. */
@@ -184,6 +186,12 @@ export function ModelGroups({ assets, locationPath, photos, category }: {
                         <>
                           <div>{a.holder.full_name}</div>
                           {a.holder.job_title && <div className="text-xs text-muted-foreground">{a.holder.job_title}</div>}
+                        </>
+                      ) : a.held_department ? (
+                        // A whole department holds it (shared printer, Wi-Fi, TV...).
+                        <>
+                          <div>{a.held_department.name}</div>
+                          <div className="text-xs text-muted-foreground">Shared</div>
                         </>
                       ) : <span className="text-muted-foreground">In store</span>}
                     </TableCell>

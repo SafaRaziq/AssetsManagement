@@ -76,17 +76,23 @@ isOneToOne: false
                   ]
                 },"asset_movements": {
                   Row: {
-                    "asset_id": string,"created_at": string,"from_employee_id": string | null,"from_location_id": string | null,"id": string,"moved_at": string,"moved_by": string | null,"organization_id": string,"reason": string | null,"to_employee_id": string | null,"to_location_id": string | null
+                    "asset_id": string,"created_at": string,"from_department_id": string | null,"from_employee_id": string | null,"from_location_id": string | null,"id": string,"moved_at": string,"moved_by": string | null,"organization_id": string,"reason": string | null,"to_department_id": string | null,"to_employee_id": string | null,"to_location_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "asset_id": string,"created_at"?: string,"from_employee_id"?: string | null,"from_location_id"?: string | null,"id"?: string,"moved_at"?: string,"moved_by"?: string | null,"organization_id": string,"reason"?: string | null,"to_employee_id"?: string | null,"to_location_id"?: string | null
+                    "asset_id": string,"created_at"?: string,"from_department_id"?: string | null,"from_employee_id"?: string | null,"from_location_id"?: string | null,"id"?: string,"moved_at"?: string,"moved_by"?: string | null,"organization_id": string,"reason"?: string | null,"to_department_id"?: string | null,"to_employee_id"?: string | null,"to_location_id"?: string | null
                   }
                   Update: {
-                    "asset_id"?: string,"created_at"?: string,"from_employee_id"?: string | null,"from_location_id"?: string | null,"id"?: string,"moved_at"?: string,"moved_by"?: string | null,"organization_id"?: string,"reason"?: string | null,"to_employee_id"?: string | null,"to_location_id"?: string | null
+                    "asset_id"?: string,"created_at"?: string,"from_department_id"?: string | null,"from_employee_id"?: string | null,"from_location_id"?: string | null,"id"?: string,"moved_at"?: string,"moved_by"?: string | null,"organization_id"?: string,"reason"?: string | null,"to_department_id"?: string | null,"to_employee_id"?: string | null,"to_location_id"?: string | null
                   }
                   Relationships: [
                     {
+      foreignKeyName: "asset_movements_from_department_fk"
+      columns: ["organization_id","from_department_id"]
+isOneToOne: false
+      referencedRelation: "departments"
+      referencedColumns: ["organization_id","id"]
+    },{
       foreignKeyName: "asset_movements_moved_by_fkey"
       columns: ["moved_by"]
 isOneToOne: false
@@ -127,6 +133,12 @@ isOneToOne: false
       columns: ["organization_id","to_location_id"]
 isOneToOne: false
       referencedRelation: "locations"
+      referencedColumns: ["organization_id","id"]
+    },{
+      foreignKeyName: "asset_movements_to_department_fk"
+      columns: ["organization_id","to_department_id"]
+isOneToOne: false
+      referencedRelation: "departments"
       referencedColumns: ["organization_id","id"]
     }
                   ]
@@ -232,17 +244,23 @@ isOneToOne: false
                   ]
                 },"assets": {
                   Row: {
-                    "asset_tag": string,"assigned_employee_id": string | null,"brand_id": string | null,"category_id": string,"created_at": string,"created_by": string | null,"custom_fields": NonNullable<Json>,"department_id": string | null,"id": string,"location_id": string | null,"model_id": string | null,"name": string,"notes": string | null,"old_tag": string | null,"organization_id": string,"photo_path": string | null,"purchase_cost": number | null,"purchase_date": string | null,"requestable": boolean,"serial_number": string | null,"status": Database["public"]['Enums']["asset_status"],"supplier": string | null,"updated_at": string,"updated_by": string | null,"warranty_expiry": string | null,"can_see_asset": boolean | null
+                    "asset_tag": string,"assigned_department_id": string | null,"assigned_employee_id": string | null,"brand_id": string | null,"category_id": string,"created_at": string,"created_by": string | null,"custom_fields": NonNullable<Json>,"department_id": string | null,"id": string,"location_id": string | null,"model_id": string | null,"name": string,"notes": string | null,"old_tag": string | null,"organization_id": string,"photo_path": string | null,"purchase_cost": number | null,"purchase_date": string | null,"requestable": boolean,"serial_number": string | null,"status": Database["public"]['Enums']["asset_status"],"supplier": string | null,"updated_at": string,"updated_by": string | null,"warranty_expiry": string | null,"can_see_asset": boolean | null
                   }
                   ComputedFields: "can_see_asset"
                   Insert: {
-                    "asset_tag": string,"assigned_employee_id"?: string | null,"brand_id"?: string | null,"category_id": string,"created_at"?: string,"created_by"?: string | null,"custom_fields"?: NonNullable<Json>,"department_id"?: string | null,"id"?: string,"location_id"?: string | null,"model_id"?: string | null,"name": string,"notes"?: string | null,"old_tag"?: string | null,"organization_id": string,"photo_path"?: string | null,"purchase_cost"?: number | null,"purchase_date"?: string | null,"requestable"?: boolean,"serial_number"?: string | null,"status"?: Database["public"]['Enums']["asset_status"],"supplier"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"warranty_expiry"?: string | null
+                    "asset_tag": string,"assigned_department_id"?: string | null,"assigned_employee_id"?: string | null,"brand_id"?: string | null,"category_id": string,"created_at"?: string,"created_by"?: string | null,"custom_fields"?: NonNullable<Json>,"department_id"?: string | null,"id"?: string,"location_id"?: string | null,"model_id"?: string | null,"name": string,"notes"?: string | null,"old_tag"?: string | null,"organization_id": string,"photo_path"?: string | null,"purchase_cost"?: number | null,"purchase_date"?: string | null,"requestable"?: boolean,"serial_number"?: string | null,"status"?: Database["public"]['Enums']["asset_status"],"supplier"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"warranty_expiry"?: string | null
                   }
                   Update: {
-                    "asset_tag"?: string,"assigned_employee_id"?: string | null,"brand_id"?: string | null,"category_id"?: string,"created_at"?: string,"created_by"?: string | null,"custom_fields"?: NonNullable<Json>,"department_id"?: string | null,"id"?: string,"location_id"?: string | null,"model_id"?: string | null,"name"?: string,"notes"?: string | null,"old_tag"?: string | null,"organization_id"?: string,"photo_path"?: string | null,"purchase_cost"?: number | null,"purchase_date"?: string | null,"requestable"?: boolean,"serial_number"?: string | null,"status"?: Database["public"]['Enums']["asset_status"],"supplier"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"warranty_expiry"?: string | null
+                    "asset_tag"?: string,"assigned_department_id"?: string | null,"assigned_employee_id"?: string | null,"brand_id"?: string | null,"category_id"?: string,"created_at"?: string,"created_by"?: string | null,"custom_fields"?: NonNullable<Json>,"department_id"?: string | null,"id"?: string,"location_id"?: string | null,"model_id"?: string | null,"name"?: string,"notes"?: string | null,"old_tag"?: string | null,"organization_id"?: string,"photo_path"?: string | null,"purchase_cost"?: number | null,"purchase_date"?: string | null,"requestable"?: boolean,"serial_number"?: string | null,"status"?: Database["public"]['Enums']["asset_status"],"supplier"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"warranty_expiry"?: string | null
                   }
                   Relationships: [
                     {
+      foreignKeyName: "assets_assigned_department_fk"
+      columns: ["organization_id","assigned_department_id"]
+isOneToOne: false
+      referencedRelation: "departments"
+      referencedColumns: ["organization_id","id"]
+    },{
       foreignKeyName: "assets_created_by_fkey"
       columns: ["created_by"]
 isOneToOne: false
@@ -917,7 +935,7 @@ isOneToOne: false
 { Args: { "p_department_id": string,"p_full_name": string,"p_job_title": string,"p_location_id": string,"p_phone"?: string }; Returns: string
                            },
 "relocate_asset":
-{ Args: { "p_asset_id": string,"p_moved_at"?: string,"p_reason"?: string,"p_to_employee_id": string,"p_to_location_id": string }; Returns: string
+{ Args: { "p_asset_id": string,"p_moved_at"?: string,"p_reason"?: string,"p_to_department_id"?: string,"p_to_employee_id": string,"p_to_location_id": string }; Returns: string
                            },
 "request_access":
 { Args: Record<PropertyKey, never>; Returns: Database["public"]['Enums']["access_request_status"]

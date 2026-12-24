@@ -155,7 +155,7 @@ select results_eq($$ select from_employee_id, to_employee_id, moved_at, moved_by
 
 select throws_ok($$
   select relocate_asset(current_setting('test.asset')::uuid, current_setting('test.ahmad')::uuid, current_setting('test.hq')::uuid)
-$$, 'P0001', 'Nothing changes: choose a different person or location', 'a move must change something');
+$$, 'P0001', 'Nothing changes: choose a different holder or location', 'a move must change something');
 select throws_ok($$
   select relocate_asset(current_setting('test.asset')::uuid, current_setting('test.aisyah')::uuid, null, current_date + 1)
 $$, 'P0001', null, 'the date of a move cannot be in the future');

@@ -44,7 +44,7 @@ export default async function AssetDetailPage({ params, searchParams }: PageProp
 
   const { data: asset } = await supabase
     .from("assets")
-    .select("*, category:asset_categories(name, section), department:departments(name), brand:brands(name), model:models(name), holder:employees(full_name, job_title, staff_no, user_id), creator:profiles!assets_created_by_fkey(full_name), editor:profiles!assets_updated_by_fkey(full_name)")
+    .select("*, category:asset_categories(name, section), department:departments!assets_organization_id_department_id_fkey(name), held_department:departments!assets_assigned_department_fk(name), brand:brands(name), model:models(name), holder:employees(full_name, job_title, staff_no, user_id), creator:profiles!assets_created_by_fkey(full_name), editor:profiles!assets_updated_by_fkey(full_name)")
     .eq("organization_id", organization.id)
     .eq("id", id)
     .maybeSingle();
@@ -57,7 +57,7 @@ export default async function AssetDetailPage({ params, searchParams }: PageProp
     supabase.from("locations").select("id, parent_id, name, address, is_active").eq("organization_id", organization.id),
     // Relocation history, newest first (RLS: staff only see moves to themselves).
     supabase.from("asset_movements")
-      .select("id, moved_at, reason, from_location_id, to_location_id, from_employee:employees!asset_movements_organization_id_from_employee_id_fkey(full_name), to_employee:employees!asset_movements_organization_id_to_employee_id_fkey(full_name), mover:profiles(full_name)")
+      .select("id, moved_at, reason, from_location_id, to_location_id, from_employee:employees!asset_movements_organization_id_from_employee_id_fkey(full_name), to_employee:employees!asset_movements_organization_id_to_employee_id_fkey(full_name), from_department:departments!asset_movements_from_department_fk(name), to_department:departments!asset_movements_to_department_fk(name), mover:profiles(full_name)")
       .eq("asset_id", asset.id)
       .order("moved_at", { ascending: false })
       .order("created_at", { ascending: false }),
@@ -240,9 +240,10 @@ export default async function AssetDetailPage({ params, searchParams }: PageProp
             <CardHeader><CardTitle>Details</CardTitle></CardHeader>
             <CardContent>
               <Facts rows={[
-                ["Assigned to", asset.holder
+                // Held by a person, a whole department (shared asset), or nobody (a spare).
+                ["Held by", asset.holder
                   ? [asset.holder.full_name, asset.holder.job_title].filter(Boolean).join(" — ")
-                  : "Nobody (in store)"],
+                  : asset.held_department ? `${asset.held_department.name} (shared)` : "Nobody (in store)"],
                 ["Location", locationPath],
                 ["Department", asset.department?.name],
                 ["Brand / model", [asset.brand?.name, asset.model?.name].filter(Boolean).join(" ")],
