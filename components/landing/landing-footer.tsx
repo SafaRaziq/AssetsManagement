@@ -9,7 +9,7 @@ import { getT } from "@/lib/i18n/server";
  *   row 1: logo + company name | links in brackets: [ About ] [ Features ] ... | social icons
  *   row 2: the copyright ("© 2026 NEXUS · Nexus | Asset Management")
  * To add a link: add a line to LINKS (and its Malay text to lib/i18n/ms.ts).
- * Social media addresses: SOCIAL_LINKS in lib/config.ts ("#" = not set yet).
+ * Social media addresses: SOCIAL_LINKS in lib/config.ts (open in a new tab).
  */
 const LINKS = [
   { href: "/about", label: "About" },
@@ -49,7 +49,8 @@ export async function LandingFooter({ companyName, isSetUp = true }: { companyNa
           <ul className="flex items-center gap-2" aria-label={t("Social media")}>
             {SOCIAL_LINKS.map((s) => (
               <li key={s.name}>
-                <a href={s.url} aria-label={s.name} title={s.name}
+                {/* target _blank = new tab; rel noopener noreferrer = the other site can't reach back into this one. */}
+                <a href={s.url} aria-label={s.name} title={s.name} target="_blank" rel="noopener noreferrer"
                   className="flex size-9 items-center justify-center rounded-full border border-ink/15 transition-colors hover:border-ink hover:bg-ink hover:text-background">
                   <SocialIcon name={s.name} className="size-4" />
                 </a>

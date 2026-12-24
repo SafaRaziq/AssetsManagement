@@ -24,12 +24,13 @@ export const RESERVED_STAFF_NOS = Array.from({ length: 10 }, (_, i) => `EMP-${St
 
 /**
  * The company's social media pages, shown as icons in the footer of the public
- * pages (components/landing/landing-footer.tsx). "#" = not set yet (placeholder).
- * Replace "#" with the real address, e.g. "https://www.instagram.com/yourcompany".
+ * pages (components/landing/landing-footer.tsx). They open in a new tab.
+ * For now they go to each platform's main page; when the company has its own
+ * accounts, put the page address here, e.g. "https://www.instagram.com/yourcompany".
  */
 export const SOCIAL_LINKS = [
-  { name: "Instagram", url: "#" },
-  { name: "Threads", url: "#" },
-  { name: "Facebook", url: "#" },
-  { name: "X", url: "#" },
+  { name: "Instagram", url: "https://www.instagram.com/" },
+  { name: "Threads", url: "https://www.threads.com/" },
+  { name: "Facebook", url: "https://www.facebook.com/" },
+  { name: "X", url: "https://x.com/" },
 ] as const;

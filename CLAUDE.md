@@ -287,7 +287,7 @@ Any asset type (IT, vehicles, furniture, office equipment, machinery…).
   No place names / "EST." on the page (student's request). 17 + 7 browser checks.
   Language button: Malaysian flag + BM / US flag + EN. New logo "connected N" (`NexusGlyph` in brand-mark.tsx, `app/icon.svg`; favicon.ico removed); `APP_SHORT_NAME` in config.
 - Footer + speed check (2026-12-22): footer links as [ About ] [ Features ] ..., placeholder social icons (Instagram,
-  Threads, Facebook, X; `SOCIAL_LINKS` in lib/config.ts, all "#" until the student gives real addresses).
+  Threads, Facebook, X; `SOCIAL_LINKS` in lib/config.ts; since 2026-12-24 the platform main pages, new tab, until the company has accounts).
   Speed findings: live site pages ~1.1 s (Vercel + Supabase both in Tokyo); local server ~1.2-1.6 s because every
   Supabase call goes Malaysia -> Tokyo (0.2-1.7 s each); one 25 s login was a network spike, not code. The drifting
   glass cost ~38% more browser work while scrolling, so long public pages use `<FractalGlass still>` (login keeps the
