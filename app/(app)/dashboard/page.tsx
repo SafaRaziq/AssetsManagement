@@ -455,9 +455,10 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
             <DashboardFilters values={filters} years={purchaseYears} monthCounts={monthCounts}
               today={{ year: thisYear, month: String(Number(thisMonth)) }} categories={categories} />
           )}
-          {/* The headline numbers as one slim strip (was six big tiles). */}
+          {/* The headline numbers as one slim strip (was six big tiles). On wide screens the last
+              column (total value) is as wide as its amount ("auto"), so RM 1,058,489.00 is never cut off. */}
           {seesAll && (
-            <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border bg-border sm:grid-cols-3 xl:grid-cols-6">
+            <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border bg-border lg:grid-cols-3 xl:grid-cols-[repeat(5,minmax(0,1fr))_auto]">
               <Stat icon={Package} label={t("Registered")} value={<CountUp value={shown.length} />}
                 note={t("{n} disposed", { n: disposed })} />
               <Stat icon={CircleCheck} label={t("Available")} value={<CountUp value={available} />}
@@ -834,7 +835,8 @@ function Stat({ icon: Icon, label, value, note, tone = "text-muted-foreground" }
   return (
     <div className="grid gap-0.5 bg-card/90 px-4 py-3">
       <dt className="flex items-center gap-1.5 text-xs text-muted-foreground"><Icon className={cn("size-3.5", tone)} /> {label}</dt>
-      <dd className="truncate text-xl font-semibold tabular-nums">{value}</dd>
+      {/* whitespace-nowrap (not truncate): a number is never cut off with "…". */}
+      <dd className="text-lg font-semibold whitespace-nowrap tabular-nums sm:text-xl">{value}</dd>
       <dd className="truncate text-xs text-muted-foreground">{note}</dd>
     </div>
   );
